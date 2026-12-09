@@ -760,6 +760,24 @@
   </div>
 </div>
 
+<!-- Photo Crop Modal -->
+<div class="modal-backdrop" id="cropModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>사진 잘라내기</h3>
+      <button type="button" class="btn-sub" id="cropCancelBtn">취소</button>
+    </div>
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">모서리 점을 끌어서 크기를 조절하거나, 네모 안을 끌어 위치를 옮기세요.</div>
+    <div style="display:flex; justify-content:center; align-items:center; background:#111827; border-radius:10px; overflow:hidden; max-height:62vh;">
+      <canvas id="cropCanvas" style="max-width:100%; max-height:62vh; display:block; touch-action:none;"></canvas>
+    </div>
+    <div class="modal-actions" style="margin-top:10px;">
+      <button type="button" class="btn-sub" id="cropFullBtn" style="flex:1; padding:12px 10px; border-radius:10px; font-weight:700;">전체 넣기</button>
+      <button type="button" class="btn-download" id="cropApplyBtn" style="flex:1.4; border:none; cursor:pointer;">잘라서 넣기</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function() {
   const PREFIX = 'dispatch_v1_';
@@ -1934,18 +1952,215 @@
     saveSketch();
   });
 
+  const cropModal = document.getElementById('cropModal');
+  const cropCanvas = document.getElementById('cropCanvas');
+  const cropCtx = cropCanvas.getContext('2d');
+  let cropSrcImg = null;
+  let cropSrcDataUrl = '';
+  let cropRect = { x: 0, y: 0, w: 0, h: 0 };
+  let cropDragMode = null;
+  let cropDragStart = { x: 0, y: 0 };
+  let cropRectStart = { x: 0, y: 0, w: 0, h: 0 };
+
+  function drawCropUI() {
+    if (!cropSrcImg) return;
+    const cw = cropCanvas.width;
+    const ch = cropCanvas.height;
+    cropCtx.clearRect(0, 0, cw, ch);
+    cropCtx.drawImage(cropSrcImg, 0, 0, cw, ch);
+    cropCtx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    cropCtx.fillRect(0, 0, cw, ch);
+    cropCtx.save();
+    cropCtx.beginPath();
+    cropCtx.rect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+    cropCtx.clip();
+    cropCtx.drawImage(cropSrcImg, 0, 0, cw, ch);
+    cropCtx.restore();
+
+    cropCtx.strokeStyle = '#FFFFFF';
+    cropCtx.lineWidth = 2.5;
+    cropCtx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+
+    // 3x3 guide lines
+    cropCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    cropCtx.lineWidth = 1;
+    for (let i = 1; i <= 2; i++) {
+      const gx = cropRect.x + (cropRect.w * i) / 3;
+      const gy = cropRect.y + (cropRect.h * i) / 3;
+      cropCtx.beginPath(); cropCtx.moveTo(gx, cropRect.y); cropCtx.lineTo(gx, cropRect.y + cropRect.h); cropCtx.stroke();
+      cropCtx.beginPath(); cropCtx.moveTo(cropRect.x, gy); cropCtx.lineTo(cropRect.x + cropRect.w, gy); cropCtx.stroke();
+    }
+
+    // 4 corner handles
+    const corners = [
+      [cropRect.x, cropRect.y],
+      [cropRect.x + cropRect.w, cropRect.y],
+      [cropRect.x, cropRect.y + cropRect.h],
+      [cropRect.x + cropRect.w, cropRect.y + cropRect.h]
+    ];
+    cropCtx.fillStyle = '#2563EB';
+    cropCtx.strokeStyle = '#FFFFFF';
+    cropCtx.lineWidth = 2.5;
+    corners.forEach(([cx, cy]) => {
+      cropCtx.beginPath();
+      cropCtx.arc(cx, cy, 10, 0, Math.PI * 2);
+      cropCtx.fill();
+      cropCtx.stroke();
+    });
+  }
+
+  function getCropPos(e) {
+    const r = cropCanvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * cropCanvas.width,
+      y: ((e.clientY - r.top) / r.height) * cropCanvas.height
+    };
+  }
+
+  cropCanvas.addEventListener('pointerdown', (e) => {
+    if (!cropSrcImg) return;
+    e.preventDefault();
+    cropCanvas.setPointerCapture(e.pointerId);
+    const p = getCropPos(e);
+    const r = cropCanvas.getBoundingClientRect();
+    const hitR = 28 * (cropCanvas.width / Math.max(1, r.width));
+    const handles = [
+      { mode: 'tl', x: cropRect.x, y: cropRect.y },
+      { mode: 'tr', x: cropRect.x + cropRect.w, y: cropRect.y },
+      { mode: 'bl', x: cropRect.x, y: cropRect.y + cropRect.h },
+      { mode: 'br', x: cropRect.x + cropRect.w, y: cropRect.y + cropRect.h }
+    ];
+    cropDragMode = null;
+    for (const h of handles) {
+      if (Math.hypot(p.x - h.x, p.y - h.y) <= hitR) {
+        cropDragMode = h.mode;
+        break;
+      }
+    }
+    if (!cropDragMode) {
+      if (p.x >= cropRect.x && p.x <= cropRect.x + cropRect.w && p.y >= cropRect.y && p.y <= cropRect.y + cropRect.h) {
+        cropDragMode = 'move';
+      } else {
+        cropDragMode = 'new';
+        cropRect = { x: p.x, y: p.y, w: 0, h: 0 };
+      }
+    }
+    cropDragStart = p;
+    cropRectStart = { ...cropRect };
+    drawCropUI();
+  });
+
+  cropCanvas.addEventListener('pointermove', (e) => {
+    if (!cropDragMode || !cropSrcImg) return;
+    e.preventDefault();
+    const p = getCropPos(e);
+    const cw = cropCanvas.width;
+    const ch = cropCanvas.height;
+    const minSize = 24;
+    const cx = Math.max(0, Math.min(cw, p.x));
+    const cy = Math.max(0, Math.min(ch, p.y));
+
+    if (cropDragMode === 'move') {
+      const dx = p.x - cropDragStart.x;
+      const dy = p.y - cropDragStart.y;
+      cropRect.x = Math.max(0, Math.min(cw - cropRectStart.w, cropRectStart.x + dx));
+      cropRect.y = Math.max(0, Math.min(ch - cropRectStart.h, cropRectStart.y + dy));
+    } else if (cropDragMode === 'new') {
+      const x1 = Math.max(0, Math.min(cw, cropDragStart.x));
+      const y1 = Math.max(0, Math.min(ch, cropDragStart.y));
+      cropRect.x = Math.min(x1, cx);
+      cropRect.y = Math.min(y1, cy);
+      cropRect.w = Math.max(minSize, Math.abs(cx - x1));
+      cropRect.h = Math.max(minSize, Math.abs(cy - y1));
+      if (cropRect.x + cropRect.w > cw) cropRect.w = cw - cropRect.x;
+      if (cropRect.y + cropRect.h > ch) cropRect.h = ch - cropRect.y;
+    } else {
+      let left = cropRectStart.x;
+      let top = cropRectStart.y;
+      let right = cropRectStart.x + cropRectStart.w;
+      let bottom = cropRectStart.y + cropRectStart.h;
+      if (cropDragMode === 'tl' || cropDragMode === 'bl') left = Math.min(cx, right - minSize);
+      if (cropDragMode === 'tr' || cropDragMode === 'br') right = Math.max(cx, left + minSize);
+      if (cropDragMode === 'tl' || cropDragMode === 'tr') top = Math.min(cy, bottom - minSize);
+      if (cropDragMode === 'bl' || cropDragMode === 'br') bottom = Math.max(cy, top + minSize);
+      cropRect = { x: left, y: top, w: right - left, h: bottom - top };
+    }
+    drawCropUI();
+  });
+
+  function endCropDrag() {
+    cropDragMode = null;
+  }
+  cropCanvas.addEventListener('pointerup', endCropDrag);
+  cropCanvas.addEventListener('pointercancel', endCropDrag);
+
+  function applyPhotoToSketch(src) {
+    pushHistory();
+    sceneItems = [{ type: 'photo', src }];
+    selectedCar = null;
+    renderSketch();
+    saveSketch();
+    cropModal.classList.remove('open');
+  }
+
+  document.getElementById('cropCancelBtn').addEventListener('click', () => {
+    cropModal.classList.remove('open');
+  });
+
+  document.getElementById('cropFullBtn').addEventListener('click', () => {
+    if (cropSrcDataUrl) applyPhotoToSketch(cropSrcDataUrl);
+  });
+
+  document.getElementById('cropApplyBtn').addEventListener('click', () => {
+    if (!cropSrcImg) return;
+    const scaleX = cropSrcImg.naturalWidth / cropCanvas.width;
+    const scaleY = cropSrcImg.naturalHeight / cropCanvas.height;
+    const sx = Math.max(0, Math.round(cropRect.x * scaleX));
+    const sy = Math.max(0, Math.round(cropRect.y * scaleY));
+    const sw = Math.max(1, Math.round(cropRect.w * scaleX));
+    const sh = Math.max(1, Math.round(cropRect.h * scaleY));
+
+    const maxOut = 1400;
+    const outScale = Math.min(1, maxOut / Math.max(sw, sh));
+    const ow = Math.max(1, Math.round(sw * outScale));
+    const oh = Math.max(1, Math.round(sh * outScale));
+
+    const outC = document.createElement('canvas');
+    outC.width = ow;
+    outC.height = oh;
+    outC.getContext('2d').drawImage(cropSrcImg, sx, sy, sw, sh, 0, 0, ow, oh);
+    applyPhotoToSketch(outC.toDataURL('image/jpeg', 0.92));
+  });
+
   document.getElementById('sketchPhoto').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      pushHistory();
-      sceneItems = [{ type: 'photo', src: ev.target.result }];
-      selectedCar = null;
-      renderSketch();
-      saveSketch();
+      const dataUrl = ev.target.result;
+      const img = new Image();
+      img.onload = () => {
+        cropSrcImg = img;
+        cropSrcDataUrl = dataUrl;
+        const maxPreview = 900;
+        const sc = Math.min(1, maxPreview / Math.max(img.naturalWidth, img.naturalHeight));
+        cropCanvas.width = Math.max(1, Math.round(img.naturalWidth * sc));
+        cropCanvas.height = Math.max(1, Math.round(img.naturalHeight * sc));
+        const padX = Math.round(cropCanvas.width * 0.08);
+        const padY = Math.round(cropCanvas.height * 0.08);
+        cropRect = {
+          x: padX,
+          y: padY,
+          w: Math.max(24, cropCanvas.width - padX * 2),
+          h: Math.max(24, cropCanvas.height - padY * 2)
+        };
+        cropModal.classList.add('open');
+        drawCropUI();
+      };
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   });
 
   // Reset
