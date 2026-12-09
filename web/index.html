@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>출동 보고서</title>
+<style>
+  :root {
+    --bg: #F3F1EC;
+    --surface: #FFFFFF;
+    --surface-2: #F8F7F4;
+    --border: #DDD8CE;
+    --border-strong: #22262E;
+    --text: #181B20;
+    --text-muted: #666B75;
+    --navy: #1B2A4A;
+    --accent: #D9480F;
+    --accent-soft: #FFF1EB;
+    --blue: #DC2626;
+    --blue-soft: #FEF2F2;
+    --red: #2563EB;
+    --red-soft: #EFF6FF;
+    --shadow: 0 2px 10px rgba(24, 27, 32, 0.06);
+    --radius: 14px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121418;
+      --surface: #1B1E24;
+      --surface-2: #232730;
+      --border: #2F3440;
+      --border-strong: #CBD5E1;
+      --text: #F1F5F9;
+      --text-muted: #94A3B8;
+      --navy: #3B82F6;
+      --accent: #F97316;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --blue: #F87171;
+      --blue-soft: rgba(248, 113, 113, 0.14);
+      --red: #60A5FA;
+      --red-soft: rgba(96, 165, 250, 0.14);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .app {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 14px calc(96px + env(safe-area-inset-bottom));
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-family: 'Do Hyeon', 'Pretendard', sans-serif;
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .reporter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .reporter-pill strong { color: var(--text); font-weight: 600; }
+
+  .topbar-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-ghost {
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-ghost:active { transform: scale(0.98); }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Smart Autofill */
+  .autofill-box textarea {
+    width: 100%;
+    min-height: 76px;
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .autofill-box textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+  .autofill-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn-primary {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-sub {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .status-msg {
+    font-size: 12.5px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-left: auto;
+  }
+
+  .vehicles-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 760px) {
+    .vehicles-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .vehicle-panel { display: block; }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-header h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot-my { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); display: inline-block; }
+  .dot-other { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .repair-field { grid-column: 2; grid-row: 4; }
+  body.hide-ssn .ssn-field { display: none; }
+  body.hide-ssn .phone-field { grid-column: 1; grid-row: 4; }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .field.full { grid-column: 1 / -1; }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .field input, .field textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 14px;
+  }
+  .field input:focus, .field textarea:focus {
+    outline: 2px solid var(--navy);
+    border-color: transparent;
+  }
+  .field textarea {
+    min-height: 62px;
+    resize: vertical;
+  }
+
+  .chips {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 3px;
+  }
+  .chip {
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .chip:active { background: var(--surface-2); }
+
+  /* Sketch Canvas */
+  .sketch-toolbar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .tool-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tool-btn.active {
+    background: var(--navy);
+    color: #FFFFFF;
+    border-color: var(--navy);
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    background: #FFFFFF;
+    overflow: hidden;
+  }
+
+  #sketchCanvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1056 / 936;
+    height: auto;
+    background: #FFFFFF;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+
+  .sketch-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  /* Bottom Sticky Bar */
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    z-index: 40;
+  }
+
+  .bottom-inner {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-export {
+    flex: 1;
+    padding: 13px 16px;
+    border: none;
+    border-radius: 12px;
+    background: var(--navy);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-export:active { transform: scale(0.99); }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 100;
+    padding: 16px;
+    overflow-y: auto;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 16px;
+    max-width: 540px;
+    width: 100%;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+  }
+
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+
+  .preview-stage {
+    width: 100%;
+    height: 64vh;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #E5E7EB;
+    display: block;
+    padding: 8px;
+    touch-action: pan-x pan-y;
+  }
+
+  .preview-img {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 60vh;
+    object-fit: contain;
+    background: #FFFFFF;
+    display: block;
+    margin: 0 auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  .zoom-bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .zoom-bar .spacer { flex: 1; }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .modal-actions a, .modal-actions button {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    padding: 11px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-download {
+    background: var(--accent);
+    color: #FFFFFF;
+    border: none;
+  }
+
+  /* Confirm inline bar */
+  .confirm-bar {
+    display: none;
+    gap: 8px;
+    align-items: center;
+    background: var(--red-soft);
+    border: 1px solid var(--red);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .confirm-bar.open { display: flex; }
+  .confirm-bar .spacer { flex: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <h1>출동 보고서</h1>
+      <button type="button" class="reporter-pill" id="reporterBtn">
+        <span>작성자</span>
+        <strong id="reporterLabel">박희종 · 010-3432-2829</strong>
+        <span style="color:var(--accent); font-weight:700;">수정</span>
+      </button>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
+    </div>
+  </div>
+
+  <!-- Inline Reset Confirm -->
+  <div class="confirm-bar" id="resetConfirm">
+    <span>현재 입력한 내용과 약도를 모두 지울까요?</span>
+    <span class="spacer"></span>
+    <button type="button" class="btn-sub" id="resetCancel">취소</button>
+    <button type="button" class="btn-primary" id="resetDo" style="background:var(--red);">비우기</button>
+  </div>
+
+  <!-- Inline Reporter Editor -->
+  <div class="card" id="reporterEditor" style="display:none;">
+    <div class="card-head">
+      <div class="card-title">작성자 정보 (보고서 우측 상단)</div>
+      <button type="button" class="btn-sub" id="reporterClose">닫기</button>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="rep_name">작성자 성함</label>
+        <input id="rep_name" type="text" placeholder="박희종">
+      </div>
+      <div class="field">
+        <label for="rep_phone">작성자 연락처</label>
+        <input id="rep_phone" type="tel" placeholder="010-3432-2829">
+      </div>
+    </div>
+  </div>
+
+  <!-- Vehicle Forms -->
+  <div style="display:flex; justify-content:flex-end; margin:0 0 8px;">
+    <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--sub); cursor:pointer; user-select:none;">
+      <input type="checkbox" id="showSsnToggle" checked style="width:16px; height:16px; accent-color:var(--accent);">
+      주민번호 입력·표시
+    </label>
+  </div>
+  <div class="vehicles-grid">
+    <!-- 자차 -->
+    <div class="card vehicle-panel active" id="panelMy">
+      <div class="panel-header">
+        <h2><span class="dot-my"></span> 자차</h2>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="my_car">차종</label>
+          <input id="my_car" data-key="my_car" type="text" placeholder="예: 그랜저 IG">
+        </div>
+        <div class="field">
+          <label for="my_ins">보험사</label>
+          <input id="my_ins" data-key="my_ins" type="text" placeholder="예: DB">
+          <div class="chips" data-target="my_ins">
+            <button type="button" class="chip">DB</button>
+            <button type="button" class="chip">KB</button>
+            <button type="button" class="chip">삼성</button>
+            <button type="button" class="chip">현대</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="my_plate">차량번호</label>
+          <input id="my_plate" data-key="my_plate" type="text" placeholder="예: 12가3456">
+        </div>
+        <div class="field">
+          <label for="my_injury">대인</label>
+          <input id="my_injury" data-key="my_injury" type="text" placeholder="O / X 또는 인원">
+          <div class="chips" data-target="my_injury">
+            <button type="button" class="chip">O</button>
+            <button type="button" class="chip">X</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="my_name">성함</label>
+          <input id="my_name" data-key="my_name" type="text" placeholder="차주 성함">
+        </div>
+        <div class="field dashcam-field">
+          <label for="my_dashcam">블박</label>
+          <input id="my_dashcam" data-key="my_dashcam" type="text" placeholder="O / X">
+          <div class="chips" data-target="my_dashcam">
+            <button type="button" class="chip">O</button>
+            <button type="button" class="chip">X</button>
+          </div>
+        </div>
+        <div class="field ssn-field">
+          <label for="my_ssn">주민번호</label>
+          <input id="my_ssn" data-key="my_ssn" type="text" inputmode="numeric" maxlength="14" placeholder="000000-0000000">
+        </div>
+        <div class="field repair-field">
+          <label for="my_repair">수리처</label>
+          <input id="my_repair" data-key="my_repair" type="text" placeholder="공업사/사업소">
+          <div class="chips" data-target="my_repair">
+            <button type="button" class="chip">미정</button>
+          </div>
+        </div>
+        <div class="field full phone-field">
+          <label for="my_phone">연락처</label>
+          <input id="my_phone" data-key="my_phone" type="tel" placeholder="010-0000-0000">
+        </div>
+        <div class="field full">
+          <label for="my_etc">특이사항</label>
+          <textarea id="my_etc" data-key="my_etc" placeholder="파손 부위, 견인/입고, 과실 협의 특이사항 등"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 대차 -->
+    <div class="card vehicle-panel" id="panelOther">
+      <div class="panel-header">
+        <h2><span class="dot-other"></span> 대차</h2>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="ot_car">차종</label>
+          <input id="ot_car" data-key="ot_car" type="text" placeholder="예: 쏘렌토">
+        </div>
+        <div class="field">
+          <label for="ot_ins">보험사</label>
+          <input id="ot_ins" data-key="ot_ins" type="text" placeholder="예: DB">
+          <div class="chips" data-target="ot_ins">
+            <button type="button" class="chip">DB</button>
+            <button type="button" class="chip">KB</button>
+            <button type="button" class="chip">삼성</button>
+            <button type="button" class="chip">현대</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ot_plate">차량번호</label>
+          <input id="ot_plate" data-key="ot_plate" type="text" placeholder="예: 34나5678">
+        </div>
+        <div class="field">
+          <label for="ot_injury">대인</label>
+          <input id="ot_injury" data-key="ot_injury" type="text" placeholder="O / X 또는 인원">
+          <div class="chips" data-target="ot_injury">
+            <button type="button" class="chip">O</button>
+            <button type="button" class="chip">X</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ot_name">성함</label>
+          <input id="ot_name" data-key="ot_name" type="text" placeholder="상대방 성함">
+        </div>
+        <div class="field dashcam-field">
+          <label for="ot_dashcam">블박</label>
+          <input id="ot_dashcam" data-key="ot_dashcam" type="text" placeholder="O / X">
+          <div class="chips" data-target="ot_dashcam">
+            <button type="button" class="chip">O</button>
+            <button type="button" class="chip">X</button>
+          </div>
+        </div>
+        <div class="field ssn-field">
+          <label for="ot_ssn">주민번호</label>
+          <input id="ot_ssn" data-key="ot_ssn" type="text" inputmode="numeric" maxlength="14" placeholder="000000-0000000">
+        </div>
+        <div class="field repair-field">
+          <label for="ot_repair">수리처</label>
+          <input id="ot_repair" data-key="ot_repair" type="text" placeholder="공업사/사업소">
+          <div class="chips" data-target="ot_repair">
+            <button type="button" class="chip">미정</button>
+          </div>
+        </div>
+        <div class="field full phone-field">
+          <label for="ot_phone">연락처</label>
+          <input id="ot_phone" data-key="ot_phone" type="tel" placeholder="010-0000-0000">
+        </div>
+        <div class="field full">
+          <label for="ot_etc">특이사항</label>
+          <textarea id="ot_etc" data-key="ot_etc" placeholder="파손 부위, 견인/입고, 과실 협의 특이사항 등"></textarea>
+        </div>
+      </div>
+    </div>
+    <div id="extraOthersContainer" style="display:contents;"></div>
+    <div style="grid-column: 1 / -1; display:flex; justify-content:center; margin-top:-2px;">
+      <button type="button" class="tool-btn" id="addExtraOtherBtn" style="padding:10px 18px; font-size:13px; border-style:dashed;">+ 대차 추가 (대차 2 · 3 · 4)</button>
+    </div>
+  </div>
+
+  <!-- 약도 -->
+  <div class="card">
+    <div class="card-head" style="flex-wrap:wrap; gap:8px;">
+      <div class="card-title">🗺️ 약도 그리기</div>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool="eraser">지우개</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" id="undoBtn" aria-label="되돌리기" style="font-size:15px; padding:5px 11px;">←</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" id="redoBtn" aria-label="앞으로 가기" style="font-size:15px; padding:5px 11px;">→</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" id="clearSketchBtn">새로고침</button>
+        <button type="button" class="tool-btn" id="sketchLockBtn" style="background:var(--accent); color:#FFFFFF; border-color:var(--accent);">완료</button>
+      </div>
+    </div>
+    <div class="sketch-toolbar" id="sketchToolbar">
+      <button type="button" class="tool-btn" data-tool="pen-black"><span style="color:#181B20;">●</span> 펜</button>
+      <button type="button" class="tool-btn" data-tool="pen-red"><span style="color:#DC2626;">●</span> 펜</button>
+      <button type="button" class="tool-btn" data-tool="pen-blue"><span style="color:#2563EB;">●</span> 펜</button>
+      <button type="button" class="tool-btn" data-tool="pen-orange"><span style="color:#EA580C;">●</span> 펜</button>
+      <button type="button" class="tool-btn" data-tool="pen-yellow"><span style="color:#EAB308;">●</span> 펜</button>
+      <button type="button" class="tool-btn" data-tool="pen-green"><span style="color:#16A34A;">●</span> 펜</button>
+      <button type="button" class="tool-btn" data-tool="pen-purple"><span style="color:#9333EA;">●</span> 펜</button>
+      <button type="button" class="tool-btn" id="dashedBtn">┄ 점선</button>
+      <button type="button" class="tool-btn" data-tool="car-my" style="color:#DC2626;">🚗 자차</button>
+      <button type="button" class="tool-btn" data-tool="car-ot" style="color:#2563EB;">🚙 대차</button>
+      <button type="button" class="tool-btn" data-tool="car-moto" style="color:#0F766E;">🏍️ 이륜차</button>
+      <button type="button" class="tool-btn" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg>적신호</button>
+      <button type="button" class="tool-btn" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg>황신호</button>
+      <button type="button" class="tool-btn" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg>녹신호</button>
+      <button type="button" class="tool-btn" data-tool="sig-left" aria-label="좌회전" style="display:inline-flex;align-items:center;gap:5px;"><svg width="44" height="14" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#475569"/></svg>좌회전</button>
+      <button type="button" class="tool-btn" data-tool="sig-blink-red" aria-label="적색점멸" style="display:inline-flex;align-items:center;gap:5px;"><svg width="24" height="14" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/></svg>적색점멸</button>
+      <button type="button" class="tool-btn" data-tool="sig-blink-yellow" aria-label="황색점멸" style="display:inline-flex;align-items:center;gap:5px;"><svg width="24" height="14" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/></svg>황색점멸</button>
+      <label class="tool-btn" style="display:inline-flex;align-items:center;">
+        사진 넣기
+        <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
+      </label>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="sketchCanvas" width="1056" height="936"></canvas>
+    </div>
+    <div class="sketch-hint" id="sketchHint">자동차 버튼을 누른 뒤 빈 곳을 톡 누르면 차가 놓이고, 차를 누른 다음 다른 곳을 톡 누르면 그 방향으로 돌아가요. (끌면 이동)</div>
+  </div>
+</div>
+
+<!-- Sticky Export Bar -->
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <button type="button" class="btn-sub" id="previewBtn" style="padding:13px 16px; border-radius:12px; font-size:14px; font-weight:700;">미리보기</button>
+    <button type="button" id="exportBtn" class="btn-export">
+      <span>📥 바로 이미지 저장</span>
+    </button>
+  </div>
+</div>
+
+<!-- Preview / Download Modal -->
+<div class="modal-backdrop" id="previewModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>출동 보고서 미리보기</h3>
+      <button type="button" class="btn-sub" id="closeModal">닫기</button>
+    </div>
+    <div class="zoom-bar">
+      <button type="button" class="tool-btn" id="zoomOutBtn">- 축소</button>
+      <button type="button" class="tool-btn" id="zoomFitBtn">전체 보기</button>
+      <button type="button" class="tool-btn" id="zoomInBtn">+ 확대</button>
+      <span class="spacer"></span>
+      <span id="zoomLabel" style="font-size:12px; color:var(--text-muted); font-weight:600;">전체</span>
+    </div>
+    <div class="preview-stage" id="previewStage">
+      <img id="previewImg" class="preview-img" alt="출동 보고서 미리보기">
+    </div>
+    <div class="modal-actions">
+      <a id="downloadLink" class="btn-download" download="출동보고서.png" href="#">이미지 저장 / 공유</a>
+      <button type="button" class="btn-sub" id="closeModal2">수정하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const PREFIX = 'dispatch_v1_';
+  const FIELDS = [
+    'my_car','my_plate','my_ins','my_name','my_ssn','my_injury','my_dashcam','my_phone','my_repair','my_etc',
+    'ot_car','ot_plate','ot_ins','ot_name','ot_ssn','ot_injury','ot_dashcam','ot_phone','ot_repair','ot_etc'
+  ];
+
+  // Reporter defaults
+  const repNameEl = document.getElementById('rep_name');
+  const repPhoneEl = document.getElementById('rep_phone');
+  const reporterLabel = document.getElementById('reporterLabel');
+
+  function getReporter() {
+    const savedName = localStorage.getItem(PREFIX + 'rep_name');
+    const savedPhone = localStorage.getItem(PREFIX + 'rep_phone');
+    return {
+      name: savedName !== null ? savedName : '박희종',
+      phone: savedPhone !== null ? savedPhone : '010-3432-2829'
+    };
+  }
+  function refreshReporterUI() {
+    const r = getReporter();
+    if (repNameEl.value !== r.name) repNameEl.value = r.name;
+    if (repPhoneEl.value !== r.phone) repPhoneEl.value = r.phone;
+    reporterLabel.textContent = (r.name || '이름 없음') + ' · ' + (r.phone || '연락처 없음');
+  }
+  refreshReporterUI();
+
+  document.getElementById('reporterBtn').addEventListener('click', () => {
+    const ed = document.getElementById('reporterEditor');
+    ed.style.display = ed.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('reporterClose').addEventListener('click', () => {
+    document.getElementById('reporterEditor').style.display = 'none';
+  });
+  repNameEl.addEventListener('input', () => {
+    localStorage.setItem(PREFIX + 'rep_name', repNameEl.value);
+    refreshReporterUI();
+  });
+  repPhoneEl.addEventListener('input', () => {
+    localStorage.setItem(PREFIX + 'rep_phone', formatPhone(repPhoneEl.value));
+    refreshReporterUI();
+  });
+
+  const SUFFIXES = ['car','ins','plate','injury','name','dashcam','ssn','repair','phone','etc'];
+  const FOCUS_ORDER = ['car','plate','name','ssn','phone','etc','ins','injury','dashcam','repair'];
+
+  function scrollFieldIntoView(el) {
+    if (!el) return;
+    const place = () => {
+      const vh = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+      const rect = el.getBoundingClientRect();
+      const targetTop = Math.max(20, vh * 0.25);
+      const delta = rect.top - targetTop;
+      if (Math.abs(delta) > 12) {
+        window.scrollBy({ top: delta, behavior: 'smooth' });
+      }
+    };
+    place();
+    setTimeout(place, 120);
+    setTimeout(place, 300);
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+        scrollFieldIntoView(ae);
+      }
+    });
+  }
+
+  function bindFieldElement(el, id) {
+    const saved = localStorage.getItem(PREFIX + id);
+    if (saved !== null) el.value = saved;
+    el.addEventListener('focus', () => scrollFieldIntoView(el));
+    const sep = id.indexOf('_');
+    if (sep > 0) {
+      const prefix = id.slice(0, sep);
+      const suffix = id.slice(sep + 1);
+      const orderIdx = FOCUS_ORDER.indexOf(suffix);
+      if (orderIdx !== -1) {
+        el.setAttribute('enterkeyhint', orderIdx === FOCUS_ORDER.length - 1 ? 'done' : 'next');
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.keyCode === 13) {
+            if (e.shiftKey && el.tagName === 'TEXTAREA') return;
+            e.preventDefault();
+            if (orderIdx < FOCUS_ORDER.length - 1) {
+              let nextEl = null;
+              for (let k = orderIdx + 1; k < FOCUS_ORDER.length; k++) {
+                const cand = document.getElementById(prefix + '_' + FOCUS_ORDER[k]);
+                if (cand && (!cand.closest('.field') || getComputedStyle(cand.closest('.field')).display !== 'none')) {
+                  nextEl = cand;
+                  break;
+                }
+              }
+              if (nextEl) {
+                nextEl.focus({ preventScroll: true });
+                scrollFieldIntoView(nextEl);
+              } else {
+                el.blur();
+              }
+            } else {
+              el.blur();
+            }
+          }
+        });
+      }
+    }
+    el.addEventListener('input', () => {
+      if (id.endsWith('_phone')) {
+        const formatted = formatPhone(el.value);
+        if (formatted !== el.value) el.value = formatted;
+      } else if (id.endsWith('_ssn')) {
+        const formatted = formatSSN(el.value);
+        if (formatted !== el.value) el.value = formatted;
+      }
+      localStorage.setItem(PREFIX + id, el.value);
+    });
+  }
+
+  function bindChipsIn(root) {
+    root.querySelectorAll('.chips').forEach(group => {
+      const targetId = group.getAttribute('data-target');
+      group.querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const input = document.getElementById(targetId);
+          if (!input) return;
+          input.value = chip.textContent;
+          localStorage.setItem(PREFIX + targetId, input.value);
+        });
+      });
+    });
+  }
+
+  // Load saved fields (자차 + 대차)
+  FIELDS.forEach(id => {
+    bindFieldElement(document.getElementById(id), id);
+  });
+  bindChipsIn(document);
+
+  // Extra 대차 2, 3, 4 management
+  const extraOthersContainer = document.getElementById('extraOthersContainer');
+  const addExtraOtherBtn = document.getElementById('addExtraOtherBtn');
+  let extraOtherNums = [];
+  try {
+    extraOtherNums = JSON.parse(localStorage.getItem(PREFIX + 'ot_extra_nums') || '[]') || [];
+  } catch (e) { extraOtherNums = []; }
+
+  function saveExtraOtherNums() {
+    localStorage.setItem(PREFIX + 'ot_extra_nums', JSON.stringify(extraOtherNums));
+  }
+
+  function buildExtraOtherCard(n) {
+    const p = 'ot' + n;
+    const card = document.createElement('div');
+    card.className = 'card vehicle-panel';
+    card.id = 'panelOther' + n;
+    card.innerHTML = `
+      <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <h2><span class="dot-other"></span> 대차 ${n}</h2>
+        <button type="button" class="tool-btn remove-ot-btn" data-num="${n}" style="color:var(--danger); border-color:var(--danger-border); padding:4px 10px; font-size:12px;">삭제</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="${p}_car">차종</label>
+          <input id="${p}_car" type="text" placeholder="예: 쏘렌토">
+        </div>
+        <div class="field">
+          <label for="${p}_ins">보험사</label>
+          <input id="${p}_ins" type="text" placeholder="예: DB">
+          <div class="chips" data-target="${p}_ins">
+            <button type="button" class="chip">DB</button>
+            <button type="button" class="chip">KB</button>
+            <button type="button" class="chip">삼성</button>
+            <button type="button" class="chip">현대</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="${p}_plate">차량번호</label>
+          <input id="${p}_plate" type="text" placeholder="예: 34나5678">
+        </div>
+        <div class="field">
+          <label for="${p}_injury">대인</label>
+          <input id="${p}_injury" type="text" placeholder="O / X 또는 인원">
+          <div class="chips" data-target="${p}_injury">
+            <button type="button" class="chip">O</button>
+            <button type="button" class="chip">X</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="${p}_name">성함</label>
+          <input id="${p}_name" type="text" placeholder="상대방 성함">
+        </div>
+        <div class="field dashcam-field">
+          <label for="${p}_dashcam">블박</label>
+          <input id="${p}_dashcam" type="text" placeholder="O / X">
+          <div class="chips" data-target="${p}_dashcam">
+            <button type="button" class="chip">O</button>
+            <button type="button" class="chip">X</button>
+          </div>
+        </div>
+        <div class="field ssn-field">
+          <label for="${p}_ssn">주민번호</label>
+          <input id="${p}_ssn" type="text" inputmode="numeric" maxlength="14" placeholder="000000-0000000">
+        </div>
+        <div class="field repair-field">
+          <label for="${p}_repair">수리처</label>
+          <input id="${p}_repair" type="text" placeholder="공업사/사업소">
+          <div class="chips" data-target="${p}_repair">
+            <button type="button" class="chip">미정</button>
+          </div>
+        </div>
+        <div class="field full phone-field">
+          <label for="${p}_phone">연락처</label>
+          <input id="${p}_phone" type="tel" placeholder="010-0000-0000">
+        </div>
+        <div class="field full">
+          <label for="${p}_etc">특이사항</label>
+          <textarea id="${p}_etc" placeholder="파손 부위, 견인/입고, 과실 협의 특이사항 등"></textarea>
+        </div>
+      </div>`;
+    return card;
+  }
+
+  function renderExtraOthers() {
+    extraOthersContainer.innerHTML = '';
+    extraOtherNums.forEach(n => {
+      const card = buildExtraOtherCard(n);
+      extraOthersContainer.appendChild(card);
+      SUFFIXES.forEach(s => {
+        const id = 'ot' + n + '_' + s;
+        bindFieldElement(document.getElementById(id), id);
+      });
+      bindChipsIn(card);
+      card.querySelector('.remove-ot-btn').addEventListener('click', () => {
+        SUFFIXES.forEach(s => localStorage.removeItem(PREFIX + 'ot' + n + '_' + s));
+        extraOtherNums = extraOtherNums.filter(x => x !== n);
+        saveExtraOtherNums();
+        renderExtraOthers();
+      });
+    });
+    applyShowSsnUI();
+    addExtraOtherBtn.style.display = extraOtherNums.length >= 3 ? 'none' : 'inline-flex';
+  }
+
+  const showSsnToggle = document.getElementById('showSsnToggle');
+  let showSsn = localStorage.getItem(PREFIX + 'show_ssn') !== '0';
+  function applyShowSsnUI() {
+    if (showSsnToggle) showSsnToggle.checked = showSsn;
+    document.body.classList.toggle('hide-ssn', !showSsn);
+  }
+  if (showSsnToggle) {
+    showSsnToggle.addEventListener('change', () => {
+      showSsn = showSsnToggle.checked;
+      localStorage.setItem(PREFIX + 'show_ssn', showSsn ? '1' : '0');
+      applyShowSsnUI();
+    });
+  }
+  applyShowSsnUI();
+
+  addExtraOtherBtn.addEventListener('click', () => {
+    for (const candidate of [2, 3, 4]) {
+      if (!extraOtherNums.includes(candidate)) {
+        extraOtherNums.push(candidate);
+        extraOtherNums.sort((a, b) => a - b);
+        saveExtraOtherNums();
+        renderExtraOthers();
+        const addedCard = document.getElementById('panelOther' + candidate);
+        if (addedCard) {
+          addedCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        break;
+      }
+    }
+  });
+
+  renderExtraOthers();
+
+  // Phone formatting
+  function formatPhone(val) {
+    const digits = val.replace(/\D/g, '');
+    if (digits.length === 11 && digits.startsWith('01')) {
+      return digits.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
+    }
+    if (digits.length === 10 && digits.startsWith('01')) {
+      return digits.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
+    }
+    return val;
+  }
+
+  function formatSSN(val) {
+    const digits = val.replace(/\D/g, '').slice(0, 13);
+    if (digits.length > 6) {
+      return digits.slice(0, 6) + '-' + digits.slice(6);
+    }
+    return digits;
+  }
+
+  // Sketch Canvas (z-ordered sceneItems: bg/photos, pen strokes, interactive cars)
+  const canvas = document.getElementById('sketchCanvas');
+  const ctx = canvas.getContext('2d');
+  const layerCanvas = document.createElement('canvas');
+  layerCanvas.width = canvas.width;
+  layerCanvas.height = canvas.height;
+  const layerCtx = layerCanvas.getContext('2d');
+  const imageCache = new Map();
+
+  let tool = null;
+  let dashedMode = false;
+  let drawing = false;
+  let sketchLocked = localStorage.getItem(PREFIX + 'sketch_locked') === '1';
+  let sceneItems = [];
+  let selectedCar = null;
+  let activeStroke = null;
+  let history = [];
+  let redoHistory = [];
+
+  const sketchLockBtn = document.getElementById('sketchLockBtn');
+  const sketchToolbar = document.getElementById('sketchToolbar');
+  const sketchHint = document.getElementById('sketchHint');
+
+  function applySketchLockUI() {
+    document.querySelectorAll('.sketch-edit-ctrl').forEach(el => {
+      el.disabled = sketchLocked;
+      el.style.opacity = sketchLocked ? '0.4' : '1';
+      el.style.pointerEvents = sketchLocked ? 'none' : 'auto';
+    });
+    sketchToolbar.style.opacity = sketchLocked ? '0.4' : '1';
+    sketchToolbar.style.pointerEvents = sketchLocked ? 'none' : 'auto';
+    if (sketchLocked) {
+      tool = null;
+      selectedCar = null;
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+      canvas.style.touchAction = 'pan-y';
+      sketchLockBtn.textContent = '수정';
+      sketchLockBtn.style.background = 'var(--surface)';
+      sketchLockBtn.style.color = 'var(--accent)';
+      sketchHint.textContent = '약도가 완료(잠금) 상태예요. 고치시려면 오른쪽 위 [수정]을 누르세요.';
+      renderSketch(false);
+    } else {
+      sketchLockBtn.textContent = '완료';
+      sketchLockBtn.style.background = 'var(--accent)';
+      sketchLockBtn.style.color = '#FFFFFF';
+      sketchHint.textContent = '자동차 버튼을 누른 뒤 빈 곳을 톡 누르면 차가 놓이고, 차를 누른 다음 다른 곳을 톡 누르면 그 방향으로 돌아가요. (끌면 이동)';
+      renderSketch(true);
+    }
+  }
+
+  sketchLockBtn.addEventListener('click', () => {
+    sketchLocked = !sketchLocked;
+    localStorage.setItem(PREFIX + 'sketch_locked', sketchLocked ? '1' : '0');
+    applySketchLockUI();
+  });
+
+  function getCachedImage(src, onLoad) {
+    if (imageCache.has(src)) return imageCache.get(src);
+    const img = new Image();
+    img.onload = () => { if (onLoad) onLoad(); };
+    img.src = src;
+    imageCache.set(src, img);
+    return img;
+  }
+
+  function initCanvasBg() {
+    sceneItems = [];
+    selectedCar = null;
+    renderSketch();
+  }
+
+  function drawStrokePath(targetCtx, item, isErase) {
+    if (!item.points || item.points.length === 0) return;
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = isErase ? 'destination-out' : 'source-over';
+    targetCtx.strokeStyle = isErase ? 'rgba(0,0,0,1)' : item.color;
+    targetCtx.lineWidth = item.width;
+    targetCtx.lineJoin = 'round';
+    if (!isErase && item.dashed) {
+      targetCtx.setLineDash([44, 36]);
+      targetCtx.lineCap = 'butt';
+    } else {
+      targetCtx.setLineDash([]);
+      targetCtx.lineCap = 'round';
+    }
+    targetCtx.beginPath();
+    targetCtx.moveTo(item.points[0].x, item.points[0].y);
+    for (let i = 1; i < item.points.length; i++) {
+      targetCtx.lineTo(item.points[i].x, item.points[i].y);
+    }
+    if (item.points.length === 1) {
+      targetCtx.lineTo(item.points[0].x + 0.01, item.points[0].y + 0.01);
+    }
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  function renderSketch(showSelection = true) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw background / photo items first
+    sceneItems.forEach(item => {
+      if (item.type === 'photo' || item.type === 'bg') {
+        const img = getCachedImage(item.src, () => renderSketch(showSelection));
+        if (img.complete && img.naturalWidth > 0) {
+          if (item.type === 'bg') {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          } else {
+            const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+          }
+        }
+      }
+    });
+
+    // Split strokes into layers around cars so later strokes draw ON TOP of cars,
+    // while eraser strokes only erase strokes (never vehicles).
+    let i = 0;
+    while (i < sceneItems.length) {
+      const item = sceneItems[i];
+      if (item.type === 'car') {
+        const kind = item.kind || (item.isMy ? 'my' : 'ot');
+        drawVehicleStamp(ctx, item.x, item.y, (item.angleDeg * Math.PI) / 180, kind, showSelection && item === selectedCar, null);
+        i++;
+      } else if (item.type === 'stroke' || item.type === 'erase') {
+        layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
+        let j = i;
+        while (j < sceneItems.length && sceneItems[j].type !== 'car') {
+          if (sceneItems[j].type === 'stroke') {
+            drawStrokePath(layerCtx, sceneItems[j], false);
+          } else if (sceneItems[j].type === 'erase') {
+            drawStrokePath(layerCtx, sceneItems[j], true);
+          }
+          j++;
+        }
+        // Also apply any later eraser strokes to this earlier stroke layer
+        for (let k = j; k < sceneItems.length; k++) {
+          if (sceneItems[k].type === 'erase') {
+            drawStrokePath(layerCtx, sceneItems[k], true);
+          }
+        }
+        ctx.drawImage(layerCanvas, 0, 0);
+        i = j;
+      } else {
+        i++;
+      }
+    }
+  }
+
+  function saveSketch() {
+    try {
+      localStorage.setItem(PREFIX + 'sketch_scene', JSON.stringify(sceneItems));
+    } catch (e) {}
+  }
+
+  function snapshotState() {
+    return JSON.stringify(sceneItems);
+  }
+
+  function restoreState(jsonStr) {
+    try {
+      sceneItems = JSON.parse(jsonStr) || [];
+    } catch (e) {
+      sceneItems = [];
+    }
+    selectedCar = null;
+    renderSketch();
+    saveSketch();
+  }
+
+  function pushHistory() {
+    if (history.length > 25) history.shift();
+    history.push(snapshotState());
+    redoHistory = [];
+  }
+
+  // Restore sketch (new sceneItems format, or migrate legacy ink/cars)
+  const savedScene = localStorage.getItem(PREFIX + 'sketch_scene');
+  if (savedScene) {
+    try { sceneItems = JSON.parse(savedScene) || []; } catch (e) { sceneItems = []; }
+    renderSketch();
+  } else {
+    const savedInk = localStorage.getItem(PREFIX + 'sketch_ink') || localStorage.getItem(PREFIX + 'sketch');
+    const savedCars = localStorage.getItem(PREFIX + 'sketch_cars');
+    if (savedInk) sceneItems.push({ type: 'bg', src: savedInk });
+    if (savedCars) {
+      try {
+        (JSON.parse(savedCars) || []).forEach(c => {
+          sceneItems.push({ type: 'car', x: c.x, y: c.y, angleDeg: c.angleDeg, kind: c.kind || (c.isMy ? 'my' : 'ot') });
+        });
+      } catch (e) {}
+    }
+    renderSketch();
+  }
+
+  document.querySelectorAll('[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (sketchLocked) return;
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      tool = btn.getAttribute('data-tool');
+      canvas.style.touchAction = 'none';
+      selectedCar = null;
+      renderSketch();
+    });
+  });
+
+  const dashedBtn = document.getElementById('dashedBtn');
+  dashedBtn.addEventListener('click', () => {
+    if (sketchLocked) return;
+    dashedMode = !dashedMode;
+    dashedBtn.classList.toggle('active', dashedMode);
+    if (dashedMode && (!tool || !tool.startsWith('pen-'))) {
+      const blackBtn = document.querySelector('[data-tool="pen-black"]');
+      if (blackBtn) blackBtn.click();
+    }
+  });
+
+  applySketchLockUI();
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * (canvas.width / rect.width),
+      y: (clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+
+  function drawVehicleStamp(c, cx, cy, angleRad, kind, isSelected, customLabel) {
+    if (kind && kind.startsWith('sig-')) {
+      const isLeft = kind === 'sig-left';
+      const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
+      const w = isLeft ? 104 : (isBlink ? 56 : 80);
+      const h = 32;
+      const sigMeta = {
+        'sig-red': { label: '적신호', textCol: '#DC2626' },
+        'sig-yellow': { label: '황신호', textCol: '#D97706' },
+        'sig-green': { label: '녹신호', textCol: '#16A34A' },
+        'sig-left': { label: '좌회전', textCol: '#16A34A' },
+        'sig-blink-red': { label: '적색점멸', textCol: '#DC2626' },
+        'sig-blink-yellow': { label: '황색점멸', textCol: '#D97706' },
+        'sig-blink': { label: '황색점멸', textCol: '#D97706' }
+      }[kind] || { label: '신호등', textCol: '#334155' };
+
+      if (isSelected) {
+        c.save();
+        c.strokeStyle = '#F59E0B';
+        c.lineWidth = 3;
+        c.setLineDash([8, 6]);
+        c.beginPath();
+        c.arc(cx, cy, isLeft ? 60 : (isBlink ? 38 : 48), 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(angleRad);
+
+      // Shadow
+      c.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      c.beginPath();
+      c.roundRect(-w / 2 + 2, -h / 2 + 3, w, h, 9);
+      c.fill();
+
+      // Housing
+      c.fillStyle = '#1E293B';
+      c.strokeStyle = '#0F172A';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.roundRect(-w / 2, -h / 2, w, h, 9);
+      c.fill();
+      c.stroke();
+
+      const drawBulb = (bx, fill, glow) => {
+        if (glow) {
+          c.save();
+          c.shadowColor = glow;
+          c.shadowBlur = 10;
+          c.fillStyle = fill;
+          c.beginPath();
+          c.arc(bx, 0, 9.5, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        } else {
+          c.fillStyle = fill;
+          c.beginPath();
+          c.arc(bx, 0, 9.5, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.strokeStyle = '#0F172A';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.arc(bx, 0, 9.5, 0, Math.PI * 2);
+        c.stroke();
+      };
+
+      if (isLeft) {
+        const xs = [-36, -12, 12, 36];
+        drawBulb(xs[0], '#475569', null);
+        drawBulb(xs[1], '#475569', null);
+        drawBulb(xs[2], '#22C55E', '#22C55E');
+        drawBulb(xs[3], '#475569', null);
+        // Crisp white left arrow inside 3rd bulb
+        c.strokeStyle = '#FFFFFF';
+        c.lineWidth = 2.6;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.beginPath();
+        c.moveTo(xs[2] + 5, 0);
+        c.lineTo(xs[2] - 5, 0);
+        c.moveTo(xs[2] - 1, -4);
+        c.lineTo(xs[2] - 5, 0);
+        c.lineTo(xs[2] - 1, 4);
+        c.stroke();
+      } else if (isBlink) {
+        const isRedBlink = kind === 'sig-blink-red';
+        const lx = -12, rx = 12;
+        drawBulb(lx, isRedBlink ? '#EF4444' : '#475569', isRedBlink ? '#EF4444' : null);
+        drawBulb(rx, isRedBlink ? '#475569' : '#FACC15', isRedBlink ? null : '#FACC15');
+        const rayX = isRedBlink ? lx : rx;
+        c.strokeStyle = isRedBlink ? '#EF4444' : '#F59E0B';
+        c.lineWidth = 2.2;
+        c.lineCap = 'round';
+        for (let a = 0; a < 8; a++) {
+          const ang = (a * Math.PI) / 4;
+          c.beginPath();
+          c.moveTo(rayX + Math.cos(ang) * 12, Math.sin(ang) * 12);
+          c.lineTo(rayX + Math.cos(ang) * 17, Math.sin(ang) * 17);
+          c.stroke();
+        }
+      } else {
+        const xs = [-24, 0, 24];
+        drawBulb(xs[0], kind === 'sig-red' ? '#EF4444' : '#475569', kind === 'sig-red' ? '#EF4444' : null);
+        drawBulb(xs[1], kind === 'sig-yellow' ? '#FACC15' : '#475569', kind === 'sig-yellow' ? '#FACC15' : null);
+        drawBulb(xs[2], kind === 'sig-green' ? '#22C55E' : '#475569', kind === 'sig-green' ? '#22C55E' : null);
+      }
+
+      c.restore();
+
+      const maxExtentY = Math.abs((w / 2) * Math.sin(angleRad)) + Math.abs((h / 2) * Math.cos(angleRad));
+      const labelY = Math.min(canvas.height - 14, cy + maxExtentY + 16);
+      c.save();
+      c.font = '700 17px Pretendard, "Malgun Gothic", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      c.lineWidth = 5;
+      c.strokeText(sigMeta.label, cx, labelY);
+      c.fillStyle = sigMeta.textCol;
+      c.fillText(sigMeta.label, cx, labelY);
+      c.restore();
+      return;
+    }
+
+    const isMoto = kind === 'moto';
+    const isMy = kind === 'my';
+    const color = isMoto ? '#0F766E' : (isMy ? '#DC2626' : '#2563EB');
+    const bodyFill = isMoto ? '#5EEAD4' : (isMy ? '#FCA5A5' : '#93C5FD');
+    const roofFill = isMoto ? '#CCFBF1' : (isMy ? '#FEE2E2' : '#DBEAFE');
+    const glassFill = '#1E293B';
+    const label = customLabel || (isMoto ? '이륜차' : (isMy ? '자차' : '대차'));
+
+    if (isSelected) {
+      c.save();
+      c.strokeStyle = '#F59E0B';
+      c.lineWidth = 3;
+      c.setLineDash([8, 6]);
+      c.beginPath();
+      c.arc(cx, cy, isMoto ? 54 : 62, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
+
+    if (isMoto) {
+      const len = 96;
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(angleRad);
+
+      // Ground shadow
+      c.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      c.beginPath();
+      c.ellipse(0, 4, len/2 + 2, 15, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Rear & front tires (with tread dark rubber)
+      c.fillStyle = '#0F172A';
+      c.beginPath();
+      c.roundRect(-len/2, -6.5, 26, 13, 5);
+      c.roundRect(len/2 - 24, -5, 24, 10, 4.5);
+      c.fill();
+
+      // Front fender (body color)
+      c.fillStyle = bodyFill;
+      c.strokeStyle = color;
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.roundRect(len/2 - 23, -5.5, 16, 11, 4);
+      c.fill();
+      c.stroke();
+
+      // Footpegs (left & right)
+      c.strokeStyle = '#475569';
+      c.lineWidth = 3;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(-2, -16); c.lineTo(-2, -10);
+      c.moveTo(-2, 16); c.lineTo(-2, 10);
+      c.stroke();
+
+      // Exhaust muffler (right side, metallic)
+      c.fillStyle = '#94A3B8';
+      c.strokeStyle = '#334155';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.roundRect(-len/2 + 8, 8.5, 34, 6, 2.5);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#1E293B';
+      c.beginPath();
+      c.roundRect(-len/2 + 8, 9.5, 5, 4, 1);
+      c.fill();
+
+      // Rear tail cowl & fender
+      c.fillStyle = bodyFill;
+      c.strokeStyle = color;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-len/2 + 8, -7);
+      c.lineTo(-14, -9);
+      c.lineTo(-14, 9);
+      c.lineTo(-len/2 + 8, 7);
+      c.quadraticCurveTo(-len/2 + 3, 0, -len/2 + 8, -7);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Swept-back handlebars + brake/clutch levers
+      c.strokeStyle = '#1E293B';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(22, -23); c.lineTo(25, -14);
+      c.moveTo(22, 23); c.lineTo(25, 14);
+      c.stroke();
+
+      c.strokeStyle = '#334155';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(15, -26);
+      c.quadraticCurveTo(22, -12, 23, 0);
+      c.quadraticCurveTo(22, 12, 15, 26);
+      c.stroke();
+
+      // Rubber grips
+      c.strokeStyle = '#0F172A';
+      c.lineWidth = 5.5;
+      c.beginPath();
+      c.moveTo(14.5, -26.5); c.lineTo(18, -19);
+      c.moveTo(14.5, 26.5); c.lineTo(18, 19);
+      c.stroke();
+
+      // Stalked side mirrors
+      c.strokeStyle = '#475569';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(21, -15); c.lineTo(26, -24);
+      c.moveTo(21, 15); c.lineTo(26, 24);
+      c.stroke();
+      c.fillStyle = '#0F172A';
+      c.beginPath();
+      c.ellipse(27, -25, 4.5, 2.8, -0.35, 0, Math.PI * 2);
+      c.ellipse(27, 25, 4.5, 2.8, 0.35, 0, Math.PI * 2);
+      c.fill();
+
+      // Front cowl + tinted windscreen + headlight
+      c.fillStyle = '#FEF08A';
+      c.strokeStyle = '#CA8A04';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.ellipse(31, 0, 5, 5.5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = glassFill;
+      c.beginPath();
+      c.moveTo(20, -8);
+      c.quadraticCurveTo(30, -6, 30, 0);
+      c.quadraticCurveTo(30, 6, 20, 8);
+      c.quadraticCurveTo(23, 0, 20, -8);
+      c.closePath();
+      c.fill();
+
+      // Sculpted teardrop fuel tank
+      c.fillStyle = bodyFill;
+      c.strokeStyle = color;
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(18, -9.5);
+      c.quadraticCurveTo(22, 0, 18, 9.5);
+      c.quadraticCurveTo(4, 12.5, -4, 7.5);
+      c.lineTo(-4, -7.5);
+      c.quadraticCurveTo(4, -12.5, 18, -9.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Silver fuel cap
+      c.fillStyle = '#E2E8F0';
+      c.strokeStyle = '#475569';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.arc(8, 0, 3.2, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // Stepped rider + passenger seat
+      c.fillStyle = '#1E293B';
+      c.beginPath();
+      c.roundRect(-22, -8, 19, 16, 6);
+      c.fill();
+      c.fillStyle = '#334155';
+      c.beginPath();
+      c.roundRect(-36, -6.5, 16, 13, 5);
+      c.fill();
+
+      // Taillight
+      c.fillStyle = '#EF4444';
+      c.beginPath();
+      c.roundRect(-len/2 + 5, -4.5, 4, 9, 1.5);
+      c.fill();
+
+      // Direction arrow
+      c.strokeStyle = color;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(len/2 + 6, 0);
+      c.lineTo(len/2 + 24, 0);
+      c.lineTo(len/2 + 16, -7);
+      c.moveTo(len/2 + 24, 0);
+      c.lineTo(len/2 + 16, 7);
+      c.stroke();
+
+      c.restore();
+
+      // Upright label below (always clear of rotated body & arrow)
+      const maxYBody = Math.abs((len / 2) * Math.sin(angleRad)) + Math.abs(18 * Math.cos(angleRad));
+      const arrowTipY = (len / 2 + 24) * Math.sin(angleRad);
+      const bottomExtent = Math.max(maxYBody, arrowTipY > 0 ? arrowTipY : 0);
+      const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
+
+      c.save();
+      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      c.lineWidth = 5;
+      c.strokeText(label, cx, labelY);
+      c.fillStyle = color;
+      c.fillText(label, cx, labelY);
+      c.restore();
+      return;
+    }
+
+    const len = 98;
+    const wid = 48;
+
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(angleRad);
+
+    // Subtle ground shadow
+    c.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    c.beginPath();
+    c.roundRect(-len/2 + 2, -wid/2 + 4, len, wid, 14);
+    c.fill();
+
+    // 4 Tires
+    c.fillStyle = '#111827';
+    const wheelOffsets = [
+      [len*0.24, -wid/2 - 3],
+      [len*0.24, wid/2 - 4],
+      [-len*0.30, -wid/2 - 3],
+      [-len*0.30, wid/2 - 4]
+    ];
+    wheelOffsets.forEach(([wx, wy]) => {
+      c.beginPath();
+      c.roundRect(wx - 10, wy, 20, 7, 2.5);
+      c.fill();
+    });
+
+    // Side mirrors
+    c.fillStyle = color;
+    c.beginPath();
+    c.roundRect(10, -wid/2 - 6, 8, 7, 2);
+    c.roundRect(10, wid/2 - 1, 8, 7, 2);
+    c.fill();
+
+    // Tapered realistic car body (front = +X)
+    c.fillStyle = bodyFill;
+    c.strokeStyle = color;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-len/2 + 8, -wid/2 + 2);
+    c.lineTo(len/2 - 16, -wid/2 + 1);
+    c.quadraticCurveTo(len/2 + 2, -wid/2 + 3, len/2 + 2, 0);
+    c.quadraticCurveTo(len/2 + 2, wid/2 - 3, len/2 - 16, wid/2 - 1);
+    c.lineTo(-len/2 + 8, wid/2 - 2);
+    c.quadraticCurveTo(-len/2 - 2, wid/2 - 4, -len/2 - 2, 0);
+    c.quadraticCurveTo(-len/2 - 2, -wid/2 + 4, -len/2 + 8, -wid/2 + 2);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Hood lines
+    c.strokeStyle = color;
+    c.lineWidth = 1.4;
+    c.globalAlpha = 0.45;
+    c.beginPath();
+    c.moveTo(18, -wid*0.26); c.lineTo(len/2 - 8, -wid*0.20);
+    c.moveTo(18, wid*0.26); c.lineTo(len/2 - 8, wid*0.20);
+    c.stroke();
+    c.globalAlpha = 1;
+
+    // Front windshield
+    c.fillStyle = glassFill;
+    c.beginPath();
+    c.moveTo(4, -wid/2 + 7);
+    c.quadraticCurveTo(22, -wid/2 + 9, 24, 0);
+    c.quadraticCurveTo(22, wid/2 - 9, 4, wid/2 - 7);
+    c.quadraticCurveTo(8, 0, 4, -wid/2 + 7);
+    c.closePath();
+    c.fill();
+
+    // Roof panel
+    c.fillStyle = roofFill;
+    c.strokeStyle = color;
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.roundRect(-22, -wid/2 + 9, 26, wid - 18, 5);
+    c.fill();
+    c.stroke();
+
+    // Rear windshield
+    c.fillStyle = glassFill;
+    c.beginPath();
+    c.moveTo(-24, -wid/2 + 8);
+    c.lineTo(-36, -wid/2 + 10);
+    c.quadraticCurveTo(-39, 0, -36, wid/2 - 10);
+    c.lineTo(-24, wid/2 - 8);
+    c.closePath();
+    c.fill();
+
+    // Headlights
+    c.fillStyle = '#FEF08A';
+    c.strokeStyle = '#CA8A04';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.ellipse(len/2 - 6, -wid/2 + 9, 5, 3, -0.3, 0, Math.PI * 2);
+    c.ellipse(len/2 - 6, wid/2 - 9, 5, 3, 0.3, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    // Taillights
+    c.fillStyle = '#EF4444';
+    c.beginPath();
+    c.roundRect(-len/2, -wid/2 + 5, 4, 9, 1.5);
+    c.roundRect(-len/2, wid/2 - 14, 4, 9, 1.5);
+    c.fill();
+
+    // Direction arrow
+    c.strokeStyle = color;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(len/2 + 8, 0);
+    c.lineTo(len/2 + 26, 0);
+    c.lineTo(len/2 + 18, -7);
+    c.moveTo(len/2 + 26, 0);
+    c.lineTo(len/2 + 18, 7);
+    c.stroke();
+
+    c.restore();
+
+    // Upright label below (always clear of rotated body & arrow)
+    const maxYBody = Math.abs((len / 2) * Math.sin(angleRad)) + Math.abs((wid / 2) * Math.cos(angleRad));
+    const arrowTipY = (len / 2 + 26) * Math.sin(angleRad);
+    const bottomExtent = Math.max(maxYBody, arrowTipY > 0 ? arrowTipY : 0);
+    const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
+
+    c.save();
+    c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+    c.lineWidth = 5;
+    c.strokeText(label, cx, labelY);
+    c.fillStyle = color;
+    c.fillText(label, cx, labelY);
+    c.restore();
+  }
+
+  let activeCar = null;
+  let aimingCar = null;
+  let dragStartPos = null;
+  let dragMoved = false;
+
+  function findCarAt(x, y) {
+    for (let i = sceneItems.length - 1; i >= 0; i--) {
+      const it = sceneItems[i];
+      if (it.type === 'car' && Math.hypot(x - it.x, y - it.y) <= 58) {
+        return it;
+      }
+    }
+    return null;
+  }
+
+  function startDraw(e) {
+    if (sketchLocked || !tool) return;
+    e.preventDefault();
+    const p = getPos(e);
+
+    if (tool.startsWith('car-') || tool.startsWith('sig-')) {
+      const hit = findCarAt(p.x, p.y);
+      if (hit) {
+        pushHistory();
+        drawing = true;
+        dragStartPos = p;
+        dragMoved = false;
+        activeCar = hit;
+        selectedCar = hit;
+        renderSketch();
+        return;
+      }
+
+      if (selectedCar) {
+        // Aim selected stamp toward pressed/dragged spot in real time
+        pushHistory();
+        drawing = true;
+        aimingCar = selectedCar;
+        const rad = Math.atan2(p.y - aimingCar.y, p.x - aimingCar.x);
+        aimingCar.angleDeg = (rad * 180) / Math.PI;
+        renderSketch();
+        return;
+      }
+
+      // Place new stamp and select it so next tap sets its direction
+      pushHistory();
+      drawing = true;
+      dragStartPos = p;
+      dragMoved = false;
+      const isSig = tool.startsWith('sig-');
+      const kind = isSig ? tool : (tool === 'car-moto' ? 'moto' : (tool === 'car-my' ? 'my' : 'ot'));
+      activeCar = { type: 'car', x: p.x, y: p.y, angleDeg: isSig ? 0 : -90, kind, isNew: true };
+      sceneItems.push(activeCar);
+      selectedCar = activeCar;
+      renderSketch();
+      return;
+    }
+
+    pushHistory();
+    drawing = true;
+    const colorMap = {
+      'pen-red': '#DC2626',
+      'pen-blue': '#2563EB',
+      'pen-orange': '#EA580C',
+      'pen-yellow': '#EAB308',
+      'pen-green': '#16A34A',
+      'pen-purple': '#9333EA',
+      'pen-black': '#181B20'
+    };
+    activeStroke = {
+      type: tool === 'eraser' ? 'erase' : 'stroke',
+      color: colorMap[tool] || '#181B20',
+      width: tool === 'eraser' ? 28 : 5,
+      dashed: tool !== 'eraser' && dashedMode,
+      points: [p]
+    };
+    sceneItems.push(activeStroke);
+    renderSketch();
+  }
+
+  function moveDraw(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    if (aimingCar) {
+      const rad = Math.atan2(p.y - aimingCar.y, p.x - aimingCar.x);
+      aimingCar.angleDeg = (rad * 180) / Math.PI;
+      renderSketch();
+      return;
+    }
+    if (activeCar) {
+      if (Math.hypot(p.x - dragStartPos.x, p.y - dragStartPos.y) > 8) {
+        dragMoved = true;
+      }
+      if (dragMoved) {
+        activeCar.x = p.x;
+        activeCar.y = p.y;
+        renderSketch();
+      }
+      return;
+    }
+    if (activeStroke) {
+      activeStroke.points.push(p);
+      renderSketch();
+    }
+  }
+
+  function endDraw() {
+    if (!drawing) return;
+    drawing = false;
+    if (aimingCar) {
+      aimingCar = null;
+      selectedCar = null;
+      renderSketch();
+      saveSketch();
+      return;
+    }
+    if (activeCar) {
+      delete activeCar.isNew;
+      activeCar = null;
+      dragStartPos = null;
+      renderSketch();
+      saveSketch();
+      return;
+    }
+    activeStroke = null;
+    saveSketch();
+  }
+
+  canvas.addEventListener('pointerdown', startDraw);
+  canvas.addEventListener('pointermove', moveDraw);
+  window.addEventListener('pointerup', endDraw);
+
+  document.getElementById('undoBtn').addEventListener('click', () => {
+    if (!history.length) return;
+    redoHistory.push(snapshotState());
+    restoreState(history.pop());
+  });
+
+  document.getElementById('redoBtn').addEventListener('click', () => {
+    if (!redoHistory.length) return;
+    history.push(snapshotState());
+    restoreState(redoHistory.pop());
+  });
+
+  document.getElementById('clearSketchBtn').addEventListener('click', () => {
+    pushHistory();
+    initCanvasBg();
+    saveSketch();
+  });
+
+  document.getElementById('sketchPhoto').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      pushHistory();
+      sceneItems = [{ type: 'photo', src: ev.target.result }];
+      selectedCar = null;
+      renderSketch();
+      saveSketch();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Reset
+  const resetConfirm = document.getElementById('resetConfirm');
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    resetConfirm.classList.add('open');
+  });
+  document.getElementById('resetCancel').addEventListener('click', () => {
+    resetConfirm.classList.remove('open');
+  });
+  document.getElementById('resetDo').addEventListener('click', () => {
+    FIELDS.forEach(id => {
+      document.getElementById(id).value = '';
+      localStorage.removeItem(PREFIX + id);
+    });
+    [2, 3, 4].forEach(n => {
+      SUFFIXES.forEach(s => localStorage.removeItem(PREFIX + 'ot' + n + '_' + s));
+    });
+    extraOtherNums = [];
+    saveExtraOtherNums();
+    renderExtraOthers();
+    sketchLocked = false;
+    localStorage.removeItem(PREFIX + 'sketch_locked');
+    applySketchLockUI();
+    initCanvasBg();
+    localStorage.removeItem(PREFIX + 'sketch');
+    localStorage.removeItem(PREFIX + 'sketch_ink');
+    localStorage.removeItem(PREFIX + 'sketch_cars');
+    localStorage.removeItem(PREFIX + 'sketch_scene');
+    resetConfirm.classList.remove('open');
+  });
+
+  // A4 PNG Renderer (1240 x 1754 px)
+  function getWrappedLines(c, text, maxW, maxLines) {
+    if (!text) return [];
+    const lines = [];
+    const paragraphs = text.split('\n');
+    for (const para of paragraphs) {
+      let line = '';
+      for (const ch of para) {
+        const test = line + ch;
+        if (c.measureText(test).width > maxW && line.length > 0) {
+          lines.push(line);
+          line = ch;
+          if (maxLines && lines.length >= maxLines) return lines;
+        } else {
+          line = test;
+        }
+      }
+      if (line) {
+        lines.push(line);
+        if (maxLines && lines.length >= maxLines) return lines;
+      }
+    }
+    return lines;
+  }
+
+  function drawCenteredWrappedText(c, text, x, centerY, maxW, lineH, maxLines) {
+    const lines = getWrappedLines(c, text, maxW, maxLines);
+    if (!lines.length) return;
+    const startY = centerY - ((lines.length - 1) * lineH) / 2;
+    lines.forEach((ln, i) => {
+      c.fillText(ln, x, startY + i * lineH);
+    });
+  }
+
+  function renderA4Report() {
+    const vehicles = [
+      { title: '자차', prefix: 'my' },
+      { title: extraOtherNums.length ? '대차 1' : '대차', prefix: 'ot' },
+      ...extraOtherNums.map(n => ({ title: '대차 ' + n, prefix: 'ot' + n }))
+    ];
+    const rowCount = Math.ceil(vehicles.length / 2);
+    const stdRowsCount = showSsn ? 5 : 4;
+    const rowH = 54;
+    const etcH = 104;
+    const blockH = rowH * (stdRowsCount + 1) + etcH;
+    const rowGap = 28;
+
+    const W = 1240;
+    const H = 1754 + (rowCount - 1) * (blockH + rowGap);
+    const out = document.createElement('canvas');
+    out.width = W;
+    out.height = H;
+    const c = out.getContext('2d');
+
+    // White paper
+    c.fillStyle = '#FFFFFF';
+    c.fillRect(0, 0, W, H);
+
+    const mx = 72; // horizontal margin
+    const contentW = W - mx * 2; // 1096
+
+    // Title
+    c.fillStyle = '#111827';
+    c.font = '700 54px Pretendard, "Malgun Gothic", sans-serif';
+    c.textBaseline = 'middle';
+    c.fillText('출동 보고서', mx, 118);
+
+    // Date & Reporter (top right)
+    const rep = getReporter();
+    const today = new Date();
+    const dateStr = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+    c.font = '500 21px Pretendard, "Malgun Gothic", sans-serif';
+    c.fillStyle = '#374151';
+    c.textAlign = 'right';
+    c.fillText(dateStr + '  |  ' + rep.name + '  ' + rep.phone, W - mx, 168);
+    c.textAlign = 'left';
+
+    const gap = 36;
+    const blockW = (contentW - gap) / 2; // 530
+    const baseTopY = 198;
+
+    function drawVehicleBlock(x, topY, title, vals) {
+      const col1 = 92;  // label 1
+      const col2 = 173; // val 1
+      const col3 = 92;  // label 2
+      const col4 = blockW - col1 - col2 - col3; // val 2
+
+      // Header row
+      c.fillStyle = '#F3F4F6';
+      c.fillRect(x, topY, blockW, rowH);
+      c.strokeStyle = '#111827';
+      c.lineWidth = 2;
+      c.strokeRect(x, topY, blockW, rowH);
+
+      c.fillStyle = '#111827';
+      c.font = '700 28px Pretendard, "Malgun Gothic", sans-serif';
+      c.textAlign = 'center';
+      c.fillText(title, x + col1 / 2 + 10, topY + rowH / 2);
+
+      // Standard rows (5 with SSN, 4 without SSN)
+      const rows = showSsn ? [
+        ['차종', vals.car, '보험사', vals.ins],
+        ['차량번호', vals.plate, '대인', vals.injury],
+        ['성함', vals.name, '블박', vals.dashcam],
+        ['주민번호', vals.ssn, '수리처', vals.repair],
+        ['연락처', vals.phone, '', '']
+      ] : [
+        ['차종', vals.car, '보험사', vals.ins],
+        ['차량번호', vals.plate, '대인', vals.injury],
+        ['성함', vals.name, '블박', vals.dashcam],
+        ['연락처', vals.phone, '수리처', vals.repair]
+      ];
+
+      rows.forEach((r, idx) => {
+        const ry = topY + rowH * (idx + 1);
+        c.fillStyle = '#F9FAFB';
+        c.fillRect(x, ry, col1, rowH);
+        if (r[2]) c.fillRect(x + col1 + col2, ry, col3, rowH);
+
+        c.strokeStyle = '#111827';
+        c.lineWidth = 1.6;
+        if (r[2]) {
+          c.strokeRect(x, ry, col1, rowH);
+          c.strokeRect(x + col1, ry, col2, rowH);
+          c.strokeRect(x + col1 + col2, ry, col3, rowH);
+          c.strokeRect(x + col1 + col2 + col3, ry, col4, rowH);
+        } else {
+          c.strokeRect(x, ry, col1, rowH);
+          c.strokeRect(x + col1, ry, blockW - col1, rowH);
+        }
+
+        c.fillStyle = '#111827';
+        c.font = '700 21px Pretendard, "Malgun Gothic", sans-serif';
+        c.textAlign = 'center';
+        c.fillText(r[0], x + col1 / 2, ry + rowH / 2);
+        if (r[2]) c.fillText(r[2], x + col1 + col2 + col3 / 2, ry + rowH / 2);
+
+        c.textAlign = 'left';
+        c.font = '500 19px Pretendard, "Malgun Gothic", sans-serif';
+        c.fillStyle = '#111827';
+        drawCenteredWrappedText(c, r[1], x + col1 + 12, ry + rowH / 2, (r[2] ? col2 : (blockW - col1)) - 20, 22, 2);
+        if (r[2]) drawCenteredWrappedText(c, r[3], x + col1 + col2 + col3 + 12, ry + rowH / 2, col4 - 20, 22, 2);
+      });
+
+      // 특이사항 row
+      const ey = topY + rowH * (rows.length + 1);
+      c.fillStyle = '#F9FAFB';
+      c.fillRect(x, ey, col1, etcH);
+      c.strokeStyle = '#111827';
+      c.lineWidth = 1.6;
+      c.strokeRect(x, ey, col1, etcH);
+      c.strokeRect(x + col1, ey, blockW - col1, etcH);
+
+      c.fillStyle = '#111827';
+      c.font = '700 20px Pretendard, "Malgun Gothic", sans-serif';
+      c.textAlign = 'center';
+      c.fillText('특이사항', x + col1 / 2, ey + etcH / 2);
+
+      c.textAlign = 'left';
+      c.font = '500 19px Pretendard, "Malgun Gothic", sans-serif';
+      drawCenteredWrappedText(c, vals.etc, x + col1 + 14, ey + etcH / 2, blockW - col1 - 28, 25, 4);
+    }
+
+    vehicles.forEach((v, idx) => {
+      const colIdx = idx % 2;
+      const rowIdx = Math.floor(idx / 2);
+      const bx = mx + colIdx * (blockW + gap);
+      const by = baseTopY + rowIdx * (blockH + rowGap);
+      const valObj = {};
+      SUFFIXES.forEach(s => {
+        const el = document.getElementById(v.prefix + '_' + s);
+        valObj[s] = el ? el.value.trim() : '';
+      });
+      drawVehicleBlock(bx, by, v.title, valObj);
+    });
+
+    // 약도 box
+    const mapY = baseTopY + rowCount * blockH + (rowCount - 1) * rowGap + 36;
+    const mapH = H - mapY - 72;
+    c.strokeStyle = '#111827';
+    c.lineWidth = 2;
+    c.strokeRect(mx, mapY, contentW, mapH);
+
+    // Header inside 약도
+    c.fillStyle = '#111827';
+    c.font = '700 24px Pretendard, "Malgun Gothic", sans-serif';
+    c.textAlign = 'center';
+    c.fillText('약도', W / 2, mapY + 34);
+
+    // Draw sketch inside 약도 box (exact 1056x936 match)
+    const pad = 20;
+    const availW = contentW - pad * 2;
+    const availH = mapH - 84;
+    const scale = Math.min(availW / canvas.width, availH / canvas.height);
+    const dw = canvas.width * scale;
+    const dh = canvas.height * scale;
+    c.drawImage(canvas, mx + (contentW - dw) / 2, mapY + 60 + (availH - dh) / 2, dw, dh);
+
+    return out;
+  }
+
+  const modal = document.getElementById('previewModal');
+  const previewImg = document.getElementById('previewImg');
+  const downloadLink = document.getElementById('downloadLink');
+
+  function makeReportData() {
+    renderSketch(false);
+    const a4 = renderA4Report();
+    renderSketch(true);
+    const dataUrl = a4.toDataURL('image/png');
+    const now = new Date();
+    const pad2 = n => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}년${pad2(now.getMonth() + 1)}월${pad2(now.getDate())}일_${pad2(now.getHours())}시${pad2(now.getMinutes())}분`;
+    const filename = `출동보고서_${stamp}.png`;
+    return { dataUrl, filename };
+  }
+
+  function dataUrlToBlobUrl(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+    const bin = atob(parts[1]);
+    const len = bin.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: mime }));
+  }
+
+  function triggerImageDownload(dataUrl, filename) {
+    // [Android APK] 네이티브 갤러리 저장 (WebView AndroidBridge)
+    if (window.AndroidBridge && window.AndroidBridge.saveImage) {
+      try {
+        if (dataUrl.length > 300000 && window.AndroidBridge.startImage
+            && window.AndroidBridge.appendImage && window.AndroidBridge.finishImage) {
+          window.AndroidBridge.startImage(filename);
+          for (let i = 0; i < dataUrl.length; i += 200000) {
+            window.AndroidBridge.appendImage(dataUrl.substring(i, i + 200000));
+          }
+          window.AndroidBridge.finishImage();
+        } else {
+          window.AndroidBridge.saveImage(dataUrl, filename);
+        }
+        return;
+      } catch (err) {
+        try { window.AndroidBridge.cancelImage && window.AndroidBridge.cancelImage(); } catch (e2) {}
+      }
+    }
+    const blobUrl = dataUrlToBlobUrl(dataUrl);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+  }
+
+  const exportBtn = document.getElementById('exportBtn');
+  exportBtn.addEventListener('click', () => {
+    const { dataUrl, filename } = makeReportData();
+    triggerImageDownload(dataUrl, filename);
+  });
+
+  let zoomPct = 0; // 0 = fit whole page
+  const zoomLabel = document.getElementById('zoomLabel');
+
+  function applyZoom() {
+    if (zoomPct === 0) {
+      previewImg.style.width = '100%';
+      previewImg.style.maxHeight = '60vh';
+      zoomLabel.textContent = '전체';
+    } else {
+      previewImg.style.maxHeight = 'none';
+      previewImg.style.width = zoomPct + '%';
+      zoomLabel.textContent = Math.round(zoomPct) + '%';
+    }
+  }
+
+  // Two-finger pinch zoom inside previewStage
+  const previewStage = document.getElementById('previewStage');
+  let pinchStartDist = 0;
+  let pinchStartPct = 100;
+
+  previewStage.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      pinchStartDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      if (zoomPct === 0) {
+        const curW = previewImg.getBoundingClientRect().width;
+        const stageW = previewStage.clientWidth - 16;
+        pinchStartPct = stageW > 0 ? (curW / stageW) * 100 : 80;
+      } else {
+        pinchStartPct = zoomPct;
+      }
+    }
+  }, { passive: false });
+
+  previewStage.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchStartDist > 0) {
+      e.preventDefault();
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      zoomPct = Math.max(40, Math.min(300, pinchStartPct * (dist / pinchStartDist)));
+      applyZoom();
+    }
+  }, { passive: false });
+
+  previewStage.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      pinchStartDist = 0;
+    }
+  });
+
+  document.getElementById('zoomFitBtn').addEventListener('click', () => {
+    zoomPct = 0;
+    applyZoom();
+  });
+  document.getElementById('zoomInBtn').addEventListener('click', () => {
+    zoomPct = zoomPct === 0 ? 140 : Math.min(240, zoomPct + 30);
+    applyZoom();
+  });
+  document.getElementById('zoomOutBtn').addEventListener('click', () => {
+    if (zoomPct === 0) {
+      previewImg.style.maxHeight = 'none';
+      zoomPct = 70;
+    } else if (zoomPct <= 70) {
+      zoomPct = 50;
+    } else {
+      zoomPct = Math.max(50, zoomPct - 30);
+    }
+    applyZoom();
+  });
+
+  document.getElementById('previewBtn').addEventListener('click', () => {
+    const { dataUrl, filename } = makeReportData();
+    previewImg.src = dataUrl;
+    downloadLink.href = dataUrl;
+    downloadLink.download = filename;
+    zoomPct = 0;
+    applyZoom();
+    modal.classList.add('open');
+  });
+
+  downloadLink.addEventListener('click', (e) => {
+    if (window.AndroidBridge && previewImg.src) {
+      e.preventDefault();
+      triggerImageDownload(previewImg.src, downloadLink.download || '출동보고서.png');
+    }
+  });
+
+  function closeModal() { modal.classList.remove('open'); }
+  document.getElementById('closeModal').addEventListener('click', closeModal);
+  document.getElementById('closeModal2').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+})();
+</script>
+</body>
+</html>
