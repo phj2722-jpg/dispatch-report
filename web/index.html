@@ -697,7 +697,6 @@
         <button type="button" class="tool-btn sketch-edit-ctrl" id="undoBtn" aria-label="되돌리기" style="font-size:15px; padding:5px 11px;">←</button>
         <button type="button" class="tool-btn sketch-edit-ctrl" id="redoBtn" aria-label="앞으로 가기" style="font-size:15px; padding:5px 11px;">→</button>
         <button type="button" class="tool-btn sketch-edit-ctrl" id="clearSketchBtn">새로고침</button>
-        <button type="button" class="tool-btn" id="sketchLockBtn" style="background:var(--accent); color:#FFFFFF; border-color:var(--accent);">완료</button>
       </div>
     </div>
     <div class="sketch-toolbar" id="sketchToolbar">
@@ -721,6 +720,7 @@
         사진 넣기
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
+      <button type="button" class="tool-btn" id="sketchLockBtn" style="background:var(--accent); color:#FFFFFF; border-color:var(--accent);">완료</button>
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
@@ -1105,8 +1105,10 @@
       el.style.opacity = sketchLocked ? '0.4' : '1';
       el.style.pointerEvents = sketchLocked ? 'none' : 'auto';
     });
-    sketchToolbar.style.opacity = sketchLocked ? '0.4' : '1';
-    sketchToolbar.style.pointerEvents = sketchLocked ? 'none' : 'auto';
+    sketchToolbar.querySelectorAll(':scope > :not(#sketchLockBtn)').forEach(el => {
+      el.style.opacity = sketchLocked ? '0.4' : '1';
+      el.style.pointerEvents = sketchLocked ? 'none' : 'auto';
+    });
     if (sketchLocked) {
       tool = null;
       selectedCar = null;
@@ -1115,7 +1117,7 @@
       sketchLockBtn.textContent = '수정';
       sketchLockBtn.style.background = 'var(--surface)';
       sketchLockBtn.style.color = 'var(--accent)';
-      sketchHint.textContent = '약도가 완료(잠금) 상태예요. 고치시려면 오른쪽 위 [수정]을 누르세요.';
+      sketchHint.textContent = '약도가 완료(잠금) 상태예요. 고치시려면 [수정] 버튼을 누르세요.';
       renderSketch(false);
     } else {
       sketchLockBtn.textContent = '완료';
