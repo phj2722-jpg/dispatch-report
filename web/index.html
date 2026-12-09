@@ -1445,7 +1445,7 @@
 
       c.save();
       c.translate(cx, cy);
-      c.rotate(angleRad);
+      c.rotate(angleRad + Math.PI / 2);
 
       // Shadow
       c.fillStyle = 'rgba(15, 23, 42, 0.16)';
@@ -1526,20 +1526,15 @@
         drawBulb(xs[2], kind === 'sig-green' ? '#22C55E' : '#475569', kind === 'sig-green' ? '#22C55E' : null);
       }
 
-      c.restore();
-
-      const maxExtentY = Math.abs((w / 2) * Math.sin(angleRad)) + Math.abs((h / 2) * Math.cos(angleRad));
-      const labelY = Math.min(canvas.height - 14, cy + maxExtentY + 16);
-      c.save();
       c.font = '700 17px Pretendard, "Malgun Gothic", sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.lineJoin = 'round';
       c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
       c.lineWidth = 5;
-      c.strokeText(sigMeta.label, cx, labelY);
+      c.strokeText(sigMeta.label, 0, h / 2 + 15);
       c.fillStyle = sigMeta.textCol;
-      c.fillText(sigMeta.label, cx, labelY);
+      c.fillText(sigMeta.label, 0, h / 2 + 15);
       c.restore();
       return;
     }
@@ -1948,7 +1943,7 @@
       dragMoved = false;
       const isSig = tool.startsWith('sig-');
       const kind = isSig ? tool : (tool === 'car-moto' ? 'moto' : (tool === 'car-my' ? 'my' : 'ot'));
-      activeCar = { type: 'car', x: p.x, y: p.y, angleDeg: isSig ? 0 : -90, kind, isNew: true };
+      activeCar = { type: 'car', x: p.x, y: p.y, angleDeg: -90, kind, isNew: true };
       sceneItems.push(activeCar);
       selectedCar = activeCar;
       tool = null;
