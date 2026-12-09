@@ -1880,24 +1880,26 @@
   }
 
   function startDraw(e) {
-    if (sketchLocked || !tool) return;
-    e.preventDefault();
+    if (sketchLocked) return;
     const p = getPos(e);
 
-    if (tool.startsWith('car-') || tool.startsWith('sig-')) {
+    if (!tool || tool.startsWith('car-') || tool.startsWith('sig-')) {
       const hit = findCarAt(p.x, p.y);
       if (hit) {
+        e.preventDefault();
         pushHistory();
         drawing = true;
         dragStartPos = p;
         dragMoved = false;
         activeCar = hit;
         selectedCar = hit;
+        canvas.style.touchAction = 'none';
         renderSketch();
         return;
       }
 
       if (selectedCar) {
+        e.preventDefault();
         // Aim selected stamp toward pressed/dragged spot in real time
         pushHistory();
         drawing = true;
@@ -1908,7 +1910,10 @@
         return;
       }
 
-      // Place new stamp and select it so next tap sets its direction
+      if (!tool) return;
+      e.preventDefault();
+
+      // Place new stamp once, deselect stamp tool so next placement requires clicking button again
       pushHistory();
       drawing = true;
       dragStartPos = p;
@@ -1918,9 +1923,13 @@
       activeCar = { type: 'car', x: p.x, y: p.y, angleDeg: isSig ? 0 : -90, kind, isNew: true };
       sceneItems.push(activeCar);
       selectedCar = activeCar;
+      tool = null;
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
       renderSketch();
       return;
     }
+
+    e.preventDefault();
 
     pushHistory();
     drawing = true;
@@ -1976,6 +1985,7 @@
     if (aimingCar) {
       aimingCar = null;
       selectedCar = null;
+      if (!tool) canvas.style.touchAction = 'pan-y';
       renderSketch();
       saveSketch();
       return;
