@@ -691,12 +691,6 @@
   <div class="card">
     <div class="card-head" style="flex-wrap:wrap; gap:8px;">
       <div class="card-title">🗺️ 약도 그리기</div>
-      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool="eraser">지우개</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" id="undoBtn" aria-label="되돌리기" style="font-size:15px; padding:5px 11px;">←</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" id="redoBtn" aria-label="앞으로 가기" style="font-size:15px; padding:5px 11px;">→</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" id="clearSketchBtn">새로고침</button>
-      </div>
     </div>
     <div class="sketch-toolbar" id="sketchToolbar">
       <button type="button" class="tool-btn" data-tool="pen-black"><span style="color:#181B20;">●</span> 펜</button>
@@ -719,6 +713,10 @@
         사진 넣기
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
+      <button type="button" class="tool-btn sketch-edit-ctrl" data-tool="eraser">지우개</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" id="undoBtn" aria-label="되돌리기" style="font-size:15px; padding:5px 11px;">←</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" id="redoBtn" aria-label="앞으로 가기" style="font-size:15px; padding:5px 11px;">→</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" id="clearSketchBtn">새로고침</button>
       <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent);">완료</button>
     </div>
     <div class="canvas-wrap">
