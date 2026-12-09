@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 📥 불러오기(PNG) 오류 수정 및 📋 복사 버튼 제거">
+<meta name="update-notes" content="• 📥 불러오기(PNG) 무반응 오류 수정">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -563,7 +563,7 @@
     </div>
     <div class="topbar-actions" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
       <label for="importPngInput" class="btn-ghost" id="openImportBtn" style="cursor:pointer; margin:0;">📥 불러오기</label>
-      <input type="file" id="importPngInput" accept="image/png,image/*" style="display:none;">
+      <input type="file" id="importPngInput" accept="image/*" style="display:none;">
       <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
     </div>
   </div>
@@ -859,6 +859,19 @@
     <div class="modal-actions">
       <button type="button" class="btn-sub" id="clearCancelBtn" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
       <button type="button" class="btn-download" id="clearConfirmBtn" style="flex:1; border:none; cursor:pointer; background:#DC2626;">새로고침</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Notice Modal -->
+<div class="modal-backdrop" id="importNoticeModal">
+  <div class="modal-card" style="max-width:340px;">
+    <div class="modal-head">
+      <h3>📥 보고서 불러오기</h3>
+    </div>
+    <div id="importNoticeMsg" style="font-size:14px; line-height:1.5; margin-bottom:14px;"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="importNoticeOk" style="width:100%;">확인</button>
     </div>
   </div>
 </div>
@@ -3111,22 +3124,13 @@
       }
       importPngInput.value = '';
     };
+    reader.onerror = () => {
+      showImportNotice('선택한 파일을 열지 못했어요.');
+      importPngInput.value = '';
+    };
     reader.readAsArrayBuffer(file);
   });
 })();
 </script>
-
-<!-- Import Notice Modal -->
-<div class="modal-backdrop" id="importNoticeModal">
-  <div class="modal" style="max-width:360px;">
-    <div class="modal-head">
-      <strong>📥 보고서 불러오기</strong>
-    </div>
-    <div id="importNoticeMsg" style="padding:16px; font-size:14px; line-height:1.5;"></div>
-    <div class="modal-foot">
-      <button type="button" class="btn-primary" id="importNoticeOk" style="width:100%;">확인</button>
-    </div>
-  </div>
-</div>
 </body>
 </html>
