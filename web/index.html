@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 같은 앱 보고서 이미지(PNG)·텍스트 불러오기/붙여넣기 추가&#10;• 보고서 데이터 복사 버튼 추가">
+<meta name="update-notes" content="• 📥 불러오기(PNG) 오류 수정 및 📋 복사 버튼 제거">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -562,8 +562,8 @@
       </button>
     </div>
     <div class="topbar-actions" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-      <button type="button" class="btn-ghost" id="openImportBtn">📥 불러오기</button>
-      <button type="button" class="btn-ghost" id="copyReportBtn">📋 복사</button>
+      <label for="importPngInput" class="btn-ghost" id="openImportBtn" style="cursor:pointer; margin:0;">📥 불러오기</label>
+      <input type="file" id="importPngInput" accept="image/png,image/*" style="display:none;">
       <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
     </div>
   </div>
@@ -2866,8 +2866,16 @@
 
   function collectReportPayload() {
     const fields = {};
-    document.querySelectorAll('[data-key]').forEach(el => {
-      fields[el.dataset.key] = el.value || '';
+    FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) fields[id] = el.value || '';
+    });
+    (extraOtherNums || []).forEach(n => {
+      SUFFIXES.forEach(s => {
+        const id = 'ot' + n + '_' + s;
+        const el = document.getElementById(id);
+        if (el) fields[id] = el.value || '';
+      });
     });
     const safeScene = (sceneItems || []).filter(item => {
       if (item.type === 'photo' && item.src && item.src.length > 450000) return false;
@@ -2875,9 +2883,9 @@
     });
     return {
       v: 1,
-      author: { ...reporter },
+      author: getReporter(),
       showSsn,
-      extraOtherIds: [...extraOtherIds],
+      extraOtherNums: [...(extraOtherNums || [])],
       fields,
       sketchLocked,
       sceneItems: safeScene
@@ -2886,32 +2894,29 @@
 
   function applyImportedPayload(p) {
     if (!p || typeof p !== 'object') return false;
-    if (p.author && (p.author.name || p.author.phone)) {
-      reporter = {
-        name: p.author.name || reporter.name,
-        phone: p.author.phone || reporter.phone
-      };
-      localStorage.setItem(REPORTER_KEY, JSON.stringify(reporter));
-      renderReporter();
+    if (p.author && (p.author.name !== undefined || p.author.phone !== undefined)) {
+      if (p.author.name !== undefined) localStorage.setItem(PREFIX + 'rep_name', p.author.name || '');
+      if (p.author.phone !== undefined) localStorage.setItem(PREFIX + 'rep_phone', p.author.phone || '');
+      refreshReporterUI();
     }
     if (typeof p.showSsn === 'boolean') {
       showSsn = p.showSsn;
-      localStorage.setItem(SSN_TOGGLE_KEY, showSsn ? '1' : '0');
-      applySsnToggleUI();
+      localStorage.setItem(PREFIX + 'show_ssn', showSsn ? '1' : '0');
+      applyShowSsnUI();
     }
-    if (Array.isArray(p.extraOtherIds)) {
-      extraOtherIds.length = 0;
-      p.extraOtherIds.forEach(id => { if (typeof id === 'number') extraOtherIds.push(id); });
-      localStorage.setItem(EXTRA_LIST_KEY, JSON.stringify(extraOtherIds));
+    const extraList = Array.isArray(p.extraOtherNums) ? p.extraOtherNums : p.extraOtherIds;
+    if (Array.isArray(extraList)) {
+      extraOtherNums = extraList.filter(n => typeof n === 'number');
+      saveExtraOtherNums();
       renderExtraOthers();
     }
     if (p.fields && typeof p.fields === 'object') {
-      document.querySelectorAll('[data-key]').forEach(el => {
-        const k = el.dataset.key;
-        if (Object.prototype.hasOwnProperty.call(p.fields, k)) {
-          el.value = p.fields[k] || '';
-          localStorage.setItem(STORAGE_PREFIX + k, el.value);
-          syncChipsForField(k);
+      Object.keys(p.fields).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.value = p.fields[id] || '';
+          localStorage.setItem(PREFIX + id, el.value);
+          syncChipsForField(id);
         }
       });
     }
@@ -2924,58 +2929,10 @@
     }
     if (typeof p.sketchLocked === 'boolean') {
       sketchLocked = p.sketchLocked;
-      localStorage.setItem(SKETCH_LOCK_KEY, sketchLocked ? '1' : '0');
+      localStorage.setItem(PREFIX + 'sketch_locked', sketchLocked ? '1' : '0');
       applySketchLockUI();
     }
     return true;
-  }
-
-  function buildCopyReportText() {
-    const p = collectReportPayload();
-    const f = p.fields;
-    const lines = [];
-    lines.push(`[출동 보고서] ${p.author.name || ''} ${p.author.phone || ''}`.trim());
-    lines.push(`■ 자차: ${f.my_car || '-'} / ${f.my_plate || '-'} / ${f.my_name || '-'} / ${f.my_phone || '-'} / 보험:${f.my_ins || '-'} / 대인:${f.my_injury || '-'} / 블박:${f.my_dashcam || '-'} / 수리:${f.my_repair || '-'}`);
-    lines.push(`■ 대차: ${f.ot_car || '-'} / ${f.ot_plate || '-'} / ${f.ot_name || '-'} / ${f.ot_phone || '-'} / 보험:${f.ot_ins || '-'} / 대인:${f.ot_injury || '-'} / 블박:${f.ot_dashcam || '-'} / 수리:${f.ot_repair || '-'}`);
-    (p.extraOtherIds || []).forEach(id => {
-      const k = 'ot' + id + '_';
-      lines.push(`■ 대차${id}: ${f[k + 'car'] || '-'} / ${f[k + 'plate'] || '-'} / ${f[k + 'name'] || '-'} / ${f[k + 'phone'] || '-'} / 보험:${f[k + 'ins'] || '-'}`);
-    });
-    lines.push('');
-    lines.push(`[DRDATA:${utf8ToBase64(JSON.stringify(p))}]`);
-    return lines.join('\n');
-  }
-
-  function copyTextToClipboard(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-    }
-    return Promise.resolve(fallbackCopy(text));
-  }
-
-  function fallbackCopy(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-  }
-
-  function importFromTextOrToken(raw) {
-    const m = (raw || '').match(/\[DRDATA:([A-Za-z0-9+/=]+)\]/);
-    if (m) {
-      const parsed = JSON.parse(base64ToUtf8(m[1]));
-      return applyImportedPayload(parsed);
-    }
-    const trimmed = (raw || '').trim();
-    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-      const parsed = JSON.parse(trimmed);
-      if (parsed && parsed.fields) return applyImportedPayload(parsed);
-    }
-    return false;
   }
 
   function dataUrlToBlobUrl(dataUrl) {
@@ -3121,39 +3078,19 @@
   document.getElementById('closeModal2').addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
-  // Copy & Import Modal
-  const copyReportBtn = document.getElementById('copyReportBtn');
-  copyReportBtn.addEventListener('click', () => {
-    const txt = buildCopyReportText();
-    copyTextToClipboard(txt).then(() => {
-      const orig = copyReportBtn.textContent;
-      copyReportBtn.textContent = '✅ 복사됨';
-      setTimeout(() => { copyReportBtn.textContent = orig; }, 1800);
-    });
-  });
-
-  const importModal = document.getElementById('importModal');
+  // PNG Report Import
   const importPngInput = document.getElementById('importPngInput');
-  const importTextArea = document.getElementById('importTextArea');
-  const importStatus = document.getElementById('importStatus');
-
-  function setImportStatus(msg, isErr) {
-    importStatus.textContent = msg;
-    importStatus.style.color = isErr ? '#DC2626' : '#059669';
+  const importNoticeModal = document.getElementById('importNoticeModal');
+  const importNoticeMsg = document.getElementById('importNoticeMsg');
+  function showImportNotice(msg) {
+    importNoticeMsg.textContent = msg;
+    importNoticeModal.classList.add('open');
   }
-
-  document.getElementById('openImportBtn').addEventListener('click', () => {
-    importTextArea.value = '';
-    importStatus.textContent = '';
-    importModal.classList.add('open');
+  document.getElementById('importNoticeOk').addEventListener('click', () => {
+    importNoticeModal.classList.remove('open');
   });
-
-  document.getElementById('importCancelBtn').addEventListener('click', () => {
-    importModal.classList.remove('open');
-  });
-
-  importModal.addEventListener('click', (e) => {
-    if (e.target === importModal) importModal.classList.remove('open');
+  importNoticeModal.addEventListener('click', (e) => {
+    if (e.target === importNoticeModal) importNoticeModal.classList.remove('open');
   });
 
   importPngInput.addEventListener('change', (e) => {
@@ -3165,76 +3102,29 @@
         const bytes = new Uint8Array(ev.target.result);
         const payload = extractPayloadFromPngBytes(bytes);
         if (payload && applyImportedPayload(payload)) {
-          importModal.classList.remove('open');
+          showImportNotice('보고서 정보와 약도를 불러왔어요!');
         } else {
-          setImportStatus('이 이미지에는 보고서 데이터가 들어있지 않아요. (원본 PNG 파일이나 [📋 복사] 텍스트를 사용해 주세요)', true);
+          showImportNotice('이 이미지에는 보고서 데이터가 없어요. 이번 업데이트 이후 저장한 원본 PNG 파일을 선택해 주세요.');
         }
       } catch (err) {
-        setImportStatus('보고서 이미지를 읽지 못했어요.', true);
+        showImportNotice('보고서 이미지를 읽지 못했어요.');
       }
       importPngInput.value = '';
     };
     reader.readAsArrayBuffer(file);
   });
-
-  document.getElementById('importClipboardBtn').addEventListener('click', async () => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        const txt = await navigator.clipboard.readText();
-        importTextArea.value = txt;
-        if (importFromTextOrToken(txt)) {
-          importModal.classList.remove('open');
-        } else {
-          setImportStatus('클립보드에 [DRDATA:...] 형식의 보고서 데이터가 없어요.', true);
-        }
-      } else {
-        setImportStatus('아래 칸을 길게 눌러 직접 붙여넣기 해 주세요.', true);
-      }
-    } catch (err) {
-      setImportStatus('클립보드 접근이 제한돼 있어요. 아래 칸을 길게 눌러 붙여넣기 후 [적용하기]를 눌러 주세요.', true);
-    }
-  });
-
-  document.getElementById('importApplyBtn').addEventListener('click', () => {
-    try {
-      if (importFromTextOrToken(importTextArea.value)) {
-        importModal.classList.remove('open');
-      } else {
-        setImportStatus('유효한 보고서 데이터가 아니에요. [📋 복사]로 복사한 전체 내용을 붙여넣어 주세요.', true);
-      }
-    } catch (err) {
-      setImportStatus('데이터를 불러오는 중 오류가 났어요.', true);
-    }
-  });
 })();
 </script>
 
-<!-- Import Report Modal -->
-<div class="modal-backdrop" id="importModal">
-  <div class="modal" style="max-width:460px;">
+<!-- Import Notice Modal -->
+<div class="modal-backdrop" id="importNoticeModal">
+  <div class="modal" style="max-width:360px;">
     <div class="modal-head">
-      <strong>📥 보고서 불러오기 / 붙여넣기</strong>
-      <button type="button" class="btn-sub" id="importCancelBtn">닫기</button>
+      <strong>📥 보고서 불러오기</strong>
     </div>
-    <div style="padding:14px; display:flex; flex-direction:column; gap:12px;">
-      <div>
-        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">1) 저장된 보고서 이미지(PNG) 불러오기</div>
-        <label class="btn-primary" style="display:flex; justify-content:center; align-items:center; width:100%; cursor:pointer; padding:10px 12px; border-radius:9px;">
-          🖼️ 출동보고서 PNG 파일 선택
-          <input type="file" id="importPngInput" accept="image/png,image/*" style="display:none;">
-        </label>
-      </div>
-      <div style="border-top:1px solid var(--border); padding-top:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <span style="font-size:13px; font-weight:700;">2) 복사한 보고서 텍스트 붙여넣기</span>
-          <button type="button" class="btn-sub" id="importClipboardBtn" style="padding:4px 9px; font-size:12px;">📋 클립보드 붙여넣기</button>
-        </div>
-        <textarea id="importTextArea" rows="4" placeholder="[📋 복사] 버튼으로 복사한 내용을 여기에 붙여넣으세요." style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; font-size:12.5px; resize:vertical;"></textarea>
-        <div id="importStatus" style="font-size:12px; min-height:18px; margin-top:4px; font-weight:600;"></div>
-      </div>
-    </div>
+    <div id="importNoticeMsg" style="padding:16px; font-size:14px; line-height:1.5;"></div>
     <div class="modal-foot">
-      <button type="button" class="btn-primary" id="importApplyBtn" style="width:100%;">적용하기</button>
+      <button type="button" class="btn-primary" id="importNoticeOk" style="width:100%;">확인</button>
     </div>
   </div>
 </div>
