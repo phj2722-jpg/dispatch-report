@@ -282,20 +282,33 @@
 
   .chips {
     display: flex;
-    gap: 5px;
+    gap: 6px;
     flex-wrap: wrap;
-    margin-top: 3px;
+    margin-top: 5px;
   }
   .chip {
-    font-size: 11px;
-    padding: 3px 7px;
-    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 7px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text-muted);
     cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
   }
   .chip:active { background: var(--surface-2); }
+  .chip.selected {
+    background: #DC2626;
+    border-color: #DC2626;
+    color: #FFFFFF;
+  }
+  #panelOther .chip.selected,
+  #extraOthersContainer .chip.selected {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+  }
 
   /* Sketch Canvas */
   .sketch-toolbar {
@@ -869,6 +882,17 @@
         if (formatted !== el.value) el.value = formatted;
       }
       localStorage.setItem(PREFIX + id, el.value);
+      syncChipsForField(id);
+    });
+    syncChipsForField(id);
+  }
+
+  function syncChipsForField(id) {
+    const input = document.getElementById(id);
+    if (!input) return;
+    const val = input.value.trim();
+    document.querySelectorAll('.chips[data-target="' + id + '"] .chip').forEach(chip => {
+      chip.classList.toggle('selected', val !== '' && chip.textContent.trim() === val);
     });
   }
 
@@ -881,8 +905,10 @@
           if (!input) return;
           input.value = chip.textContent;
           localStorage.setItem(PREFIX + targetId, input.value);
+          syncChipsForField(targetId);
         });
       });
+      syncChipsForField(targetId);
     });
   }
 
