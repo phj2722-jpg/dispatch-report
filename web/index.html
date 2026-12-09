@@ -363,6 +363,31 @@
     width: 100%;
     border: 1.5px solid var(--border-strong);
     border-radius: 10px;
+  }
+  .sketch-trash {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--danger);
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+    z-index: 4;
+    transition: transform 0.12s, background 0.12s, border-color 0.12s;
+  }
+  .sketch-trash.hot {
+    background: #FEE2E2;
+    border-color: #DC2626;
+    transform: scale(1.12);
+  }
     background: #FFFFFF;
     overflow: hidden;
   }
@@ -762,6 +787,7 @@
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
+      <button type="button" class="sketch-trash" id="sketchTrashBtn" aria-label="선택 모형 삭제" title="선택한 모형 삭제 또는 여기로 끌어다 놓기">🗑️</button>
     </div>
     <div class="sketch-hint" id="sketchHint">자동차 버튼을 누른 뒤 빈 곳을 톡 누르면 차가 놓이고, 차를 누른 다음 다른 곳을 톡 누르면 그 방향으로 돌아가요. (끌면 이동)</div>
   </div>
@@ -1186,6 +1212,8 @@
       el.style.opacity = sketchLocked ? '0.4' : '1';
       el.style.pointerEvents = sketchLocked ? 'none' : 'auto';
     });
+    const trashBtnEl = document.getElementById('sketchTrashBtn');
+    if (trashBtnEl) trashBtnEl.style.display = sketchLocked ? 'none' : 'flex';
     if (sketchLocked) {
       tool = null;
       selectedCar = null;
@@ -1952,6 +1980,24 @@
     renderSketch();
   }
 
+  const sketchTrashBtn = document.getElementById('sketchTrashBtn');
+  function isOverTrash(clientX, clientY) {
+    if (!sketchTrashBtn || sketchTrashBtn.style.display === 'none') return false;
+    const tr = sketchTrashBtn.getBoundingClientRect();
+    const pad = 16;
+    return clientX >= tr.left - pad && clientX <= tr.right + pad && clientY >= tr.top - pad && clientY <= tr.bottom + pad;
+  }
+
+  sketchTrashBtn.addEventListener('click', () => {
+    if (sketchLocked || !selectedCar) return;
+    pushHistory();
+    sceneItems = sceneItems.filter(it => it !== selectedCar);
+    selectedCar = null;
+    if (!tool) canvas.style.touchAction = 'pan-y';
+    renderSketch();
+    saveSketch();
+  });
+
   function moveDraw(e) {
     if (!drawing) return;
     e.preventDefault();
@@ -1969,6 +2015,8 @@
       if (dragMoved) {
         activeCar.x = p.x;
         activeCar.y = p.y;
+        const pt = e.touches ? e.touches[0] : e;
+        sketchTrashBtn.classList.toggle('hot', isOverTrash(pt.clientX, pt.clientY));
         renderSketch();
       }
       return;
@@ -1991,7 +2039,15 @@
       return;
     }
     if (activeCar) {
-      delete activeCar.isNew;
+      const droppedInTrash = dragMoved && sketchTrashBtn.classList.contains('hot');
+      sketchTrashBtn.classList.remove('hot');
+      if (droppedInTrash) {
+        sceneItems = sceneItems.filter(it => it !== activeCar);
+        selectedCar = null;
+        if (!tool) canvas.style.touchAction = 'pan-y';
+      } else {
+        delete activeCar.isNew;
+      }
       activeCar = null;
       dragStartPos = null;
       renderSketch();
