@@ -280,6 +280,16 @@
     resize: vertical;
   }
 
+  .field-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .field-head .chips {
+    margin-top: 0;
+    gap: 4px;
+  }
   .chips {
     display: flex;
     gap: 5px;
@@ -561,49 +571,57 @@
           <input id="my_car" data-key="my_car" type="text" placeholder="예: K7">
         </div>
         <div class="field">
-          <label for="my_ins">보험사</label>
-          <input id="my_ins" data-key="my_ins" type="text" placeholder="예: DB">
-          <div class="chips" data-target="my_ins">
-            <button type="button" class="chip">DB</button>
-            <button type="button" class="chip">KB</button>
-            <button type="button" class="chip">삼성</button>
-            <button type="button" class="chip">현대</button>
+          <div class="field-head">
+            <label for="my_ins">보험사</label>
+            <div class="chips" data-target="my_ins">
+              <button type="button" class="chip">DB</button>
+              <button type="button" class="chip">KB</button>
+              <button type="button" class="chip">삼성</button>
+              <button type="button" class="chip">현대</button>
+            </div>
           </div>
+          <input id="my_ins" data-key="my_ins" type="text" placeholder="예: DB">
         </div>
         <div class="field">
           <label for="my_plate">차량번호</label>
           <input id="my_plate" data-key="my_plate" type="text" placeholder="예: 12가3456">
         </div>
         <div class="field">
-          <label for="my_injury">대인</label>
-          <input id="my_injury" data-key="my_injury" type="text" placeholder="O / X 또는 인원">
-          <div class="chips" data-target="my_injury">
-            <button type="button" class="chip">O</button>
-            <button type="button" class="chip">X</button>
+          <div class="field-head">
+            <label for="my_injury">대인</label>
+            <div class="chips" data-target="my_injury">
+              <button type="button" class="chip">O</button>
+              <button type="button" class="chip">X</button>
+            </div>
           </div>
+          <input id="my_injury" data-key="my_injury" type="text" placeholder="O / X 또는 인원">
         </div>
         <div class="field">
           <label for="my_name">성함</label>
           <input id="my_name" data-key="my_name" type="text" placeholder="차주 성함">
         </div>
         <div class="field dashcam-field">
-          <label for="my_dashcam">블박</label>
-          <input id="my_dashcam" data-key="my_dashcam" type="text" placeholder="O / X">
-          <div class="chips" data-target="my_dashcam">
-            <button type="button" class="chip">O</button>
-            <button type="button" class="chip">X</button>
+          <div class="field-head">
+            <label for="my_dashcam">블박</label>
+            <div class="chips" data-target="my_dashcam">
+              <button type="button" class="chip">O</button>
+              <button type="button" class="chip">X</button>
+            </div>
           </div>
+          <input id="my_dashcam" data-key="my_dashcam" type="text" placeholder="O / X">
         </div>
         <div class="field ssn-field">
           <label for="my_ssn">주민번호</label>
           <input id="my_ssn" data-key="my_ssn" type="text" inputmode="numeric" maxlength="14" placeholder="000000-0000000">
         </div>
         <div class="field repair-field">
-          <label for="my_repair">수리처</label>
-          <input id="my_repair" data-key="my_repair" type="text" placeholder="공업사/사업소">
-          <div class="chips" data-target="my_repair">
-            <button type="button" class="chip">미정</button>
+          <div class="field-head">
+            <label for="my_repair">수리처</label>
+            <div class="chips" data-target="my_repair">
+              <button type="button" class="chip">미정</button>
+            </div>
           </div>
+          <input id="my_repair" data-key="my_repair" type="text" placeholder="공업사/사업소">
         </div>
         <div class="field full phone-field">
           <label for="my_phone">연락처</label>
@@ -627,49 +645,57 @@
           <input id="ot_car" data-key="ot_car" type="text" placeholder="예: 쏘나타">
         </div>
         <div class="field">
-          <label for="ot_ins">보험사</label>
-          <input id="ot_ins" data-key="ot_ins" type="text" placeholder="예: DB">
-          <div class="chips" data-target="ot_ins">
-            <button type="button" class="chip">DB</button>
-            <button type="button" class="chip">KB</button>
-            <button type="button" class="chip">삼성</button>
-            <button type="button" class="chip">현대</button>
+          <div class="field-head">
+            <label for="ot_ins">보험사</label>
+            <div class="chips" data-target="ot_ins">
+              <button type="button" class="chip">DB</button>
+              <button type="button" class="chip">KB</button>
+              <button type="button" class="chip">삼성</button>
+              <button type="button" class="chip">현대</button>
+            </div>
           </div>
+          <input id="ot_ins" data-key="ot_ins" type="text" placeholder="예: DB">
         </div>
         <div class="field">
           <label for="ot_plate">차량번호</label>
           <input id="ot_plate" data-key="ot_plate" type="text" placeholder="예: 34나5678">
         </div>
         <div class="field">
-          <label for="ot_injury">대인</label>
-          <input id="ot_injury" data-key="ot_injury" type="text" placeholder="O / X 또는 인원">
-          <div class="chips" data-target="ot_injury">
-            <button type="button" class="chip">O</button>
-            <button type="button" class="chip">X</button>
+          <div class="field-head">
+            <label for="ot_injury">대인</label>
+            <div class="chips" data-target="ot_injury">
+              <button type="button" class="chip">O</button>
+              <button type="button" class="chip">X</button>
+            </div>
           </div>
+          <input id="ot_injury" data-key="ot_injury" type="text" placeholder="O / X 또는 인원">
         </div>
         <div class="field">
           <label for="ot_name">성함</label>
           <input id="ot_name" data-key="ot_name" type="text" placeholder="상대방 성함">
         </div>
         <div class="field dashcam-field">
-          <label for="ot_dashcam">블박</label>
-          <input id="ot_dashcam" data-key="ot_dashcam" type="text" placeholder="O / X">
-          <div class="chips" data-target="ot_dashcam">
-            <button type="button" class="chip">O</button>
-            <button type="button" class="chip">X</button>
+          <div class="field-head">
+            <label for="ot_dashcam">블박</label>
+            <div class="chips" data-target="ot_dashcam">
+              <button type="button" class="chip">O</button>
+              <button type="button" class="chip">X</button>
+            </div>
           </div>
+          <input id="ot_dashcam" data-key="ot_dashcam" type="text" placeholder="O / X">
         </div>
         <div class="field ssn-field">
           <label for="ot_ssn">주민번호</label>
           <input id="ot_ssn" data-key="ot_ssn" type="text" inputmode="numeric" maxlength="14" placeholder="000000-0000000">
         </div>
         <div class="field repair-field">
-          <label for="ot_repair">수리처</label>
-          <input id="ot_repair" data-key="ot_repair" type="text" placeholder="공업사/사업소">
-          <div class="chips" data-target="ot_repair">
-            <button type="button" class="chip">미정</button>
+          <div class="field-head">
+            <label for="ot_repair">수리처</label>
+            <div class="chips" data-target="ot_repair">
+              <button type="button" class="chip">미정</button>
+            </div>
           </div>
+          <input id="ot_repair" data-key="ot_repair" type="text" placeholder="공업사/사업소">
         </div>
         <div class="field full phone-field">
           <label for="ot_phone">연락처</label>
@@ -961,49 +987,57 @@
           <input id="${p}_car" type="text" placeholder="예: 쏘나타">
         </div>
         <div class="field">
-          <label for="${p}_ins">보험사</label>
-          <input id="${p}_ins" type="text" placeholder="예: DB">
-          <div class="chips" data-target="${p}_ins">
-            <button type="button" class="chip">DB</button>
-            <button type="button" class="chip">KB</button>
-            <button type="button" class="chip">삼성</button>
-            <button type="button" class="chip">현대</button>
+          <div class="field-head">
+            <label for="${p}_ins">보험사</label>
+            <div class="chips" data-target="${p}_ins">
+              <button type="button" class="chip">DB</button>
+              <button type="button" class="chip">KB</button>
+              <button type="button" class="chip">삼성</button>
+              <button type="button" class="chip">현대</button>
+            </div>
           </div>
+          <input id="${p}_ins" type="text" placeholder="예: DB">
         </div>
         <div class="field">
           <label for="${p}_plate">차량번호</label>
           <input id="${p}_plate" type="text" placeholder="예: 34나5678">
         </div>
         <div class="field">
-          <label for="${p}_injury">대인</label>
-          <input id="${p}_injury" type="text" placeholder="O / X 또는 인원">
-          <div class="chips" data-target="${p}_injury">
-            <button type="button" class="chip">O</button>
-            <button type="button" class="chip">X</button>
+          <div class="field-head">
+            <label for="${p}_injury">대인</label>
+            <div class="chips" data-target="${p}_injury">
+              <button type="button" class="chip">O</button>
+              <button type="button" class="chip">X</button>
+            </div>
           </div>
+          <input id="${p}_injury" type="text" placeholder="O / X 또는 인원">
         </div>
         <div class="field">
           <label for="${p}_name">성함</label>
           <input id="${p}_name" type="text" placeholder="상대방 성함">
         </div>
         <div class="field dashcam-field">
-          <label for="${p}_dashcam">블박</label>
-          <input id="${p}_dashcam" type="text" placeholder="O / X">
-          <div class="chips" data-target="${p}_dashcam">
-            <button type="button" class="chip">O</button>
-            <button type="button" class="chip">X</button>
+          <div class="field-head">
+            <label for="${p}_dashcam">블박</label>
+            <div class="chips" data-target="${p}_dashcam">
+              <button type="button" class="chip">O</button>
+              <button type="button" class="chip">X</button>
+            </div>
           </div>
+          <input id="${p}_dashcam" type="text" placeholder="O / X">
         </div>
         <div class="field ssn-field">
           <label for="${p}_ssn">주민번호</label>
           <input id="${p}_ssn" type="text" inputmode="numeric" maxlength="14" placeholder="000000-0000000">
         </div>
         <div class="field repair-field">
-          <label for="${p}_repair">수리처</label>
-          <input id="${p}_repair" type="text" placeholder="공업사/사업소">
-          <div class="chips" data-target="${p}_repair">
-            <button type="button" class="chip">미정</button>
+          <div class="field-head">
+            <label for="${p}_repair">수리처</label>
+            <div class="chips" data-target="${p}_repair">
+              <button type="button" class="chip">미정</button>
+            </div>
           </div>
+          <input id="${p}_repair" type="text" placeholder="공업사/사업소">
         </div>
         <div class="field full phone-field">
           <label for="${p}_phone">연락처</label>
