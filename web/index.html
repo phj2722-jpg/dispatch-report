@@ -294,8 +294,20 @@
     background: var(--surface);
     color: var(--text-muted);
     cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
   }
   .chip:active { background: var(--surface-2); }
+  .chip.selected {
+    background: #DC2626;
+    border-color: #DC2626;
+    color: #FFFFFF;
+  }
+  #panelOther .chip.selected,
+  #extraOthersContainer .chip.selected {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+  }
 
   /* Sketch Canvas */
   .sketch-toolbar {
@@ -707,7 +719,7 @@
         사진 넣기
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
-      <button type="button" class="tool-btn" id="sketchLockBtn" style="background:var(--accent); color:#FFFFFF; border-color:var(--accent);">완료</button>
+      <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent);">완료</button>
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
