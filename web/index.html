@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 약도 휴지통 크기 축소 (22×22px)&#10;• 약도 새로고침 확인창 추가&#10;• 모형 1회 배치 후 선택 자동 해제&#10;• 신호등 위쪽 드래그 시 가로 정렬 및 글자 회전&#10;• 업데이트 시 변경 내용 공지 기능 추가">
+<meta name="update-notes" content="• 약도에 🚶 보행자 · 🚌 버스 모형 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -767,6 +767,8 @@
       <button type="button" class="tool-btn" data-tool="car-my" style="color:#DC2626;">🚗 자차</button>
       <button type="button" class="tool-btn" data-tool="car-ot" style="color:#2563EB;">🚙 대차</button>
       <button type="button" class="tool-btn" data-tool="car-moto" style="color:#0F766E;">🏍️ 이륜차</button>
+      <button type="button" class="tool-btn" data-tool="car-ped" style="color:#7C3AED;">🚶 보행자</button>
+      <button type="button" class="tool-btn" data-tool="car-bus" style="color:#D97706;">🚌 버스</button>
       <button type="button" class="tool-btn" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg>적신호</button>
       <button type="button" class="tool-btn" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg>황신호</button>
       <button type="button" class="tool-btn" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg>녹신호</button>
@@ -1540,12 +1542,14 @@
     }
 
     const isMoto = kind === 'moto';
+    const isPed = kind === 'ped';
+    const isBus = kind === 'bus';
     const isMy = kind === 'my';
-    const color = isMoto ? '#0F766E' : (isMy ? '#DC2626' : '#2563EB');
-    const bodyFill = isMoto ? '#5EEAD4' : (isMy ? '#FCA5A5' : '#93C5FD');
-    const roofFill = isMoto ? '#CCFBF1' : (isMy ? '#FEE2E2' : '#DBEAFE');
+    const color = isMoto ? '#0F766E' : (isPed ? '#7C3AED' : (isBus ? '#D97706' : (isMy ? '#DC2626' : '#2563EB')));
+    const bodyFill = isMoto ? '#5EEAD4' : (isPed ? '#DDD6FE' : (isBus ? '#FDE68A' : (isMy ? '#FCA5A5' : '#93C5FD')));
+    const roofFill = isMoto ? '#CCFBF1' : (isPed ? '#EDE9FE' : (isBus ? '#FEF3C7' : (isMy ? '#FEE2E2' : '#DBEAFE')));
     const glassFill = '#1E293B';
-    const label = customLabel || (isMoto ? '이륜차' : (isMy ? '자차' : '대차'));
+    const label = customLabel || (isMoto ? '이륜차' : (isPed ? '보행자' : (isBus ? '버스' : (isMy ? '자차' : '대차'))));
 
     if (isSelected) {
       c.save();
@@ -1553,9 +1557,201 @@
       c.lineWidth = 3;
       c.setLineDash([8, 6]);
       c.beginPath();
-      c.arc(cx, cy, isMoto ? 54 : 62, 0, Math.PI * 2);
+      c.arc(cx, cy, isBus ? 78 : (isPed ? 42 : (isMoto ? 54 : 62)), 0, Math.PI * 2);
       c.stroke();
       c.restore();
+    }
+
+    if (isPed) {
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(angleRad);
+
+      // Ground shadow
+      c.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      c.beginPath();
+      c.ellipse(0, 3, 14, 21, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Arms (left & right, slightly forward)
+      c.fillStyle = '#C4B5FD';
+      c.strokeStyle = color;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.roundRect(-3, -21, 14, 7, 3.5);
+      c.roundRect(-3, 14, 14, 7, 3.5);
+      c.fill();
+      c.stroke();
+
+      // Shoulders / torso
+      c.fillStyle = bodyFill;
+      c.strokeStyle = color;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.roundRect(-9, -16, 18, 32, 9);
+      c.fill();
+      c.stroke();
+
+      // Head & hair
+      c.fillStyle = '#FDE68A';
+      c.strokeStyle = '#334155';
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.arc(2, 0, 9.5, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#1E293B';
+      c.beginPath();
+      c.arc(-0.5, 0, 8.5, Math.PI * 0.55, Math.PI * 1.45);
+      c.closePath();
+      c.fill();
+
+      // Direction arrow
+      c.strokeStyle = color;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(16, 0);
+      c.lineTo(32, 0);
+      c.lineTo(25, -6.5);
+      c.moveTo(32, 0);
+      c.lineTo(25, 6.5);
+      c.stroke();
+
+      c.restore();
+
+      const maxYBody = Math.abs(12 * Math.sin(angleRad)) + Math.abs(21 * Math.cos(angleRad));
+      const arrowTipY = 32 * Math.sin(angleRad);
+      const bottomExtent = Math.max(maxYBody, arrowTipY > 0 ? arrowTipY : 0);
+      const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
+
+      c.save();
+      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      c.lineWidth = 5;
+      c.strokeText(label, cx, labelY);
+      c.fillStyle = color;
+      c.fillText(label, cx, labelY);
+      c.restore();
+      return;
+    }
+
+    if (isBus) {
+      const len = 136;
+      const wid = 52;
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(angleRad);
+
+      // Ground shadow
+      c.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      c.beginPath();
+      c.roundRect(-len / 2 + 2, -wid / 2 + 4, len, wid, 10);
+      c.fill();
+
+      // 4 Tires
+      c.fillStyle = '#111827';
+      [
+        [len * 0.28, -wid / 2 - 3],
+        [len * 0.28, wid / 2 - 4],
+        [-len * 0.30, -wid / 2 - 3],
+        [-len * 0.30, wid / 2 - 4]
+      ].forEach(([wx, wy]) => {
+        c.beginPath();
+        c.roundRect(wx - 11, wy, 22, 7, 2.5);
+        c.fill();
+      });
+
+      // Front bus mirrors
+      c.fillStyle = '#1E293B';
+      c.beginPath();
+      c.roundRect(len / 2 - 4, -wid / 2 - 7, 6, 7, 2);
+      c.roundRect(len / 2 - 4, wid / 2, 6, 7, 2);
+      c.fill();
+
+      // Main bus body
+      c.fillStyle = bodyFill;
+      c.strokeStyle = color;
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.roundRect(-len / 2, -wid / 2, len, wid, 9);
+      c.fill();
+      c.stroke();
+
+      // Roof deck
+      c.fillStyle = roofFill;
+      c.beginPath();
+      c.roundRect(-len / 2 + 12, -wid / 2 + 5, len - 28, wid - 10, 6);
+      c.fill();
+
+      // Front windshield (wide)
+      c.fillStyle = glassFill;
+      c.beginPath();
+      c.roundRect(len / 2 - 15, -wid / 2 + 5, 11, wid - 10, 4);
+      c.fill();
+
+      // Rear window
+      c.beginPath();
+      c.roundRect(-len / 2 + 4, -wid / 2 + 7, 7, wid - 14, 3);
+      c.fill();
+
+      // Roof AC unit & vents
+      c.fillStyle = '#FFFFFF';
+      c.strokeStyle = '#94A3B8';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.roundRect(-16, -13, 34, 26, 4);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#CBD5E1';
+      c.beginPath();
+      c.roundRect(-42, -9, 16, 18, 3);
+      c.roundRect(26, -9, 14, 18, 3);
+      c.fill();
+
+      // Headlights & Taillights
+      c.fillStyle = '#FEF08A';
+      c.fillRect(len / 2 - 3, -wid / 2 + 6, 3, 8);
+      c.fillRect(len / 2 - 3, wid / 2 - 14, 3, 8);
+      c.fillStyle = '#EF4444';
+      c.fillRect(-len / 2, -wid / 2 + 6, 3, 8);
+      c.fillRect(-len / 2, wid / 2 - 14, 3, 8);
+
+      // Direction arrow
+      c.strokeStyle = color;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(len / 2 + 6, 0);
+      c.lineTo(len / 2 + 24, 0);
+      c.lineTo(len / 2 + 16, -7);
+      c.moveTo(len / 2 + 24, 0);
+      c.lineTo(len / 2 + 16, 7);
+      c.stroke();
+
+      c.restore();
+
+      const maxYBody = Math.abs((len / 2) * Math.sin(angleRad)) + Math.abs((wid / 2) * Math.cos(angleRad));
+      const arrowTipY = (len / 2 + 24) * Math.sin(angleRad);
+      const bottomExtent = Math.max(maxYBody, arrowTipY > 0 ? arrowTipY : 0);
+      const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
+
+      c.save();
+      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      c.lineWidth = 5;
+      c.strokeText(label, cx, labelY);
+      c.fillStyle = color;
+      c.fillText(label, cx, labelY);
+      c.restore();
+      return;
     }
 
     if (isMoto) {
@@ -1942,7 +2138,7 @@
       dragStartPos = p;
       dragMoved = false;
       const isSig = tool.startsWith('sig-');
-      const kind = isSig ? tool : (tool === 'car-moto' ? 'moto' : (tool === 'car-my' ? 'my' : 'ot'));
+      const kind = isSig ? tool : (tool === 'car-moto' ? 'moto' : (tool === 'car-ped' ? 'ped' : (tool === 'car-bus' ? 'bus' : (tool === 'car-my' ? 'my' : 'ot'))));
       activeCar = { type: 'car', x: p.x, y: p.y, angleDeg: -90, kind, isNew: true };
       sceneItems.push(activeCar);
       selectedCar = activeCar;
