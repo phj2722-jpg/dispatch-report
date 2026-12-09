@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 🚶 보행자 정면 모습 & 파란색 계열 변경&#10;• 🚌 버스 길이 연장 & 파란색 계열 변경">
+<meta name="update-notes" content="• 같은 앱 보고서 이미지(PNG)·텍스트 불러오기/붙여넣기 추가&#10;• 보고서 데이터 복사 버튼 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -561,7 +561,9 @@
         <span style="color:var(--accent); font-weight:700;">수정</span>
       </button>
     </div>
-    <div class="topbar-actions">
+    <div class="topbar-actions" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <button type="button" class="btn-ghost" id="openImportBtn">📥 불러오기</button>
+      <button type="button" class="btn-ghost" id="copyReportBtn">📋 복사</button>
       <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
     </div>
   </div>
@@ -2752,12 +2754,228 @@
     renderSketch(false);
     const a4 = renderA4Report();
     renderSketch(true);
-    const dataUrl = a4.toDataURL('image/png');
+    let dataUrl = a4.toDataURL('image/png');
+    try {
+      dataUrl = embedPayloadIntoPngDataUrl(dataUrl, collectReportPayload());
+    } catch (err) {}
     const now = new Date();
     const pad2 = n => String(n).padStart(2, '0');
     const stamp = `${now.getFullYear()}년${pad2(now.getMonth() + 1)}월${pad2(now.getDate())}일_${pad2(now.getHours())}시${pad2(now.getMinutes())}분`;
     const filename = `출동보고서_${stamp}.png`;
     return { dataUrl, filename };
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToUtf8(b64) {
+    const bin = atob(b64.trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32Bytes(buf, start, len) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < len; i++) c = CRC_TABLE[(c ^ buf[start + i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function embedPayloadIntoPngDataUrl(dataUrl, payload) {
+    const base64 = dataUrl.split(',')[1];
+    const bin = atob(base64);
+    const src = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) src[i] = bin.charCodeAt(i);
+
+    const key = 'DispatchReport';
+    const val = utf8ToBase64(JSON.stringify(payload));
+    const dataLen = key.length + 1 + val.length;
+    const chunk = new Uint8Array(4 + 4 + dataLen + 4);
+    const view = new DataView(chunk.buffer);
+    view.setUint32(0, dataLen, false);
+    chunk[4] = 116; chunk[5] = 69; chunk[6] = 88; chunk[7] = 116; // tEXt
+    for (let i = 0; i < key.length; i++) chunk[8 + i] = key.charCodeAt(i);
+    chunk[8 + key.length] = 0;
+    for (let i = 0; i < val.length; i++) chunk[8 + key.length + 1 + i] = val.charCodeAt(i);
+    view.setUint32(8 + dataLen, crc32Bytes(chunk, 4, 4 + dataLen), false);
+
+    // Insert before IEND (last 12 bytes)
+    let iendPos = src.length - 12;
+    let pos = 8;
+    while (pos + 8 <= src.length) {
+      const clen = (src[pos] << 24) | (src[pos + 1] << 16) | (src[pos + 2] << 8) | src[pos + 3];
+      const ctype = String.fromCharCode(src[pos + 4], src[pos + 5], src[pos + 6], src[pos + 7]);
+      if (ctype === 'IEND') { iendPos = pos; break; }
+      pos += 12 + clen;
+    }
+
+    const out = new Uint8Array(src.length + chunk.length);
+    out.set(src.subarray(0, iendPos), 0);
+    out.set(chunk, iendPos);
+    out.set(src.subarray(iendPos), iendPos + chunk.length);
+
+    let outBin = '';
+    const step = 0x8000;
+    for (let i = 0; i < out.length; i += step) {
+      outBin += String.fromCharCode.apply(null, out.subarray(i, i + step));
+    }
+    return 'data:image/png;base64,' + btoa(outBin);
+  }
+
+  function extractPayloadFromPngBytes(bytes) {
+    if (!bytes || bytes.length < 24) return null;
+    if (bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return null;
+    let pos = 8;
+    while (pos + 12 <= bytes.length) {
+      const clen = ((bytes[pos] << 24) | (bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3]) >>> 0;
+      const ctype = String.fromCharCode(bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]);
+      if (ctype === 'tEXt' && pos + 8 + clen <= bytes.length) {
+        let nul = -1;
+        for (let i = 0; i < clen; i++) {
+          if (bytes[pos + 8 + i] === 0) { nul = i; break; }
+        }
+        if (nul > 0) {
+          let k = '';
+          for (let i = 0; i < nul; i++) k += String.fromCharCode(bytes[pos + 8 + i]);
+          if (k === 'DispatchReport') {
+            let v = '';
+            for (let i = nul + 1; i < clen; i++) v += String.fromCharCode(bytes[pos + 8 + i]);
+            return JSON.parse(base64ToUtf8(v));
+          }
+        }
+      }
+      if (ctype === 'IEND') break;
+      pos += 12 + clen;
+    }
+    return null;
+  }
+
+  function collectReportPayload() {
+    const fields = {};
+    document.querySelectorAll('[data-key]').forEach(el => {
+      fields[el.dataset.key] = el.value || '';
+    });
+    const safeScene = (sceneItems || []).filter(item => {
+      if (item.type === 'photo' && item.src && item.src.length > 450000) return false;
+      return true;
+    });
+    return {
+      v: 1,
+      author: { ...reporter },
+      showSsn,
+      extraOtherIds: [...extraOtherIds],
+      fields,
+      sketchLocked,
+      sceneItems: safeScene
+    };
+  }
+
+  function applyImportedPayload(p) {
+    if (!p || typeof p !== 'object') return false;
+    if (p.author && (p.author.name || p.author.phone)) {
+      reporter = {
+        name: p.author.name || reporter.name,
+        phone: p.author.phone || reporter.phone
+      };
+      localStorage.setItem(REPORTER_KEY, JSON.stringify(reporter));
+      renderReporter();
+    }
+    if (typeof p.showSsn === 'boolean') {
+      showSsn = p.showSsn;
+      localStorage.setItem(SSN_TOGGLE_KEY, showSsn ? '1' : '0');
+      applySsnToggleUI();
+    }
+    if (Array.isArray(p.extraOtherIds)) {
+      extraOtherIds.length = 0;
+      p.extraOtherIds.forEach(id => { if (typeof id === 'number') extraOtherIds.push(id); });
+      localStorage.setItem(EXTRA_LIST_KEY, JSON.stringify(extraOtherIds));
+      renderExtraOthers();
+    }
+    if (p.fields && typeof p.fields === 'object') {
+      document.querySelectorAll('[data-key]').forEach(el => {
+        const k = el.dataset.key;
+        if (Object.prototype.hasOwnProperty.call(p.fields, k)) {
+          el.value = p.fields[k] || '';
+          localStorage.setItem(STORAGE_PREFIX + k, el.value);
+          syncChipsForField(k);
+        }
+      });
+    }
+    if (Array.isArray(p.sceneItems)) {
+      pushHistory();
+      sceneItems = p.sceneItems;
+      selectedCar = null;
+      renderSketch();
+      saveSketch();
+    }
+    if (typeof p.sketchLocked === 'boolean') {
+      sketchLocked = p.sketchLocked;
+      localStorage.setItem(SKETCH_LOCK_KEY, sketchLocked ? '1' : '0');
+      applySketchLockUI();
+    }
+    return true;
+  }
+
+  function buildCopyReportText() {
+    const p = collectReportPayload();
+    const f = p.fields;
+    const lines = [];
+    lines.push(`[출동 보고서] ${p.author.name || ''} ${p.author.phone || ''}`.trim());
+    lines.push(`■ 자차: ${f.my_car || '-'} / ${f.my_plate || '-'} / ${f.my_name || '-'} / ${f.my_phone || '-'} / 보험:${f.my_ins || '-'} / 대인:${f.my_injury || '-'} / 블박:${f.my_dashcam || '-'} / 수리:${f.my_repair || '-'}`);
+    lines.push(`■ 대차: ${f.ot_car || '-'} / ${f.ot_plate || '-'} / ${f.ot_name || '-'} / ${f.ot_phone || '-'} / 보험:${f.ot_ins || '-'} / 대인:${f.ot_injury || '-'} / 블박:${f.ot_dashcam || '-'} / 수리:${f.ot_repair || '-'}`);
+    (p.extraOtherIds || []).forEach(id => {
+      const k = 'ot' + id + '_';
+      lines.push(`■ 대차${id}: ${f[k + 'car'] || '-'} / ${f[k + 'plate'] || '-'} / ${f[k + 'name'] || '-'} / ${f[k + 'phone'] || '-'} / 보험:${f[k + 'ins'] || '-'}`);
+    });
+    lines.push('');
+    lines.push(`[DRDATA:${utf8ToBase64(JSON.stringify(p))}]`);
+    return lines.join('\n');
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+
+  function importFromTextOrToken(raw) {
+    const m = (raw || '').match(/\[DRDATA:([A-Za-z0-9+/=]+)\]/);
+    if (m) {
+      const parsed = JSON.parse(base64ToUtf8(m[1]));
+      return applyImportedPayload(parsed);
+    }
+    const trimmed = (raw || '').trim();
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && parsed.fields) return applyImportedPayload(parsed);
+    }
+    return false;
   }
 
   function dataUrlToBlobUrl(dataUrl) {
@@ -2902,7 +3120,123 @@
   document.getElementById('closeModal').addEventListener('click', closeModal);
   document.getElementById('closeModal2').addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+  // Copy & Import Modal
+  const copyReportBtn = document.getElementById('copyReportBtn');
+  copyReportBtn.addEventListener('click', () => {
+    const txt = buildCopyReportText();
+    copyTextToClipboard(txt).then(() => {
+      const orig = copyReportBtn.textContent;
+      copyReportBtn.textContent = '✅ 복사됨';
+      setTimeout(() => { copyReportBtn.textContent = orig; }, 1800);
+    });
+  });
+
+  const importModal = document.getElementById('importModal');
+  const importPngInput = document.getElementById('importPngInput');
+  const importTextArea = document.getElementById('importTextArea');
+  const importStatus = document.getElementById('importStatus');
+
+  function setImportStatus(msg, isErr) {
+    importStatus.textContent = msg;
+    importStatus.style.color = isErr ? '#DC2626' : '#059669';
+  }
+
+  document.getElementById('openImportBtn').addEventListener('click', () => {
+    importTextArea.value = '';
+    importStatus.textContent = '';
+    importModal.classList.add('open');
+  });
+
+  document.getElementById('importCancelBtn').addEventListener('click', () => {
+    importModal.classList.remove('open');
+  });
+
+  importModal.addEventListener('click', (e) => {
+    if (e.target === importModal) importModal.classList.remove('open');
+  });
+
+  importPngInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const bytes = new Uint8Array(ev.target.result);
+        const payload = extractPayloadFromPngBytes(bytes);
+        if (payload && applyImportedPayload(payload)) {
+          importModal.classList.remove('open');
+        } else {
+          setImportStatus('이 이미지에는 보고서 데이터가 들어있지 않아요. (원본 PNG 파일이나 [📋 복사] 텍스트를 사용해 주세요)', true);
+        }
+      } catch (err) {
+        setImportStatus('보고서 이미지를 읽지 못했어요.', true);
+      }
+      importPngInput.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  document.getElementById('importClipboardBtn').addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const txt = await navigator.clipboard.readText();
+        importTextArea.value = txt;
+        if (importFromTextOrToken(txt)) {
+          importModal.classList.remove('open');
+        } else {
+          setImportStatus('클립보드에 [DRDATA:...] 형식의 보고서 데이터가 없어요.', true);
+        }
+      } else {
+        setImportStatus('아래 칸을 길게 눌러 직접 붙여넣기 해 주세요.', true);
+      }
+    } catch (err) {
+      setImportStatus('클립보드 접근이 제한돼 있어요. 아래 칸을 길게 눌러 붙여넣기 후 [적용하기]를 눌러 주세요.', true);
+    }
+  });
+
+  document.getElementById('importApplyBtn').addEventListener('click', () => {
+    try {
+      if (importFromTextOrToken(importTextArea.value)) {
+        importModal.classList.remove('open');
+      } else {
+        setImportStatus('유효한 보고서 데이터가 아니에요. [📋 복사]로 복사한 전체 내용을 붙여넣어 주세요.', true);
+      }
+    } catch (err) {
+      setImportStatus('데이터를 불러오는 중 오류가 났어요.', true);
+    }
+  });
 })();
 </script>
+
+<!-- Import Report Modal -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-head">
+      <strong>📥 보고서 불러오기 / 붙여넣기</strong>
+      <button type="button" class="btn-sub" id="importCancelBtn">닫기</button>
+    </div>
+    <div style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+      <div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:6px;">1) 저장된 보고서 이미지(PNG) 불러오기</div>
+        <label class="btn-primary" style="display:flex; justify-content:center; align-items:center; width:100%; cursor:pointer; padding:10px 12px; border-radius:9px;">
+          🖼️ 출동보고서 PNG 파일 선택
+          <input type="file" id="importPngInput" accept="image/png,image/*" style="display:none;">
+        </label>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:13px; font-weight:700;">2) 복사한 보고서 텍스트 붙여넣기</span>
+          <button type="button" class="btn-sub" id="importClipboardBtn" style="padding:4px 9px; font-size:12px;">📋 클립보드 붙여넣기</button>
+        </div>
+        <textarea id="importTextArea" rows="4" placeholder="[📋 복사] 버튼으로 복사한 내용을 여기에 붙여넣으세요." style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; font-size:12.5px; resize:vertical;"></textarea>
+        <div id="importStatus" style="font-size:12px; min-height:18px; margin-top:4px; font-weight:600;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-primary" id="importApplyBtn" style="width:100%;">적용하기</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
