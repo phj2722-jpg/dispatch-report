@@ -5,15 +5,17 @@
 
 ## 다운로드
 
-**[출동보고서.apk 내려받기 (최신 버전)](https://github.com/phj2722-jpg/dispatch-report/releases/latest/download/%EC%B6%9C%EB%8F%99%EB%B3%B4%EA%B3%A0%EC%84%9C.apk)**
+**[출동보고서 APK 내려받기 (최신 버전)](https://github.com/phj2722-jpg/dispatch-report/releases/latest/download/dispatch-report-v1.0.apk)**
 
+- 파일 이름: `dispatch-report-v1.0.apk` (설치하면 앱 이름은 **출동 보고서**)
 - 버전 1.0 · 안드로이드 7.0(API 24) 이상
-- 파일 크기 약 125 KB
+- 파일 크기 약 125 KB (128,233 바이트)
+- 지난 버전 보기: [Releases](https://github.com/phj2722-jpg/dispatch-report/releases)
 
 ## 설치 방법
 
 1. 위 링크를 휴대폰에서 엽니다. (PC에서 받았다면 휴대폰으로 파일을 옮깁니다.)
-2. 내려받은 `출동보고서.apk`를 실행합니다.
+2. 내려받은 `dispatch-report-v1.0.apk`를 실행합니다.
 3. "출처를 알 수 없는 앱" 설치 허용을 묻는 화면이 나오면, 설정에서 **Chrome(또는 파일 앱)** 의 허용을 켜고 다시 실행합니다.
 4. 설치 후 홈 화면의 **출동 보고서** 아이콘으로 실행합니다.
 
