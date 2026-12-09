@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 🚶 보행자 정면 모습으로 변경&#10;• 🚌 버스 길이 연장 및 파란색 계열로 변경">
+<meta name="update-notes" content="• 🚶 보행자 정면 모습 & 파란색 계열 변경&#10;• 🚌 버스 길이 연장 & 파란색 계열 변경">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -767,8 +767,8 @@
       <button type="button" class="tool-btn" data-tool="car-my" style="color:#DC2626;">🚗 자차</button>
       <button type="button" class="tool-btn" data-tool="car-ot" style="color:#2563EB;">🚙 대차</button>
       <button type="button" class="tool-btn" data-tool="car-moto" style="color:#0F766E;">🏍️ 이륜차</button>
-      <button type="button" class="tool-btn" data-tool="car-ped" style="color:#7C3AED;">🚶 보행자</button>
-      <button type="button" class="tool-btn" data-tool="car-bus" style="color:#1D4ED8;">🚌 버스</button>
+      <button type="button" class="tool-btn" data-tool="car-ped" style="color:#2563EB;">🚶 보행자</button>
+      <button type="button" class="tool-btn" data-tool="car-bus" style="color:#2563EB;">🚌 버스</button>
       <button type="button" class="tool-btn" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg>적신호</button>
       <button type="button" class="tool-btn" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg>황신호</button>
       <button type="button" class="tool-btn" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg>녹신호</button>
@@ -1545,9 +1545,9 @@
     const isPed = kind === 'ped';
     const isBus = kind === 'bus';
     const isMy = kind === 'my';
-    const color = isMoto ? '#0F766E' : (isPed ? '#7C3AED' : (isBus ? '#1D4ED8' : (isMy ? '#DC2626' : '#2563EB')));
-    const bodyFill = isMoto ? '#5EEAD4' : (isPed ? '#DDD6FE' : (isBus ? '#93C5FD' : (isMy ? '#FCA5A5' : '#93C5FD')));
-    const roofFill = isMoto ? '#CCFBF1' : (isPed ? '#EDE9FE' : (isBus ? '#DBEAFE' : (isMy ? '#FEE2E2' : '#DBEAFE')));
+    const color = isMoto ? '#0F766E' : (isMy ? '#DC2626' : '#2563EB');
+    const bodyFill = isMoto ? '#5EEAD4' : (isMy ? '#FCA5A5' : '#93C5FD');
+    const roofFill = isMoto ? '#CCFBF1' : (isMy ? '#FEE2E2' : '#DBEAFE');
     const glassFill = '#1E293B';
     const label = customLabel || (isMoto ? '이륜차' : (isPed ? '보행자' : (isBus ? '버스' : (isMy ? '자차' : '대차'))));
 
