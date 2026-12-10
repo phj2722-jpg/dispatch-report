@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 약도 ←/→ 버튼 클릭 시 '뒤로'/'앞으로' 안내 표시">
+<meta name="update-notes" content="• 📥 불러오기에서 다른 보고서 사진도 AI 인식으로 자동 기입">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -890,9 +890,31 @@
     <div class="modal-head">
       <h3>📥 보고서 불러오기</h3>
     </div>
-    <div id="importNoticeMsg" style="font-size:14px; line-height:1.5; margin-bottom:14px;"></div>
-    <div class="modal-actions">
-      <button type="button" class="btn-primary" id="importNoticeOk" style="width:100%;">확인</button>
+    <div id="importNoticeMsg" style="font-size:14px; line-height:1.5; margin-bottom:14px; white-space:pre-line;"></div>
+    <div class="modal-actions" style="display:flex; gap:8px;">
+      <button type="button" class="btn-sub" id="importNoticeAiKeyBtn" style="display:none; flex:1;">🔑 AI 키 설정</button>
+      <button type="button" class="btn-primary" id="importNoticeOk" style="flex:1;">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI API Key Modal -->
+<div class="modal-backdrop" id="aiKeyModal">
+  <div class="modal-card" style="max-width:360px;">
+    <div class="modal-head">
+      <h3>🔑 AI 이미지 인식 설정</h3>
+    </div>
+    <div style="font-size:13px; line-height:1.55; color:var(--text-muted); margin-bottom:10px;">
+      이 사진에는 앱 원본 데이터가 없어서 <b>무료 Google Gemini AI</b>로 글자를 읽어 채울게요.<br>
+      아래에 Gemini API 키를 한 번만 저장해 두시면 다음부터 바로 자동 기입됩니다.
+    </div>
+    <div style="font-size:12px; margin-bottom:10px;">
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent); font-weight:700; text-decoration:underline;">Google AI Studio에서 무료 키 발급받기 ↗</a>
+    </div>
+    <input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="AIza... API 키 붙여넣기" style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:13.5px; margin-bottom:12px;">
+    <div class="modal-actions" style="display:flex; gap:8px;">
+      <button type="button" class="btn-sub" id="aiKeyCancel" style="flex:1;">취소</button>
+      <button type="button" class="btn-primary" id="aiKeySave" style="flex:1.4;">저장하고 인식하기</button>
     </div>
   </div>
 </div>
@@ -3135,20 +3157,192 @@
   document.getElementById('closeModal2').addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
-  // PNG Report Import
+  // PNG Report Import + AI Vision Fallback
   const importPngInput = document.getElementById('importPngInput');
   const importNoticeModal = document.getElementById('importNoticeModal');
   const importNoticeMsg = document.getElementById('importNoticeMsg');
-  function showImportNotice(msg) {
+  const importNoticeOk = document.getElementById('importNoticeOk');
+  const importNoticeAiKeyBtn = document.getElementById('importNoticeAiKeyBtn');
+  const aiKeyModal = document.getElementById('aiKeyModal');
+  const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+  let pendingAiFile = null;
+
+  function showImportNotice(msg, showKeyBtn) {
     importNoticeMsg.textContent = msg;
+    importNoticeAiKeyBtn.style.display = showKeyBtn ? '' : 'none';
     importNoticeModal.classList.add('open');
   }
-  document.getElementById('importNoticeOk').addEventListener('click', () => {
+  importNoticeOk.addEventListener('click', () => {
     importNoticeModal.classList.remove('open');
   });
   importNoticeModal.addEventListener('click', (e) => {
     if (e.target === importNoticeModal) importNoticeModal.classList.remove('open');
   });
+  importNoticeAiKeyBtn.addEventListener('click', () => {
+    importNoticeModal.classList.remove('open');
+    geminiApiKeyInput.value = localStorage.getItem(PREFIX + 'gemini_api_key') || '';
+    aiKeyModal.classList.add('open');
+  });
+
+  document.getElementById('aiKeyCancel').addEventListener('click', () => {
+    aiKeyModal.classList.remove('open');
+    pendingAiFile = null;
+  });
+  aiKeyModal.addEventListener('click', (e) => {
+    if (e.target === aiKeyModal) {
+      aiKeyModal.classList.remove('open');
+      pendingAiFile = null;
+    }
+  });
+  document.getElementById('aiKeySave').addEventListener('click', () => {
+    const k = (geminiApiKeyInput.value || '').trim();
+    if (!k) {
+      geminiApiKeyInput.focus();
+      return;
+    }
+    localStorage.setItem(PREFIX + 'gemini_api_key', k);
+    aiKeyModal.classList.remove('open');
+    if (pendingAiFile) {
+      const f = pendingAiFile;
+      pendingAiFile = null;
+      runAiReportImport(f, k);
+    }
+  });
+
+  function fileToResizedJpegBase64(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1600;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = c.toDataURL('image/jpeg', 0.88);
+          URL.revokeObjectURL(url);
+          resolve(dataUrl.split(',')[1]);
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('이미지 로드 실패'));
+      };
+      img.src = url;
+    });
+  }
+
+  function applyAiExtractedData(d) {
+    if (!d || typeof d !== 'object') return false;
+    const baseKeys = ['car','plate','ins','name','ssn','injury','dashcam','phone','repair','etc'];
+    const extras = Array.isArray(d.extras) ? d.extras.filter(x => x && typeof x === 'object') : [];
+    extraOtherNums = extras.map((_, idx) => idx + 2);
+    saveExtraOtherNums();
+    renderExtraOthers();
+
+    const fieldMap = {};
+    baseKeys.forEach(k => {
+      fieldMap['my_' + k] = (d['my_' + k] || '').toString().trim();
+      fieldMap['ot_' + k] = (d['ot_' + k] || '').toString().trim();
+    });
+    extras.forEach((ex, idx) => {
+      const p = 'ot' + (idx + 2);
+      baseKeys.forEach(k => {
+        fieldMap[p + '_' + k] = (ex[k] || '').toString().trim();
+      });
+    });
+
+    const hasAnySsn = !!(fieldMap.my_ssn || fieldMap.ot_ssn || extras.some(ex => (ex.ssn || '').trim()));
+    if (hasAnySsn && !showSsn) {
+      showSsn = true;
+      localStorage.setItem(PREFIX + 'show_ssn', '1');
+      applyShowSsnUI();
+    }
+
+    document.querySelectorAll('[data-key]').forEach(el => {
+      const k = el.getAttribute('data-key');
+      if (k in fieldMap) {
+        el.value = fieldMap[k];
+        localStorage.setItem(PREFIX + k, fieldMap[k]);
+        syncChipsForField(k);
+      }
+    });
+    return true;
+  }
+
+  async function runAiReportImport(file, apiKey) {
+    showImportNotice('🤖 AI가 사진에서 보고서 정보를 읽고 있어요...\n(약 2~4초 정도 걸립니다)', false);
+    try {
+      const b64 = await fileToResizedJpegBase64(file);
+      const prompt = [
+        '이 이미지는 교통사고 출동 보고서 또는 메모/카톡 캡처입니다.',
+        '이미지에서 자차(첫 번째 차량)와 대차(상대 차량) 정보를 추출해 아래 JSON 형식으로만 답하세요.',
+        '규칙:',
+        '1. 없는 항목은 반드시 빈 문자열 ""로 두고 추측하지 마세요.',
+        '2. injury(대인), dashcam(블박)은 O/있음/가입이면 "O", X/없음/미가입이면 "X", 표시가 없으면 ""로 적으세요.',
+        '3. 생년월일이나 주민등록번호(예: 600426-2)는 ssn에 적으세요.',
+        '4. 특이사항과 동승자 등이 "없음"뿐이면 etc는 ""로 두고, 실제 내용(예: 동승자 1명, 파손부위 등)이 있을 때만 etc에 적으세요.',
+        '5. 대차가 2대 이상이면 첫 번째 대차는 ot_*, 두 번째 이후 대차는 extras 배열에 {car,plate,ins,name,ssn,injury,dashcam,phone,repair,etc}로 넣으세요.',
+        'JSON 스키마:',
+        '{"my_car":"","my_plate":"","my_ins":"","my_name":"","my_ssn":"","my_injury":"","my_dashcam":"","my_phone":"","my_repair":"","my_etc":"","ot_car":"","ot_plate":"","ot_ins":"","ot_name":"","ot_ssn":"","ot_injury":"","ot_dashcam":"","ot_phone":"","ot_repair":"","ot_etc":"","extras":[]}'
+      ].join('\n');
+
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1
+          }
+        })
+      });
+
+      if (!res.ok) {
+        let errText = 'HTTP ' + res.status;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.error && errJson.error.message) errText = errJson.error.message;
+        } catch (_) {}
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          showImportNotice('API 키가 올바르지 않거나 만료됐어요.\n(' + errText + ')', true);
+        } else {
+          showImportNotice('AI 인식 요청에 실패했어요.\n(' + errText + ')', true);
+        }
+        return;
+      }
+
+      const data = await res.json();
+      const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (!rawText) {
+        showImportNotice('AI가 이미지에서 보고서 내용을 찾지 못했어요.', false);
+        return;
+      }
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      applyAiExtractedData(parsed);
+      showImportNotice('🤖 AI가 사진에서 보고서 정보를 불러왔어요!\n빠진 부분이나 오타가 없는지 한 번 확인해 주세요.', false);
+    } catch (err) {
+      showImportNotice('사진을 AI로 분석하는 중 오류가 났어요.\n네트워크 연결과 API 키를 확인해 주세요.', true);
+    }
+  }
 
   importPngInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -3159,17 +3353,25 @@
         const bytes = new Uint8Array(ev.target.result);
         const payload = extractPayloadFromPngBytes(bytes);
         if (payload && applyImportedPayload(payload)) {
-          showImportNotice('보고서 정보와 약도를 불러왔어요!');
-        } else {
-          showImportNotice('이 이미지에는 보고서 데이터가 없어요. 이번 업데이트 이후 저장한 원본 PNG 파일을 선택해 주세요.');
+          showImportNotice('보고서 정보와 약도를 불러왔어요!', false);
+          importPngInput.value = '';
+          return;
         }
-      } catch (err) {
-        showImportNotice('보고서 이미지를 읽지 못했어요.');
+      } catch (err) {}
+
+      // No embedded DispatchReport metadata -> try AI Vision recognition
+      const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+      if (!apiKey) {
+        pendingAiFile = file;
+        geminiApiKeyInput.value = '';
+        aiKeyModal.classList.add('open');
+      } else {
+        runAiReportImport(file, apiKey);
       }
       importPngInput.value = '';
     };
     reader.onerror = () => {
-      showImportNotice('선택한 파일을 열지 못했어요.');
+      showImportNotice('선택한 파일을 열지 못했어요.', false);
       importPngInput.value = '';
     };
     reader.readAsArrayBuffer(file);
