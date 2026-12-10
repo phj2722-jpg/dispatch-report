@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• '✨ 설명으로 그리기' 화살표 대신 진행 방향 앞쪽에 차량을 한 대 더 그려 이동 표현&#10;• 설명 입력창 예시 변경 및 기존 약도 자동 비움">
+<meta name="update-notes" content="• '✨ 설명으로 그리기' 자차·대차가 서로 겹치지 않고 끝부분만 닿도록 자동 간격 조정&#10;• 화살표 대신 진행 방향 앞쪽에 차량을 한 대 더 그려 이동 표현">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -4885,6 +4885,36 @@
           });
         }
       }
+    }
+
+    // 2b. Prevent vehicle-to-vehicle overlap (keep bumpers/edges barely touching, ~58px apart; same-car pair ~88px)
+    const carIndices = [];
+    for (let i = 0; i < sceneItems.length; i++) {
+      const it = sceneItems[i];
+      if (it.type === 'car' && !String(it.kind || '').startsWith('sig-')) carIndices.push(i);
+    }
+    for (let pass = 0; pass < 6; pass++) {
+      let moved = false;
+      for (let a = 0; a < carIndices.length; a++) {
+        for (let b = a + 1; b < carIndices.length; b++) {
+          const ca = sceneItems[carIndices[a]];
+          const cb = sceneItems[carIndices[b]];
+          const minDist = (ca.kind === cb.kind) ? 88 : 58;
+          let dx = cb.x - ca.x, dy = cb.y - ca.y;
+          let dist = Math.hypot(dx, dy);
+          if (dist < 1) { dx = 0; dy = -1; dist = 1; }
+          if (dist < minDist) {
+            const push = (minDist - dist) / 2;
+            const ux = dx / dist, uy = dy / dist;
+            ca.x = Math.round(Math.max(70, Math.min(cw - 70, ca.x - ux * push)));
+            ca.y = Math.round(Math.max(70, Math.min(ch - 70, ca.y - uy * push)));
+            cb.x = Math.round(Math.max(70, Math.min(cw - 70, cb.x + ux * push)));
+            cb.y = Math.round(Math.max(70, Math.min(ch - 70, cb.y + uy * push)));
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
     }
 
     // 3. Signals
