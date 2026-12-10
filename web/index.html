@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 특이사항 예시에서 '파손 부위' 제거">
+<meta name="update-notes" content="• 특이사항 예시에서 '파손 부위' 제거&#10;• 최초 실행 시 주민번호 입력·표시 기본 해제">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -597,7 +597,7 @@
   <!-- Vehicle Forms -->
   <div style="display:flex; justify-content:flex-end; margin:0 0 8px;">
     <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--sub); cursor:pointer; user-select:none;">
-      <input type="checkbox" id="showSsnToggle" checked style="width:16px; height:16px; accent-color:var(--accent);">
+      <input type="checkbox" id="showSsnToggle" style="width:16px; height:16px; accent-color:var(--accent);">
       주민번호 입력·표시
     </label>
   </div>
@@ -1144,7 +1144,7 @@
   }
 
   const showSsnToggle = document.getElementById('showSsnToggle');
-  let showSsn = localStorage.getItem(PREFIX + 'show_ssn') !== '0';
+  let showSsn = localStorage.getItem(PREFIX + 'show_ssn') === '1';
   function applyShowSsnUI() {
     if (showSsnToggle) showSsnToggle.checked = showSsn;
     document.body.classList.toggle('hide-ssn', !showSsn);
