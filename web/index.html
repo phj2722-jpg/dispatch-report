@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• '🪄 도로 보정' 추가 (손그림 도로를 깔끔한 차선·커브로 자동 보정)&#10;• 오거리·육거리·회전교차로 방향별 1·2·3차로 폭 및 차선 구분선 지원">
+<meta name="update-notes" content="• '🪄 도로 보정' 손그림 선 직선·곡선 펴기, 짧은 점선 합치기, 100px 차로 간격 맞춤&#10;• '✨ 설명으로 그리기' 편도 4~6차로·왕복 12차선 및 6시 방향 기준 지원">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -2977,7 +2977,7 @@
     }
     if (activeStroke) {
       if (activeStroke.straight && activeStroke.points.length > 0) {
-        const LANE_GAP = 95;
+        const LANE_GAP = 100;
         const SNAP_RANGE = 45;
         const END_SNAP = 55;
         const CORNER_SNAP = 32;
@@ -4592,12 +4592,14 @@
     const ch = canvas.height || 936;
     const cx = Math.round(cw / 2);
     const cy = Math.round(ch / 2);
-    const LANE = 88;
     const roadType = spec.roadType || 'cross4';
-    const lanesH = Math.max(2, Math.min(6, Number(spec.lanesH || 4)));
-    const lanesV = Math.max(2, Math.min(6, Number(spec.lanesV || 4)));
-    const halfH = (lanesH / 2) * LANE;
-    const halfV = (lanesV / 2) * LANE;
+    const isOneWay = spec.oneWay === true || (spec.hasCenterLine === false && (roadType === 'straight_v' || roadType === 'straight_h'));
+    const lanesH = Math.max(2, Math.min(12, Number(spec.lanesH || 4)));
+    const lanesV = Math.max(2, Math.min(12, Number(spec.lanesV || 4)));
+    const maxPerSideHV = isOneWay ? Math.max(lanesH, lanesV) : (Math.max(lanesH, lanesV) / 2);
+    const LANE = maxPerSideHV >= 5 ? 62 : (maxPerSideHV >= 4 ? 72 : 88);
+    const halfH = isOneWay ? (lanesH * LANE) / 2 : (lanesH / 2) * LANE;
+    const halfV = isOneWay ? (lanesV * LANE) / 2 : (lanesV / 2) * LANE;
     const hasCenter = spec.hasCenterLine !== false;
     const pad = 34;
 
@@ -4623,18 +4625,21 @@
     // 1. Road Boundaries + Center + Lane Dividers
     let polyArmAngles = null;
     let polyArmPerSide = null;
-    const LANE_POLY = 56;
+    let LANE_POLY = 56;
     if (roadType === 'cross5' || roadType === 'cross6' || roadType === 'roundabout') {
       const nArms = roadType === 'cross5' ? 5 : (roadType === 'cross6' ? 6 : 4);
       polyArmAngles = [];
       polyArmPerSide = [];
       const arrLanes = Array.isArray(spec.armLanesPerSide) ? spec.armLanesPerSide : [];
-      const fallbackPerSide = Math.max(1, Math.min(3, Math.floor(Math.max(lanesH, lanesV) / 2) || 1));
+      const fallbackPerSide = Math.max(1, Math.min(6, Math.floor(Math.max(lanesH, lanesV) / 2) || 1));
       for (let i = 0; i < nArms; i++) {
-        polyArmAngles.push(-90 + i * (360 / nArms));
+        // Anchor arm 1 at +90 deg (6 o'clock, bottom-to-top main road), then clockwise
+        polyArmAngles.push(90 + i * (360 / nArms));
         const ps = Number(arrLanes[i] || fallbackPerSide);
-        polyArmPerSide.push(Math.max(1, Math.min(3, ps)));
+        polyArmPerSide.push(Math.max(1, Math.min(6, ps)));
       }
+      const maxPolyPs = Math.max(...polyArmPerSide);
+      LANE_POLY = maxPolyPs >= 5 ? 32 : (maxPolyPs >= 4 ? 38 : (maxPolyPs >= 3 ? 46 : 56));
     }
     if (!spec.skipRoads) {
     const drawHDividers = (x1, x2) => {
@@ -4648,6 +4653,14 @@
     };
     const drawVDividers = (y1, y2) => {
       if (y2 - y1 < 40) return;
+      if (isOneWay && (roadType === 'straight_v' || roadType === 'straight_h')) {
+        const totalLanes = Math.max(2, Math.min(6, lanesV));
+        const leftEdge = cx - (totalLanes * LANE) / 2;
+        for (let i = 1; i < totalLanes; i++) {
+          addLine([[leftEdge + i * LANE, y1], [leftEdge + i * LANE, y2]], '#181B20', true, true, 4);
+        }
+        return;
+      }
       if (hasCenter) addLine([[cx, y1], [cx, y2]], '#EAB308', false, true, 5);
       const perSide = Math.floor(lanesV / 2);
       for (let i = 1; i < perSide; i++) {
@@ -4757,7 +4770,7 @@
       drawVDividers(pad, cy - halfH);
       drawVDividers(cy + halfH, ch - pad);
       drawHDividers(cx + halfV, cw - pad);
-    } else if (roadType === 'straight_v') {
+    } else if (roadType === 'straight_v' || isOneWay) {
       addLine([[cx - halfV, pad], [cx - halfV, ch - pad]], '#181B20', false, true, 6);
       addLine([[cx + halfV, pad], [cx + halfV, ch - pad]], '#181B20', false, true, 6);
       drawVDividers(pad, ch - pad);
@@ -4774,7 +4787,7 @@
       for (const v of spec.vehicles) {
         if (!v || !validKinds.has(v.kind)) continue;
         const app = v.approach || 'bottom';
-        const laneOff = Math.max(1, Math.min(3, Number(v.laneOffset || 1)));
+        const laneOff = Math.max(1, Math.min(6, Number(v.laneOffset || 1)));
         const phase = v.phase || 'entering';
         const action = v.action || 'straight';
 
@@ -4798,6 +4811,13 @@
           vx = cx + dArm * Math.cos(armRad) + rightX * laneShift;
           vy = cy + dArm * Math.sin(armRad) + rightY * laneShift;
           deg = inDeg;
+        } else if (isOneWay && (roadType === 'straight_v' || roadType === 'straight_h')) {
+          const totalLanes = Math.max(2, Math.min(6, lanesV));
+          const useLane = Math.max(1, Math.min(totalLanes, laneOff));
+          const leftEdge = cx - (totalLanes * LANE) / 2;
+          vx = leftEdge + (useLane - 0.5) * LANE;
+          vy = cy + (phase === 'after' ? -130 : (phase === 'before' ? 160 : 30));
+          deg = -90;
         } else if (app === 'bottom') {
           vx = cx + laneCenter;
           vy = cy + (roadType.startsWith('straight') ? (phase === 'after' ? -110 : (phase === 'before' ? 140 : 40)) : (halfH + distOff));
@@ -4962,8 +4982,9 @@ ${description}
 {
   "baseExampleIndex": null,
   "roadType": "cross4" | "cross5" | "cross6" | "roundabout" | "t_bottom" | "t_top" | "t_left" | "t_right" | "straight_h" | "straight_v",
-  "lanesH": 2 | 4 | 6,
-  "lanesV": 2 | 4 | 6,
+  "oneWay": false,
+  "lanesH": 2 ~ 12 (짝수, 왕복 전체 차로 수),
+  "lanesV": 2 ~ 12 (짝수 또는 편도일 때 차로 수),
   "armLanesPerSide": [1, 1, 1, 1, 1],
   "hasCenterLine": true | false,
   "vehicles": [
@@ -4971,7 +4992,7 @@ ${description}
       "kind": "my" | "ot" | "bus" | "moto" | "ped",
       "approach": "bottom" | "top" | "left" | "right",
       "armIndex": 1,
-      "laneOffset": 1 | 2 | 3,
+      "laneOffset": 1 ~ 6,
       "phase": "before" | "entering" | "center" | "after",
       "action": "straight" | "left" | "right" | "uturn" | "reverse" | "stop" | "lane_left" | "lane_right"
     }
@@ -4989,9 +5010,11 @@ ${description}
 
 주의:
 - roadType: 사거리="cross4", 오거리="cross5", 육거리="cross6", 회전교차로/로터리="roundabout", T자 아래쪽 골목="t_bottom", 직선 가로="straight_h", 직선 세로="straight_v".
-- 오거리/육거리/회전교차로일 때는 vehicles에 armIndex(1부터 5 또는 6, 1=위쪽 12시 방향 시계방향)를 지정하세요.
-- armLanesPerSide: 오거리/육거리/회전교차로일 때 각 방향(1번부터 순서대로)의 편도 차로 수(1, 2, 3) 배열. 예: 한쪽 도로만 편도 2차로면 [1, 1, 2, 1, 1], 한쪽만 편도 3차로면 [1, 1, 3, 1, 1].
-- lanesH/lanesV: 사거리/T자/직선일 때 왕복 전체 차로 수(왕복 4차선=4, 왕복 2차선=2).
+- 오거리/육거리/회전교차로일 때는 armIndex 1이 항상 6시 방향(아래에서 위로 올라오는 메인 도로)이고 이후 시계방향(2, 3, ...)으로 돕니다.
+- 도로 방향이 특별히 언급되지 않으면 항상 자차가 아래(6시)에서 위(12시)로 진행하도록(approach:"bottom", armIndex:1) 배치하세요. 직선 도로나 편도 도로는 특별히 가로라고 하지 않으면 항상 세로("straight_v")로 아래->위 방향을 쓰세요.
+- 편도 도로("편도 2차로", "편도 4차로" 등)면 oneWay:true, hasCenterLine:false, roadType:"straight_v", lanesV:편도차로수(예: 편도4차로=4)로 설정하고, 1차선=laneOffset:1(왼쪽 끝) ~ N차선=laneOffset:N(오른쪽 끝)으로 넣으세요.
+- armLanesPerSide: 오거리/육거리/회전교차로일 때 각 방향(1번=6시 시계방향)의 편도 차로 수(1~6) 배열. 예: 아래쪽 메인만 편도 4차로면 [4, 1, 1, 1, 1].
+- lanesH/lanesV: 사거리/T자/직선일 때 왕복 전체 차로 수(편도 2차로=4, 편도 3차로=6, 편도 4차로=8, 편도 5차로=10, 편도 6차로=12).
 - laneOffset: 1은 중앙선 바로 옆 안쪽 차선(1차선), 2는 바깥 차선(2차선).
 - 자차는 kind:"my", 상대차는 kind:"ot".
 - 만약 사용자 예시[i]의 도로 모양을 그대로 쓰는 게 훨씬 정확하다면 baseExampleIndex에 해당 숫자(0, 1, 2)를 넣으세요. 아니면 null.`;
@@ -5068,122 +5091,270 @@ ${description}
     });
   }
 
-  // AI Sketch Refine (hand-drawn rough road -> clean structured road)
+  // Geometric Road Refine (straighten user's hand-drawn strokes + align lane spacing without changing layout)
   const aiRefineSketchBtn = document.getElementById('aiRefineSketchBtn');
-  async function runAiRefineSketch(apiKey) {
-    if (!sceneItems.length) {
-      showSketchToast('먼저 보정할 도로를 대충 그려 주세요!');
+  function rdpSimplify(pts, eps) {
+    if (!pts || pts.length <= 2) return pts ? pts.slice() : [];
+    const a = pts[0], b = pts[pts.length - 1];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const lenSq = dx * dx + dy * dy;
+    let maxD = 0, idx = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      let d;
+      if (lenSq < 1e-6) {
+        d = Math.hypot(pts[i].x - a.x, pts[i].y - a.y);
+      } else {
+        const t = Math.max(0, Math.min(1, ((pts[i].x - a.x) * dx + (pts[i].y - a.y) * dy) / lenSq));
+        d = Math.hypot(pts[i].x - (a.x + t * dx), pts[i].y - (a.y + t * dy));
+      }
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (maxD > eps) {
+      const left = rdpSimplify(pts.slice(0, idx + 1), eps);
+      const right = rdpSimplify(pts.slice(idx), eps);
+      return left.slice(0, -1).concat(right);
+    }
+    return [a, b];
+  }
+
+  function refineHandDrawnStrokes() {
+    const strokes = sceneItems.filter(it => it.type === 'stroke' && Array.isArray(it.points) && it.points.length >= 2);
+    if (!strokes.length) {
+      showSketchToast('먼저 보정할 도로 선을 그려 주세요!');
       return;
     }
-    if (aiRefineSketchBtn) {
-      aiRefineSketchBtn.disabled = true;
-      aiRefineSketchBtn.textContent = '🪄 보정 중...';
+    pushHistory();
+
+    const LANE_GAP = 100;
+    const END_SNAP = 50;
+    const CORNER_SNAP = 36;
+
+    // 0. Merge collinear short hand-drawn dashes (3+ short strokes in a row) into one clean dashed line
+    const dashConsumed = new Set();
+    const dashCands = [];
+    for (const st of strokes) {
+      if (st.dashed) continue;
+      const p0 = st.points[0], p1 = st.points[st.points.length - 1];
+      const dx = p1.x - p0.x, dy = p1.y - p0.y;
+      const len = Math.hypot(dx, dy);
+      if (len >= 4 && len <= 75) {
+        const isH = Math.abs(dx) >= Math.abs(dy);
+        dashCands.push({
+          st,
+          isH,
+          color: st.color || '#181B20',
+          cx: (p0.x + p1.x) / 2,
+          cy: (p0.y + p1.y) / 2,
+          minX: Math.min(p0.x, p1.x),
+          maxX: Math.max(p0.x, p1.x),
+          minY: Math.min(p0.y, p1.y),
+          maxY: Math.max(p0.y, p1.y)
+        });
+      }
     }
-    try {
-      renderSketch(false);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-      renderSketch(true);
-      const b64 = dataUrl.split(',')[1];
-
-      const prompt =
-`당신은 교통사고 약도 보정 전문가입니다.
-첨부된 이미지는 사용자가 손으로 대충 그린 도로 약도입니다.
-이 손그림이 의미하는 도로 구조와 차량·신호등·진행 방향을 판독해 아래 JSON 스키마로 변환하세요. 앱이 이 JSON으로 기존 거친 선을 지우고 정확한 수치의 깨끗한 도로와 커브를 새로 그립니다.
-
-출력 스키마 (반드시 이 JSON 객체만 출력):
-{
-  "roadType": "cross4" | "cross5" | "cross6" | "roundabout" | "t_bottom" | "t_top" | "t_left" | "t_right" | "straight_h" | "straight_v",
-  "lanesH": 2 | 4 | 6,
-  "lanesV": 2 | 4 | 6,
-  "armLanesPerSide": [1, 1, 1, 1, 1],
-  "hasCenterLine": true | false,
-  "vehicles": [
-    {
-      "kind": "my" | "ot" | "bus" | "moto" | "ped",
-      "approach": "bottom" | "top" | "left" | "right",
-      "armIndex": 1,
-      "laneOffset": 1 | 2 | 3,
-      "phase": "before" | "entering" | "center" | "after",
-      "action": "straight" | "left" | "right" | "uturn" | "reverse" | "stop" | "lane_left" | "lane_right"
-    }
-  ],
-  "signals": [
-    {
-      "kind": "sig-red" | "sig-green" | "sig-yellow" | "sig-left" | "sig-blink-red" | "sig-blink-yellow",
-      "corner": "tl" | "tr" | "bl" | "br" | "top" | "bottom"
-    }
-  ],
-  "texts": [
-    { "text": "짧은라벨", "x": 500, "y": 500, "color": "#16A34A", "size": 30, "border": false }
-  ]
-}
-
-주의:
-- 그림에 보이는 도로 갈래 수(직선 2갈래, T자 3갈래, 사거리 4갈래, 오거리 5갈래, 육거리 6갈래, 회전교차로)를 정확히 판별하세요.
-- 노란색 선이나 중앙선, 점선 차로 수(편도 1/2/3차로)를 반영하세요.
-- 오거리/육거리/회전교차로일 때는 armLanesPerSide와 armIndex(1=12시 시계방향)를 채우세요.
-- 그림에 이미 차량 모형이나 화살표(빨강=자차, 파랑=대차), 신호등, 글자가 있으면 빠짐없이 vehicles·signals·texts에 담으세요.`;
-
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
-            ]
-          }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.15 }
-        })
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        const msg = json?.error?.message || ('HTTP ' + res.status);
-        if (res.status === 400 || res.status === 401 || res.status === 403) {
-          showImportNotice('AI 키가 올바르지 않거나 만료된 것 같아요.\n(' + msg + ')', true);
-        } else {
-          showImportNotice('도로 보정 실패: ' + msg, false);
+    const mergedDashedStrokes = [];
+    const groupDashes = (list, horiz) => {
+      const used = new Set();
+      for (let i = 0; i < list.length; i++) {
+        if (used.has(i)) continue;
+        const seed = list[i];
+        const cluster = [seed];
+        used.add(i);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          const avgPos = cluster.reduce((s, d) => s + (horiz ? d.cy : d.cx), 0) / cluster.length;
+          const cMin = Math.min(...cluster.map(d => horiz ? d.minX : d.minY));
+          const cMax = Math.max(...cluster.map(d => horiz ? d.maxX : d.maxY));
+          for (let j = 0; j < list.length; j++) {
+            if (used.has(j)) continue;
+            const d = list[j];
+            if (d.color !== seed.color) continue;
+            const pos = horiz ? d.cy : d.cx;
+            if (Math.abs(pos - avgPos) > 28) continue;
+            const dMin = horiz ? d.minX : d.minY;
+            const dMax = horiz ? d.maxX : d.maxY;
+            if (dMin <= cMax + 95 && dMax >= cMin - 95) {
+              cluster.push(d);
+              used.add(j);
+              changed = true;
+            }
+          }
         }
-        return;
+        if (cluster.length >= 3) {
+          cluster.forEach(d => dashConsumed.add(d.st));
+          if (horiz) {
+            const avgY = Math.round(cluster.reduce((s, d) => s + d.cy, 0) / cluster.length);
+            const x0 = Math.round(Math.min(...cluster.map(d => d.minX)));
+            const x1 = Math.round(Math.max(...cluster.map(d => d.maxX)));
+            mergedDashedStrokes.push({
+              type: 'stroke', color: seed.color, width: 5, dashed: true, straight: true,
+              points: [{ x: x0, y: avgY }, { x: x1, y: avgY }]
+            });
+          } else {
+            const avgX = Math.round(cluster.reduce((s, d) => s + d.cx, 0) / cluster.length);
+            const y0 = Math.round(Math.min(...cluster.map(d => d.minY)));
+            const y1 = Math.round(Math.max(...cluster.map(d => d.maxY)));
+            mergedDashedStrokes.push({
+              type: 'stroke', color: seed.color, width: 5, dashed: true, straight: true,
+              points: [{ x: avgX, y: y0 }, { x: avgX, y: y1 }]
+            });
+          }
+        }
       }
-      let rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      rawText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(rawText);
+    };
+    groupDashes(dashCands.filter(d => d.isH), true);
+    groupDashes(dashCands.filter(d => !d.isH), false);
+    if (dashConsumed.size > 0) {
+      sceneItems = sceneItems.filter(it => !dashConsumed.has(it));
+      sceneItems.push(...mergedDashedStrokes);
+    }
 
-      pushHistory();
-      sceneItems = [];
-      buildStructuredRoadSketch(parsed);
-      selectedCar = null;
-      renderSketch();
-      saveSketch();
-      showSketchToast('🪄 대충 그린 도로를 깔끔하게 보정했어요!');
-    } catch (err) {
-      showImportNotice('도로를 보정하는 중 오류가 났어요.\n' + (err?.message || err), false);
-    } finally {
-      if (aiRefineSketchBtn) {
-        aiRefineSketchBtn.disabled = false;
-        aiRefineSketchBtn.textContent = '🪄 도로 보정';
+    // 1. Simplify each remaining stroke & snap nearly-H / nearly-V segments
+    const activeStrokes = sceneItems.filter(it => it.type === 'stroke' && Array.isArray(it.points) && it.points.length >= 2);
+    const horizSegs = []; // { pts, idx, segIdx, y }
+    const vertSegs = [];  // { pts, idx, segIdx, x }
+
+    for (const st of activeStrokes) {
+      const totalLen = st.points.reduce((acc, p, i) => i === 0 ? 0 : acc + Math.hypot(p.x - st.points[i - 1].x, p.y - st.points[i - 1].y), 0);
+      if (totalLen < 24) continue;
+      let simp = rdpSimplify(st.points, 20);
+      if (simp.length < 2) continue;
+
+      // Straighten each segment if within ~24 deg of H or V
+      const segDirs = [];
+      for (let i = 0; i < simp.length - 1; i++) {
+        const a = simp[i], b = simp[i + 1];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (Math.abs(dy) <= Math.abs(dx) * 0.45) segDirs.push('H');
+        else if (Math.abs(dx) <= Math.abs(dy) * 0.45) segDirs.push('V');
+        else segDirs.push('D');
+      }
+      // Build clean polyline vertices
+      const clean = [{ x: Math.round(simp[0].x), y: Math.round(simp[0].y) }];
+      for (let i = 0; i < segDirs.length; i++) {
+        const dir = segDirs[i];
+        const nextPt = { x: Math.round(simp[i + 1].x), y: Math.round(simp[i + 1].y) };
+        const prev = clean[clean.length - 1];
+        if (dir === 'H') {
+          const avgY = Math.round((prev.y + nextPt.y) / 2);
+          if (i === 0) prev.y = avgY;
+          else nextPt.y = prev.y;
+          clean.push({ x: nextPt.x, y: prev.y });
+        } else if (dir === 'V') {
+          const avgX = Math.round((prev.x + nextPt.x) / 2);
+          if (i === 0) prev.x = avgX;
+          else nextPt.x = prev.x;
+          clean.push({ x: prev.x, y: nextPt.y });
+        } else {
+          clean.push(nextPt);
+        }
+      }
+      st.points = clean;
+      st.straight = true;
+
+      for (let i = 0; i < st.points.length - 1; i++) {
+        const a = st.points[i], b = st.points[i + 1];
+        if (Math.abs(a.y - b.y) <= 2 && Math.abs(a.x - b.x) > 25) {
+          horizSegs.push({ a, b, y: (a.y + b.y) / 2 });
+        } else if (Math.abs(a.x - b.x) <= 2 && Math.abs(a.y - b.y) > 25) {
+          vertSegs.push({ a, b, x: (a.x + b.x) / 2 });
+        }
       }
     }
+
+    // 2. Cluster parallel horizontal lines into bands (within 30px = same line), then space bands by 95px (or 190px for 2-lane gap)
+    horizSegs.sort((u, v) => u.y - v.y);
+    const hBands = [];
+    for (const seg of horizSegs) {
+      const lastBand = hBands[hBands.length - 1];
+      if (lastBand && Math.abs(seg.y - lastBand.y) < 30) {
+        lastBand.segs.push(seg);
+        lastBand.y = lastBand.segs.reduce((s, x) => s + x.y, 0) / lastBand.segs.length;
+      } else {
+        hBands.push({ y: seg.y, segs: [seg] });
+      }
+    }
+    for (let i = 0; i < hBands.length; i++) {
+      let targetY = Math.round(hBands[i].y);
+      if (i > 0) {
+        const prevY = hBands[i - 1].y;
+        const diff = hBands[i].y - prevY;
+        if (diff >= 30 && diff <= 135) targetY = Math.round(prevY + LANE_GAP);
+        else if (diff > 135 && diff <= 230) targetY = Math.round(prevY + LANE_GAP * 2);
+      }
+      hBands[i].y = targetY;
+      for (const seg of hBands[i].segs) {
+        seg.a.y = targetY;
+        seg.b.y = targetY;
+        seg.y = targetY;
+      }
+    }
+
+    // 3. Cluster parallel vertical lines into bands, then space bands by 95px (or 190px)
+    vertSegs.sort((u, v) => u.x - v.x);
+    const vBands = [];
+    for (const seg of vertSegs) {
+      const lastBand = vBands[vBands.length - 1];
+      if (lastBand && Math.abs(seg.x - lastBand.x) < 30) {
+        lastBand.segs.push(seg);
+        lastBand.x = lastBand.segs.reduce((s, x) => s + x.x, 0) / lastBand.segs.length;
+      } else {
+        vBands.push({ x: seg.x, segs: [seg] });
+      }
+    }
+    for (let i = 0; i < vBands.length; i++) {
+      let targetX = Math.round(vBands[i].x);
+      if (i > 0) {
+        const prevX = vBands[i - 1].x;
+        const diff = vBands[i].x - prevX;
+        if (diff >= 30 && diff <= 135) targetX = Math.round(prevX + LANE_GAP);
+        else if (diff > 135 && diff <= 230) targetX = Math.round(prevX + LANE_GAP * 2);
+      }
+      vBands[i].x = targetX;
+      for (const seg of vBands[i].segs) {
+        seg.a.x = targetX;
+        seg.b.x = targetX;
+        seg.x = targetX;
+      }
+    }
+
+    // 4. Snap endpoints cleanly to parallel ends & intersecting perpendicular lines
+    for (const h of horizSegs) {
+      for (const pt of [h.a, h.b]) {
+        for (const v of vertSegs) {
+          if (Math.abs(pt.x - v.x) < CORNER_SNAP) { pt.x = v.x; break; }
+        }
+        for (const h2 of horizSegs) {
+          if (h2 === h) continue;
+          if (Math.abs(pt.x - h2.a.x) < END_SNAP) { pt.x = h2.a.x; break; }
+          if (Math.abs(pt.x - h2.b.x) < END_SNAP) { pt.x = h2.b.x; break; }
+        }
+      }
+    }
+    for (const v of vertSegs) {
+      for (const pt of [v.a, v.b]) {
+        for (const h of horizSegs) {
+          if (Math.abs(pt.y - h.y) < CORNER_SNAP) { pt.y = h.y; break; }
+        }
+        for (const v2 of vertSegs) {
+          if (v2 === v) continue;
+          if (Math.abs(pt.y - v2.a.y) < END_SNAP) { pt.y = v2.a.y; break; }
+          if (Math.abs(pt.y - v2.b.y) < END_SNAP) { pt.y = v2.b.y; break; }
+        }
+      }
+    }
+
+    selectedCar = null;
+    renderSketch();
+    saveSketch();
+    showSketchToast('🪄 그린 선을 반듯하게 펴고 차로 폭을 맞췄어요!');
   }
 
   if (aiRefineSketchBtn) {
     aiRefineSketchBtn.addEventListener('click', () => {
       if (sketchLocked) return;
-      if (!sceneItems.length) {
-        showSketchToast('먼저 보정할 도로를 대충 그려 주세요!');
-        return;
-      }
-      const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
-      if (!apiKey) {
-        pendingAiRefine = true;
-        geminiApiKeyInput.value = '';
-        aiKeyModal.classList.add('open');
-        return;
-      }
-      runAiRefineSketch(apiKey);
+      refineHandDrawnStrokes();
     });
   }
 
