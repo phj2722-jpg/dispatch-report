@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 특이사항 예시에서 '파손 부위' 제거&#10;• 최초 실행 시 주민번호 입력·표시 기본 해제&#10;• 선택한 펜·도구를 다시 누르면 선택 해제">
+<meta name="update-notes" content="• 약도 ←/→ 버튼 클릭 시 '뒤로'/'앞으로' 안내 표시">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -366,6 +366,26 @@
     border-radius: 10px;
     background: #FFFFFF;
     overflow: hidden;
+  }
+  .sketch-toast {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    background: rgba(15, 23, 42, 0.85);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    z-index: 6;
+  }
+  .sketch-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
   }
   .sketch-trash {
     position: absolute;
@@ -791,6 +811,7 @@
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
+      <div class="sketch-toast" id="sketchToast"></div>
       <button type="button" class="sketch-trash" id="sketchTrashBtn" aria-label="선택 모형 삭제" title="선택한 모형 삭제 또는 여기로 끌어다 놓기">🗑️</button>
     </div>
     <div class="sketch-hint" id="sketchHint">자동차 버튼을 누른 뒤 빈 곳을 톡 누르면 차가 놓이고, 차를 누른 다음 다른 곳을 톡 누르면 그 방향으로 돌아가요. (끌면 이동)</div>
@@ -2300,13 +2321,27 @@
   canvas.addEventListener('pointermove', moveDraw);
   window.addEventListener('pointerup', endDraw);
 
+  const sketchToast = document.getElementById('sketchToast');
+  let sketchToastTimer = null;
+  function showSketchToast(msg) {
+    if (!sketchToast) return;
+    sketchToast.textContent = msg;
+    sketchToast.classList.add('show');
+    clearTimeout(sketchToastTimer);
+    sketchToastTimer = setTimeout(() => {
+      sketchToast.classList.remove('show');
+    }, 500);
+  }
+
   document.getElementById('undoBtn').addEventListener('click', () => {
+    showSketchToast('뒤로');
     if (!history.length) return;
     redoHistory.push(snapshotState());
     restoreState(history.pop());
   });
 
   document.getElementById('redoBtn').addEventListener('click', () => {
+    showSketchToast('앞으로');
     if (!redoHistory.length) return;
     history.push(snapshotState());
     restoreState(redoHistory.pop());
