@@ -3785,7 +3785,7 @@
 
   function saveReportHistory(action, filename) {
     try {
-      const payload = buildExportPayload();
+      const payload = collectReportPayload();
       if (Array.isArray(payload.sceneItems)) {
         payload.sceneItems = payload.sceneItems.filter(it => !(it.type === 'photo' && it.src && it.src.length > 150000));
       }
