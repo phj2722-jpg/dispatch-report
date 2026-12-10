@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• '✨ 설명으로 그리기' 오거리·육거리·회전교차로 도로 템플릿 추가&#10;• '📌 내 약도 예시 학습' 도로 선 통째로 저장·재사용 및 안내 표시 개선">
+<meta name="update-notes" content="• '🪄 도로 보정' 추가 (손그림 도로를 깔끔한 차선·커브로 자동 보정)&#10;• 오거리·육거리·회전교차로 방향별 1·2·3차로 폭 및 차선 구분선 지원">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -857,6 +857,7 @@
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
       <button type="button" class="tool-btn sketch-edit-ctrl" id="aiTextSketchBtn" style="padding:6px 10px;">✨ 설명으로 그리기</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" id="aiRefineSketchBtn" style="padding:6px 10px;">🪄 도로 보정</button>
     </div>
   </div>
 </div>
@@ -4375,6 +4376,7 @@
   let pendingAiFile = null;
   let pendingAiSketchDataUrl = null;
   let pendingAiTextPrompt = null;
+  let pendingAiRefine = false;
 
   function showImportNotice(msg, showKeyBtn) {
     importNoticeMsg.textContent = msg;
@@ -4398,6 +4400,7 @@
     pendingAiFile = null;
     pendingAiSketchDataUrl = null;
     pendingAiTextPrompt = null;
+    pendingAiRefine = false;
   });
   aiKeyModal.addEventListener('click', (e) => {
     if (e.target === aiKeyModal) {
@@ -4405,6 +4408,7 @@
       pendingAiFile = null;
       pendingAiSketchDataUrl = null;
       pendingAiTextPrompt = null;
+      pendingAiRefine = false;
     }
   });
   document.getElementById('aiKeySave').addEventListener('click', () => {
@@ -4427,6 +4431,9 @@
       const pr = pendingAiTextPrompt;
       pendingAiTextPrompt = null;
       runAiTextSketch(pr, k);
+    } else if (pendingAiRefine) {
+      pendingAiRefine = false;
+      runAiRefineSketch(k);
     }
   });
 
@@ -4615,7 +4622,20 @@
 
     // 1. Road Boundaries + Center + Lane Dividers
     let polyArmAngles = null;
-    let polyArmHalf = 74;
+    let polyArmPerSide = null;
+    const LANE_POLY = 56;
+    if (roadType === 'cross5' || roadType === 'cross6' || roadType === 'roundabout') {
+      const nArms = roadType === 'cross5' ? 5 : (roadType === 'cross6' ? 6 : 4);
+      polyArmAngles = [];
+      polyArmPerSide = [];
+      const arrLanes = Array.isArray(spec.armLanesPerSide) ? spec.armLanesPerSide : [];
+      const fallbackPerSide = Math.max(1, Math.min(3, Math.floor(Math.max(lanesH, lanesV) / 2) || 1));
+      for (let i = 0; i < nArms; i++) {
+        polyArmAngles.push(-90 + i * (360 / nArms));
+        const ps = Number(arrLanes[i] || fallbackPerSide);
+        polyArmPerSide.push(Math.max(1, Math.min(3, ps)));
+      }
+    }
     if (!spec.skipRoads) {
     const drawHDividers = (x1, x2) => {
       if (x2 - x1 < 40) return;
@@ -4636,14 +4656,9 @@
       }
     };
 
-    if (roadType === 'cross5' || roadType === 'cross6' || roadType === 'roundabout') {
-      const nArms = roadType === 'cross5' ? 5 : (roadType === 'cross6' ? 6 : 4);
-      polyArmAngles = [];
-      for (let i = 0; i < nArms; i++) {
-        polyArmAngles.push(-90 + i * (360 / nArms));
-      }
+    if (polyArmAngles) {
+      const nArms = polyArmAngles.length;
       const L_OUT = 460;
-      const startR = roadType === 'roundabout' ? 165 : (polyArmHalf / Math.sin(Math.PI / nArms));
       if (roadType === 'roundabout') {
         const islandPts = [];
         for (let k = 0; k <= 24; k++) {
@@ -4652,20 +4667,57 @@
         }
         addLine(islandPts, '#181B20', false, false, 6);
       }
+      const armStartR = new Array(nArms).fill(roadType === 'roundabout' ? 165 : 120);
       for (let i = 0; i < nArms; i++) {
+        const j = (i + 1) % nArms;
         const a1 = polyArmAngles[i] * Math.PI / 180;
-        const a2 = polyArmAngles[(i + 1) % nArms] * Math.PI / 180;
-        let midA = (a1 + a2) / 2;
-        if (i === nArms - 1) midA += Math.PI;
-        const pA = [cx + L_OUT * Math.cos(a1) - polyArmHalf * Math.sin(a1), cy + L_OUT * Math.sin(a1) + polyArmHalf * Math.cos(a1)];
-        const cPt = [cx + startR * Math.cos(midA), cy + startR * Math.sin(midA)];
-        const pB = [cx + L_OUT * Math.cos(a2) + polyArmHalf * Math.sin(a2), cy + L_OUT * Math.sin(a2) - polyArmHalf * Math.cos(a2)];
+        const a2 = polyArmAngles[j] * Math.PI / 180;
+        const h1 = polyArmPerSide[i] * LANE_POLY;
+        const h2 = polyArmPerSide[j] * LANE_POLY;
+
+        const q1x = cx - h1 * Math.sin(a1), q1y = cy + h1 * Math.cos(a1);
+        const d1x = Math.cos(a1), d1y = Math.sin(a1);
+        const q2x = cx + h2 * Math.sin(a2), q2y = cy - h2 * Math.cos(a2);
+        const d2x = Math.cos(a2), d2y = Math.sin(a2);
+
+        let cPt;
+        const denom = d1x * d2y - d1y * d2x;
+        if (roadType !== 'roundabout' && Math.abs(denom) > 0.05) {
+          const t = ((q2x - q1x) * d2y - (q2y - q1y) * d2x) / denom;
+          cPt = [q1x + t * d1x, q1y + t * d1y];
+          const cDist = Math.hypot(cPt[0] - cx, cPt[1] - cy);
+          armStartR[i] = Math.max(armStartR[i], cDist);
+          armStartR[j] = Math.max(armStartR[j], cDist);
+        } else {
+          let midA = (a1 + a2) / 2;
+          if (i === nArms - 1) midA += Math.PI;
+          cPt = [cx + 165 * Math.cos(midA), cy + 165 * Math.sin(midA)];
+        }
+        const pA = [q1x + L_OUT * d1x, q1y + L_OUT * d1y];
+        const pB = [q2x + L_OUT * d2x, q2y + L_OUT * d2y];
         addLine([pA, cPt, pB], '#181B20', false, true, 6);
+      }
+      for (let i = 0; i < nArms; i++) {
+        const a = polyArmAngles[i] * Math.PI / 180;
+        const sr = Math.min(260, armStartR[i] * 0.96);
+        const ps = polyArmPerSide[i];
         if (hasCenter) {
           addLine([
-            [cx + startR * 0.96 * Math.cos(a1), cy + startR * 0.96 * Math.sin(a1)],
-            [cx + L_OUT * Math.cos(a1), cy + L_OUT * Math.sin(a1)]
+            [cx + sr * Math.cos(a), cy + sr * Math.sin(a)],
+            [cx + L_OUT * Math.cos(a), cy + L_OUT * Math.sin(a)]
           ], '#EAB308', false, true, 5);
+        }
+        for (let k = 1; k < ps; k++) {
+          const off = k * LANE_POLY;
+          const nx = -Math.sin(a), ny = Math.cos(a);
+          addLine([
+            [cx + sr * Math.cos(a) + nx * off, cy + sr * Math.sin(a) + ny * off],
+            [cx + L_OUT * Math.cos(a) + nx * off, cy + L_OUT * Math.sin(a) + ny * off]
+          ], '#181B20', true, true, 3.5);
+          addLine([
+            [cx + sr * Math.cos(a) - nx * off, cy + sr * Math.sin(a) - ny * off],
+            [cx + L_OUT * Math.cos(a) - nx * off, cy + L_OUT * Math.sin(a) - ny * off]
+          ], '#181B20', true, true, 3.5);
         }
       }
     } else if (roadType === 'cross4') {
@@ -4740,8 +4792,11 @@
           const inDeg = armDeg + 180;
           const inRad = inDeg * Math.PI / 180;
           const rightX = -Math.sin(inRad), rightY = Math.cos(inRad);
-          vx = cx + dArm * Math.cos(armRad) + rightX * (polyArmHalf * 0.52);
-          vy = cy + dArm * Math.sin(armRad) + rightY * (polyArmHalf * 0.52);
+          const ps = (polyArmPerSide && polyArmPerSide[armIdx]) ? polyArmPerSide[armIdx] : 1;
+          const useLane = Math.max(1, Math.min(ps, laneOff));
+          const laneShift = (useLane - 0.5) * LANE_POLY;
+          vx = cx + dArm * Math.cos(armRad) + rightX * laneShift;
+          vy = cy + dArm * Math.sin(armRad) + rightY * laneShift;
           deg = inDeg;
         } else if (app === 'bottom') {
           vx = cx + laneCenter;
@@ -4909,6 +4964,7 @@ ${description}
   "roadType": "cross4" | "cross5" | "cross6" | "roundabout" | "t_bottom" | "t_top" | "t_left" | "t_right" | "straight_h" | "straight_v",
   "lanesH": 2 | 4 | 6,
   "lanesV": 2 | 4 | 6,
+  "armLanesPerSide": [1, 1, 1, 1, 1],
   "hasCenterLine": true | false,
   "vehicles": [
     {
@@ -4934,7 +4990,8 @@ ${description}
 주의:
 - roadType: 사거리="cross4", 오거리="cross5", 육거리="cross6", 회전교차로/로터리="roundabout", T자 아래쪽 골목="t_bottom", 직선 가로="straight_h", 직선 세로="straight_v".
 - 오거리/육거리/회전교차로일 때는 vehicles에 armIndex(1부터 5 또는 6, 1=위쪽 12시 방향 시계방향)를 지정하세요.
-- lanesH/lanesV: 왕복 4차선이면 4, 왕복 2차선이면 2, 편도 2차선/왕복 2차선 직선이면 2~4 중 알맞은 값.
+- armLanesPerSide: 오거리/육거리/회전교차로일 때 각 방향(1번부터 순서대로)의 편도 차로 수(1, 2, 3) 배열. 예: 한쪽 도로만 편도 2차로면 [1, 1, 2, 1, 1], 한쪽만 편도 3차로면 [1, 1, 3, 1, 1].
+- lanesH/lanesV: 사거리/T자/직선일 때 왕복 전체 차로 수(왕복 4차선=4, 왕복 2차선=2).
 - laneOffset: 1은 중앙선 바로 옆 안쪽 차선(1차선), 2는 바깥 차선(2차선).
 - 자차는 kind:"my", 상대차는 kind:"ot".
 - 만약 사용자 예시[i]의 도로 모양을 그대로 쓰는 게 훨씬 정확하다면 baseExampleIndex에 해당 숫자(0, 1, 2)를 넣으세요. 아니면 null.`;
@@ -5008,6 +5065,125 @@ ${description}
         return;
       }
       runAiTextSketch(desc, apiKey);
+    });
+  }
+
+  // AI Sketch Refine (hand-drawn rough road -> clean structured road)
+  const aiRefineSketchBtn = document.getElementById('aiRefineSketchBtn');
+  async function runAiRefineSketch(apiKey) {
+    if (!sceneItems.length) {
+      showSketchToast('먼저 보정할 도로를 대충 그려 주세요!');
+      return;
+    }
+    if (aiRefineSketchBtn) {
+      aiRefineSketchBtn.disabled = true;
+      aiRefineSketchBtn.textContent = '🪄 보정 중...';
+    }
+    try {
+      renderSketch(false);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      renderSketch(true);
+      const b64 = dataUrl.split(',')[1];
+
+      const prompt =
+`당신은 교통사고 약도 보정 전문가입니다.
+첨부된 이미지는 사용자가 손으로 대충 그린 도로 약도입니다.
+이 손그림이 의미하는 도로 구조와 차량·신호등·진행 방향을 판독해 아래 JSON 스키마로 변환하세요. 앱이 이 JSON으로 기존 거친 선을 지우고 정확한 수치의 깨끗한 도로와 커브를 새로 그립니다.
+
+출력 스키마 (반드시 이 JSON 객체만 출력):
+{
+  "roadType": "cross4" | "cross5" | "cross6" | "roundabout" | "t_bottom" | "t_top" | "t_left" | "t_right" | "straight_h" | "straight_v",
+  "lanesH": 2 | 4 | 6,
+  "lanesV": 2 | 4 | 6,
+  "armLanesPerSide": [1, 1, 1, 1, 1],
+  "hasCenterLine": true | false,
+  "vehicles": [
+    {
+      "kind": "my" | "ot" | "bus" | "moto" | "ped",
+      "approach": "bottom" | "top" | "left" | "right",
+      "armIndex": 1,
+      "laneOffset": 1 | 2 | 3,
+      "phase": "before" | "entering" | "center" | "after",
+      "action": "straight" | "left" | "right" | "uturn" | "reverse" | "stop" | "lane_left" | "lane_right"
+    }
+  ],
+  "signals": [
+    {
+      "kind": "sig-red" | "sig-green" | "sig-yellow" | "sig-left" | "sig-blink-red" | "sig-blink-yellow",
+      "corner": "tl" | "tr" | "bl" | "br" | "top" | "bottom"
+    }
+  ],
+  "texts": [
+    { "text": "짧은라벨", "x": 500, "y": 500, "color": "#16A34A", "size": 30, "border": false }
+  ]
+}
+
+주의:
+- 그림에 보이는 도로 갈래 수(직선 2갈래, T자 3갈래, 사거리 4갈래, 오거리 5갈래, 육거리 6갈래, 회전교차로)를 정확히 판별하세요.
+- 노란색 선이나 중앙선, 점선 차로 수(편도 1/2/3차로)를 반영하세요.
+- 오거리/육거리/회전교차로일 때는 armLanesPerSide와 armIndex(1=12시 시계방향)를 채우세요.
+- 그림에 이미 차량 모형이나 화살표(빨강=자차, 파랑=대차), 신호등, 글자가 있으면 빠짐없이 vehicles·signals·texts에 담으세요.`;
+
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.15 }
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        const msg = json?.error?.message || ('HTTP ' + res.status);
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          showImportNotice('AI 키가 올바르지 않거나 만료된 것 같아요.\n(' + msg + ')', true);
+        } else {
+          showImportNotice('도로 보정 실패: ' + msg, false);
+        }
+        return;
+      }
+      let rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      rawText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(rawText);
+
+      pushHistory();
+      sceneItems = [];
+      buildStructuredRoadSketch(parsed);
+      selectedCar = null;
+      renderSketch();
+      saveSketch();
+      showSketchToast('🪄 대충 그린 도로를 깔끔하게 보정했어요!');
+    } catch (err) {
+      showImportNotice('도로를 보정하는 중 오류가 났어요.\n' + (err?.message || err), false);
+    } finally {
+      if (aiRefineSketchBtn) {
+        aiRefineSketchBtn.disabled = false;
+        aiRefineSketchBtn.textContent = '🪄 도로 보정';
+      }
+    }
+  }
+
+  if (aiRefineSketchBtn) {
+    aiRefineSketchBtn.addEventListener('click', () => {
+      if (sketchLocked) return;
+      if (!sceneItems.length) {
+        showSketchToast('먼저 보정할 도로를 대충 그려 주세요!');
+        return;
+      }
+      const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+      if (!apiKey) {
+        pendingAiRefine = true;
+        geminiApiKeyInput.value = '';
+        aiKeyModal.classList.add('open');
+        return;
+      }
+      runAiRefineSketch(apiKey);
     });
   }
 
