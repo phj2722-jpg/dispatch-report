@@ -3754,6 +3754,10 @@
 
   function writeHistoryList(list) {
     const trimmed = list.slice(0, 20);
+    if (!trimmed.length) {
+      try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+      return;
+    }
     for (let keep = trimmed.length; keep >= 1; keep--) {
       try {
         localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed.slice(0, keep)));
