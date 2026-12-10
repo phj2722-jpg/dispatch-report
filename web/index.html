@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• '🪄 도로 보정' 손그림 선 직선·곡선 펴기, 짧은 점선 합치기, 100px 차로 간격 맞춤&#10;• '✨ 설명으로 그리기' 편도 4~6차로·왕복 12차선 및 6시 방향 기준 지원">
+<meta name="update-notes" content="• 3차로 이상 도로에서도 차선 폭이 차량보다 넉넉하게 유지되도록 최소 차로 폭(74~76px) 보장&#10;• '🪄 도로 보정' 손그림 직선·커브·점선 합치기 및 100px 차로 간격 맞춤">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -4597,7 +4597,7 @@
     const lanesH = Math.max(2, Math.min(12, Number(spec.lanesH || 4)));
     const lanesV = Math.max(2, Math.min(12, Number(spec.lanesV || 4)));
     const maxPerSideHV = isOneWay ? Math.max(lanesH, lanesV) : (Math.max(lanesH, lanesV) / 2);
-    const LANE = maxPerSideHV >= 5 ? 62 : (maxPerSideHV >= 4 ? 72 : 88);
+    const LANE = maxPerSideHV >= 4 ? 76 : (maxPerSideHV >= 3 ? 82 : 88);
     const halfH = isOneWay ? (lanesH * LANE) / 2 : (lanesH / 2) * LANE;
     const halfV = isOneWay ? (lanesV * LANE) / 2 : (lanesV / 2) * LANE;
     const hasCenter = spec.hasCenterLine !== false;
@@ -4639,7 +4639,7 @@
         polyArmPerSide.push(Math.max(1, Math.min(6, ps)));
       }
       const maxPolyPs = Math.max(...polyArmPerSide);
-      LANE_POLY = maxPolyPs >= 5 ? 32 : (maxPolyPs >= 4 ? 38 : (maxPolyPs >= 3 ? 46 : 56));
+      LANE_POLY = maxPolyPs >= 3 ? 74 : 80;
     }
     if (!spec.skipRoads) {
     const drawHDividers = (x1, x2) => {
@@ -4671,7 +4671,7 @@
 
     if (polyArmAngles) {
       const nArms = polyArmAngles.length;
-      const L_OUT = 460;
+      const L_OUT = 540;
       if (roadType === 'roundabout') {
         const islandPts = [];
         for (let k = 0; k <= 24; k++) {
