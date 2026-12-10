@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 3차로 이상 도로에서도 차선 폭이 차량보다 넉넉하게 유지되도록 최소 차로 폭(74~76px) 보장&#10;• '🪄 도로 보정' 손그림 직선·커브·점선 합치기 및 100px 차로 간격 맞춤">
+<meta name="update-notes" content="• '✨ 설명으로 그리기' 실행 시 기존 약도를 비우고 새 약도로 교체하도록 개선&#10;• 설명 입력창 예시 문구 변경 및 하단 기본 버튼 정리">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -1057,13 +1057,7 @@
     <div style="font-size:12.5px; color:var(--text-muted); line-height:1.45; margin-bottom:8px;">
       도로 모양과 차량 움직임을 적으면 AI가 약도를 자동으로 그려 드려요. (그린 뒤 수정 가능)
     </div>
-    <textarea id="aiTextSketchInput" rows="3" placeholder="예: 왕복 4차선 사거리에서 자차는 아래에서 위로 직진, 대차는 왼쪽에서 우회전하다 접촉. 신호등은 적신호." style="width:100%; padding:10px; border:1px solid var(--border); border-radius:10px; font-size:14px; line-height:1.45; resize:vertical; margin-bottom:8px; font-family:inherit;"></textarea>
-    <div id="aiTextSketchPresets" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;">
-      <button type="button" class="chip" data-preset="왕복 4차선 사거리에서 자차는 아래에서 위로 직진, 대차는 왼쪽에서 우회전하다 접촉. 신호등은 적신호.">사거리 접촉</button>
-      <button type="button" class="chip" data-preset="T자 삼거리에서 자차는 왼쪽에서 오른쪽으로 직진, 대차는 아래 골목에서 우회전 합류하다 측면 접촉.">T자 합류</button>
-      <button type="button" class="chip" data-preset="편도 2차선 직선 도로에서 자차는 1차선 정차 중, 대차가 뒤에서 추돌.">후진·추돌</button>
-      <button type="button" class="chip" data-preset="편도 3차선 직선 도로에서 자차는 2차선 직진, 대차가 1차선에서 2차선으로 차선 변경 중 접촉.">차선 변경</button>
-    </div>
+    <textarea id="aiTextSketchInput" rows="3" placeholder="예: 2차선 삼거리, 사거리, 오거리, 편도 3차로, 왕복 4차로" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:10px; font-size:14px; line-height:1.45; resize:vertical; margin-bottom:10px; font-family:inherit;"></textarea>
     <div style="border-top:1px solid var(--border); padding-top:8px; margin-bottom:10px;">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
         <span style="font-size:12px; font-weight:700; color:var(--text);">📌 내 약도 예시 학습</span>
@@ -4948,6 +4942,7 @@
     const exactMatch = examples.find(ex => ex.desc.trim() === description.trim() && Array.isArray(ex.items) && ex.items.length);
     if (exactMatch) {
       pushHistory();
+      sceneItems = [];
       for (const it of exactMatch.items) {
         sceneItems.push(JSON.parse(JSON.stringify(it)));
       }
@@ -5044,6 +5039,7 @@ ${description}
       const parsed = JSON.parse(rawText);
 
       pushHistory();
+      sceneItems = [];
       const baseIdx = parsed.baseExampleIndex;
       const baseEx = (typeof baseIdx === 'number' && topExamples[baseIdx] && Array.isArray(topExamples[baseIdx].items))
         ? topExamples[baseIdx]
