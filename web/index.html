@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 보험사·수리처 등 원터치 버튼 크기를 소폭 축소&#10;• '📥 불러오기' 하단 이동 및 우측 상단 '📋 최근 저장 내역' 반영">
+<meta name="update-notes" content="• 보험사 '삼성'·'미접수' 등 원터치 버튼이 두 줄로 꺾이지 않도록 한 줄 고정">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -289,8 +289,8 @@
   .field-head {
     display: flex;
     align-items: center;
-    gap: 4px;
-    flex-wrap: nowrap;
+    gap: 2px 4px;
+    flex-wrap: wrap;
     min-height: 24px;
   }
   .field-head label {
@@ -298,12 +298,12 @@
   }
   .field-head .chips {
     margin-top: 0;
-    gap: 3px;
+    gap: 2px;
     flex-wrap: nowrap;
   }
   .field-head .chip {
-    padding: 1.5px 4px;
-    font-size: 10px;
+    padding: 2px 4px;
+    font-size: 9.5px;
     line-height: 1.2;
   }
   .chips {
@@ -320,6 +320,8 @@
     background: var(--surface);
     color: var(--text-muted);
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: background 0.12s, color 0.12s, border-color 0.12s;
   }
   .chip:active { background: var(--surface-2); }
