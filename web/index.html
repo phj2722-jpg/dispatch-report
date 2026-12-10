@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 특이사항 예시에서 '파손 부위' 제거&#10;• 최초 실행 시 주민번호 입력·표시 기본 해제">
+<meta name="update-notes" content="• 특이사항 예시에서 '파손 부위' 제거&#10;• 최초 실행 시 주민번호 입력·표시 기본 해제&#10;• 선택한 펜·도구를 다시 누르면 선택 해제">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -1401,9 +1401,18 @@
   document.querySelectorAll('[data-tool]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (sketchLocked) return;
+      const clickedTool = btn.getAttribute('data-tool');
+      if (tool === clickedTool) {
+        btn.classList.remove('active');
+        tool = null;
+        canvas.style.touchAction = 'pan-y';
+        selectedCar = null;
+        renderSketch();
+        return;
+      }
       document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      tool = btn.getAttribute('data-tool');
+      tool = clickedTool;
       canvas.style.touchAction = 'none';
       selectedCar = null;
       renderSketch();
