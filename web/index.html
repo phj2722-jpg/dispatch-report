@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• '✨ 설명으로 그리기' 도로 뼈대 엔진 적용 (사거리·T자·직선·커브·차선 정확한 수치로 자동 생성)&#10;• '📌 내 약도 예시 학습' 기능 추가 (그린 약도를 예시로 저장해 AI 정확도 향상)">
+<meta name="update-notes" content="• '✨ 설명으로 그리기' 오거리·육거리·회전교차로 도로 템플릿 추가&#10;• '📌 내 약도 예시 학습' 도로 선 통째로 저장·재사용 및 안내 표시 개선">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -1069,6 +1069,7 @@
         <button type="button" class="chip" id="aiSaveExampleBtn" style="font-size:11px; padding:4px 8px;">+ 현재 약도 예시로 저장</button>
       </div>
       <div id="aiExampleList" style="display:flex; gap:5px; flex-wrap:wrap; max-height:84px; overflow-y:auto;"></div>
+      <div id="aiExampleStatus" style="font-size:11.5px; color:var(--accent); margin-top:5px; min-height:15px;"></div>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-sub" id="aiTextSketchCancel" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
@@ -4437,7 +4438,14 @@
   const aiTextSketchRun = document.getElementById('aiTextSketchRun');
   const aiSaveExampleBtn = document.getElementById('aiSaveExampleBtn');
   const aiExampleList = document.getElementById('aiExampleList');
+  const aiExampleStatus = document.getElementById('aiExampleStatus');
   const AI_EXAMPLES_KEY = PREFIX + 'sketch_ai_examples_v1';
+
+  function setAiExampleStatus(msg, isErr) {
+    if (!aiExampleStatus) return;
+    aiExampleStatus.style.color = isErr ? 'var(--red)' : 'var(--accent)';
+    aiExampleStatus.textContent = msg || '';
+  }
 
   function loadAiExamples() {
     try {
@@ -4448,15 +4456,48 @@
   function saveAiExamples(arr) {
     try { localStorage.setItem(AI_EXAMPLES_KEY, JSON.stringify(arr.slice(0, 15))); } catch (_) {}
   }
-  function summarizeSceneForExample() {
-    const cars = sceneItems.filter(it => it.type === 'car').map(it => ({
-      kind: it.kind, x: Math.round(it.x / (canvas.width || 1056) * 1000), y: Math.round(it.y / (canvas.height || 936) * 1000), angleDeg: Math.round(it.angleDeg || 0)
+  function cloneSceneItemsForExample() {
+    const cw = canvas.width || 1056;
+    const ch = canvas.height || 936;
+    const out = [];
+    for (const it of sceneItems) {
+      if (it.type === 'stroke' && Array.isArray(it.points)) {
+        out.push({
+          type: 'stroke',
+          color: it.color,
+          width: it.width,
+          dashed: !!it.dashed,
+          straight: !!it.straight,
+          points: it.points.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) }))
+        });
+      } else if (it.type === 'car') {
+        out.push({
+          type: 'car',
+          kind: it.kind,
+          isMy: !!it.isMy,
+          x: Math.round(it.x),
+          y: Math.round(it.y),
+          angleDeg: Math.round(it.angleDeg || 0)
+        });
+      } else if (it.type === 'text') {
+        out.push({
+          type: 'text',
+          x: Math.round(it.x),
+          y: Math.round(it.y),
+          text: it.text,
+          color: it.color,
+          size: it.size,
+          border: !!it.border
+        });
+      }
+    }
+    const cars = out.filter(it => it.type === 'car').map(it => ({
+      kind: it.kind, x: Math.round(it.x / cw * 1000), y: Math.round(it.y / ch * 1000), angleDeg: it.angleDeg
     }));
-    const texts = sceneItems.filter(it => it.type === 'text').map(it => ({
-      text: it.text, x: Math.round(it.x / (canvas.width || 1056) * 1000), y: Math.round(it.y / (canvas.height || 936) * 1000)
+    const texts = out.filter(it => it.type === 'text').map(it => ({
+      text: it.text, x: Math.round(it.x / cw * 1000), y: Math.round(it.y / ch * 1000)
     }));
-    const strokeCount = sceneItems.filter(it => it.type === 'stroke').length;
-    return { strokeCount, objects: cars, texts };
+    return { items: out, summary: { strokeCount: out.filter(it => it.type === 'stroke').length, objects: cars, texts } };
   }
   function renderAiExamplesUI() {
     if (!aiExampleList) return;
@@ -4477,7 +4518,10 @@
       label.style.cssText = 'background:none; border:none; padding:0; color:var(--text); font-size:11.5px; cursor:pointer; max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
       label.textContent = ex.desc;
       label.title = ex.desc;
-      label.addEventListener('click', () => { aiTextSketchInput.value = ex.desc; });
+      label.addEventListener('click', () => {
+        aiTextSketchInput.value = ex.desc;
+        setAiExampleStatus('선택한 예시로 바로 그리거나 설명을 수정해 보세요.', false);
+      });
       const del = document.createElement('button');
       del.type = 'button';
       del.style.cssText = 'background:none; border:none; padding:0 2px; color:var(--text-muted); font-size:12px; cursor:pointer;';
@@ -4487,6 +4531,7 @@
         next.splice(idx, 1);
         saveAiExamples(next);
         renderAiExamplesUI();
+        setAiExampleStatus('예시를 삭제했어요.', false);
       });
       wrap.appendChild(label);
       wrap.appendChild(del);
@@ -4496,27 +4541,29 @@
 
   if (aiSaveExampleBtn) {
     aiSaveExampleBtn.addEventListener('click', () => {
-      if (!sceneItems.length) {
-        showSketchToast('먼저 약도를 그리거나 불러온 뒤 저장해 주세요!');
+      const packed = cloneSceneItemsForExample();
+      if (!packed.items.length) {
+        setAiExampleStatus('먼저 약도 캔버스에 그림을 그린 뒤 저장해 주세요.', true);
         return;
       }
       const desc = (aiTextSketchInput.value || '').trim();
       if (!desc) {
         aiTextSketchInput.focus();
-        showSketchToast('위 칸에 이 약도의 상황 설명을 짧게 적어 주세요!');
+        setAiExampleStatus('위 설명 칸에 이 약도의 상황 설명을 짧게 적어 주세요.', true);
         return;
       }
       const list = loadAiExamples().filter(x => x.desc !== desc);
-      list.unshift({ desc, summary: summarizeSceneForExample(), savedAt: Date.now() });
+      list.unshift({ desc, items: packed.items, summary: packed.summary, savedAt: Date.now() });
       saveAiExamples(list);
       renderAiExamplesUI();
-      showSketchToast('📌 내 약도 예시로 저장했어요!');
+      setAiExampleStatus('저장됐어요! 이제 이 설명이나 비슷한 설명으로 그리면 참고해요.', false);
     });
   }
 
   if (aiTextSketchBtn) {
     aiTextSketchBtn.addEventListener('click', () => {
       if (sketchLocked) return;
+      setAiExampleStatus('', false);
       renderAiExamplesUI();
       aiTextSketchModal.classList.add('open');
       setTimeout(() => aiTextSketchInput.focus(), 80);
@@ -4567,6 +4614,9 @@
     };
 
     // 1. Road Boundaries + Center + Lane Dividers
+    let polyArmAngles = null;
+    let polyArmHalf = 74;
+    if (!spec.skipRoads) {
     const drawHDividers = (x1, x2) => {
       if (x2 - x1 < 40) return;
       if (hasCenter) addLine([[x1, cy], [x2, cy]], '#EAB308', false, true, 5);
@@ -4586,7 +4636,39 @@
       }
     };
 
-    if (roadType === 'cross4') {
+    if (roadType === 'cross5' || roadType === 'cross6' || roadType === 'roundabout') {
+      const nArms = roadType === 'cross5' ? 5 : (roadType === 'cross6' ? 6 : 4);
+      polyArmAngles = [];
+      for (let i = 0; i < nArms; i++) {
+        polyArmAngles.push(-90 + i * (360 / nArms));
+      }
+      const L_OUT = 460;
+      const startR = roadType === 'roundabout' ? 165 : (polyArmHalf / Math.sin(Math.PI / nArms));
+      if (roadType === 'roundabout') {
+        const islandPts = [];
+        for (let k = 0; k <= 24; k++) {
+          const a = (k / 24) * Math.PI * 2;
+          islandPts.push([cx + 72 * Math.cos(a), cy + 72 * Math.sin(a)]);
+        }
+        addLine(islandPts, '#181B20', false, false, 6);
+      }
+      for (let i = 0; i < nArms; i++) {
+        const a1 = polyArmAngles[i] * Math.PI / 180;
+        const a2 = polyArmAngles[(i + 1) % nArms] * Math.PI / 180;
+        let midA = (a1 + a2) / 2;
+        if (i === nArms - 1) midA += Math.PI;
+        const pA = [cx + L_OUT * Math.cos(a1) - polyArmHalf * Math.sin(a1), cy + L_OUT * Math.sin(a1) + polyArmHalf * Math.cos(a1)];
+        const cPt = [cx + startR * Math.cos(midA), cy + startR * Math.sin(midA)];
+        const pB = [cx + L_OUT * Math.cos(a2) + polyArmHalf * Math.sin(a2), cy + L_OUT * Math.sin(a2) - polyArmHalf * Math.cos(a2)];
+        addLine([pA, cPt, pB], '#181B20', false, true, 6);
+        if (hasCenter) {
+          addLine([
+            [cx + startR * 0.96 * Math.cos(a1), cy + startR * 0.96 * Math.sin(a1)],
+            [cx + L_OUT * Math.cos(a1), cy + L_OUT * Math.sin(a1)]
+          ], '#EAB308', false, true, 5);
+        }
+      }
+    } else if (roadType === 'cross4') {
       addLine([[pad, cy - halfH], [cx - halfV, cy - halfH], [cx - halfV, pad]], '#181B20', false, true, 6);
       addLine([[cw - pad, cy - halfH], [cx + halfV, cy - halfH], [cx + halfV, pad]], '#181B20', false, true, 6);
       addLine([[pad, cy + halfH], [cx - halfV, cy + halfH], [cx - halfV, ch - pad]], '#181B20', false, true, 6);
@@ -4632,6 +4714,7 @@
       addLine([[pad, cy + halfH], [cw - pad, cy + halfH]], '#181B20', false, true, 6);
       drawHDividers(pad, cw - pad);
     }
+    }
 
     // 2. Vehicles + Directional Arrows
     const validKinds = new Set(['my', 'ot', 'bus', 'moto', 'ped']);
@@ -4648,7 +4731,19 @@
         const laneCenter = (laneOff - 0.5) * LANE;
 
         let vx = cx, vy = cy, deg = -90;
-        if (app === 'bottom') {
+        if (polyArmAngles && (v.armIndex || v.approachAngleDeg !== undefined)) {
+          const armIdx = v.armIndex ? (Math.max(1, Math.min(polyArmAngles.length, Number(v.armIndex))) - 1) : 0;
+          const armDeg = v.approachAngleDeg !== undefined ? Number(v.approachAngleDeg) : polyArmAngles[armIdx];
+          const armRad = armDeg * Math.PI / 180;
+          const dArm = phase === 'before' ? 310 : (phase === 'center' ? 110 : (phase === 'after' ? 60 : 210));
+          // Right-hand side when traveling INWARD (toward center)
+          const inDeg = armDeg + 180;
+          const inRad = inDeg * Math.PI / 180;
+          const rightX = -Math.sin(inRad), rightY = Math.cos(inRad);
+          vx = cx + dArm * Math.cos(armRad) + rightX * (polyArmHalf * 0.52);
+          vy = cy + dArm * Math.sin(armRad) + rightY * (polyArmHalf * 0.52);
+          deg = inDeg;
+        } else if (app === 'bottom') {
           vx = cx + laneCenter;
           vy = cy + (roadType.startsWith('straight') ? (phase === 'after' ? -110 : (phase === 'before' ? 140 : 40)) : (halfH + distOff));
           deg = -90;
@@ -4774,14 +4869,28 @@
   }
 
   async function runAiTextSketch(description, apiKey) {
+    const examples = loadAiExamples();
+    const exactMatch = examples.find(ex => ex.desc.trim() === description.trim() && Array.isArray(ex.items) && ex.items.length);
+    if (exactMatch) {
+      pushHistory();
+      for (const it of exactMatch.items) {
+        sceneItems.push(JSON.parse(JSON.stringify(it)));
+      }
+      selectedCar = null;
+      renderSketch();
+      saveSketch();
+      showSketchToast('📌 저장해 둔 내 약도 예시를 그대로 불러왔어요!');
+      return;
+    }
+
     if (aiTextSketchBtn) {
       aiTextSketchBtn.disabled = true;
       aiTextSketchBtn.textContent = '✨ 그리는 중...';
     }
-    const examples = loadAiExamples().slice(0, 3);
-    const exampleBlock = examples.length
-      ? '\n사용자가 직접 저장한 참고 약도 예시:\n' + examples.map((ex, i) =>
-          `예시${i + 1}: "${ex.desc}" -> 객체배치: ${JSON.stringify(ex.summary.objects || [])}`
+    const topExamples = examples.slice(0, 3);
+    const exampleBlock = topExamples.length
+      ? '\n사용자가 직접 저장한 참고 약도 예시 (비슷한 유형이면 baseExampleIndex를 지정해 도로 선을 재사용하고 차량/신호만 바꿀 수 있음):\n' + topExamples.map((ex, i) =>
+          `예시[${i}]: "${ex.desc}" -> 선 ${ex.summary?.strokeCount || 0}개, 객체: ${JSON.stringify(ex.summary?.objects || [])}, 텍스트: ${JSON.stringify(ex.summary?.texts || [])}`
         ).join('\n') + '\n'
       : '';
 
@@ -4796,7 +4905,8 @@ ${description}
 
 출력 스키마 (반드시 이 JSON 객체만 출력):
 {
-  "roadType": "cross4" | "t_bottom" | "t_top" | "t_left" | "t_right" | "straight_h" | "straight_v",
+  "baseExampleIndex": null,
+  "roadType": "cross4" | "cross5" | "cross6" | "roundabout" | "t_bottom" | "t_top" | "t_left" | "t_right" | "straight_h" | "straight_v",
   "lanesH": 2 | 4 | 6,
   "lanesV": 2 | 4 | 6,
   "hasCenterLine": true | false,
@@ -4804,6 +4914,7 @@ ${description}
     {
       "kind": "my" | "ot" | "bus" | "moto" | "ped",
       "approach": "bottom" | "top" | "left" | "right",
+      "armIndex": 1,
       "laneOffset": 1 | 2 | 3,
       "phase": "before" | "entering" | "center" | "after",
       "action": "straight" | "left" | "right" | "uturn" | "reverse" | "stop" | "lane_left" | "lane_right"
@@ -4821,10 +4932,12 @@ ${description}
 }
 
 주의:
-- roadType: 사거리="cross4", T자 아래쪽 골목="t_bottom", 직선 가로="straight_h", 직선 세로="straight_v".
+- roadType: 사거리="cross4", 오거리="cross5", 육거리="cross6", 회전교차로/로터리="roundabout", T자 아래쪽 골목="t_bottom", 직선 가로="straight_h", 직선 세로="straight_v".
+- 오거리/육거리/회전교차로일 때는 vehicles에 armIndex(1부터 5 또는 6, 1=위쪽 12시 방향 시계방향)를 지정하세요.
 - lanesH/lanesV: 왕복 4차선이면 4, 왕복 2차선이면 2, 편도 2차선/왕복 2차선 직선이면 2~4 중 알맞은 값.
 - laneOffset: 1은 중앙선 바로 옆 안쪽 차선(1차선), 2는 바깥 차선(2차선).
-- 자차는 kind:"my", 상대차는 kind:"ot".`;
+- 자차는 kind:"my", 상대차는 kind:"ot".
+- 만약 사용자 예시[i]의 도로 모양을 그대로 쓰는 게 훨씬 정확하다면 baseExampleIndex에 해당 숫자(0, 1, 2)를 넣으세요. 아니면 null.`;
 
     try {
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
@@ -4851,11 +4964,24 @@ ${description}
       const parsed = JSON.parse(rawText);
 
       pushHistory();
-      buildStructuredRoadSketch(parsed);
+      const baseIdx = parsed.baseExampleIndex;
+      const baseEx = (typeof baseIdx === 'number' && topExamples[baseIdx] && Array.isArray(topExamples[baseIdx].items))
+        ? topExamples[baseIdx]
+        : null;
+      if (baseEx) {
+        for (const it of baseEx.items) {
+          if (it.type === 'stroke') {
+            sceneItems.push(JSON.parse(JSON.stringify(it)));
+          }
+        }
+        buildStructuredRoadSketch(Object.assign({}, parsed, { skipRoads: true }));
+      } else {
+        buildStructuredRoadSketch(parsed);
+      }
       selectedCar = null;
       renderSketch();
       saveSketch();
-      showSketchToast('✨ 도로 뼈대에 맞춰 약도를 그렸어요!');
+      showSketchToast(baseEx ? '📌 내 예시 도로를 참고해 약도를 그렸어요!' : '✨ 도로 뼈대에 맞춰 약도를 그렸어요!');
     } catch (err) {
       showImportNotice('AI 약도를 그리는 중 오류가 났어요.\n' + (err?.message || err), false);
     } finally {
