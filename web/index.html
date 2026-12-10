@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 좁은 화면(S22 울트라 등)에서도 펜·신호등 줄이 한 줄에 맞게 정렬&#10;• 보험사 '삼성'·'미접수' 등 원터치 버튼 한 줄 고정">
+<meta name="update-notes" content="• 최근 저장 내역 목록을 시간·자차·대차 중심으로 깔끔하게 정리&#10;• 내역 확인 시 A4 보고서 미리보기 이미지로 바로 표시 (확대·축소 지원)">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -893,13 +893,22 @@
 
 <!-- History Detail Modal -->
 <div class="modal-backdrop" id="historyDetailModal">
-  <div class="modal-card" style="max-width:420px;">
+  <div class="modal-card">
     <div class="modal-head">
-      <h3>📄 저장 내역 확인</h3>
+      <h3>📄 저장 내역 미리보기</h3>
       <button type="button" class="btn-sub" id="historyDetailCloseBtn">닫기</button>
     </div>
-    <div id="historyDetailMeta" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
-    <div id="historyDetailBody" style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px; font-size:13px; line-height:1.6; max-height:52vh; overflow-y:auto;"></div>
+    <div id="historyDetailMeta" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;"></div>
+    <div class="zoom-bar">
+      <button type="button" class="tool-btn" id="histZoomOutBtn">- 축소</button>
+      <button type="button" class="tool-btn" id="histZoomFitBtn">전체 보기</button>
+      <button type="button" class="tool-btn" id="histZoomInBtn">+ 확대</button>
+      <span class="spacer"></span>
+      <span id="histZoomLabel" style="font-size:12px; color:var(--text-muted); font-weight:600;">전체</span>
+    </div>
+    <div id="historyDetailBody" class="preview-stage" style="max-height:56vh;">
+      <img id="historyPreviewImg" class="preview-img" alt="저장 내역 미리보기">
+    </div>
     <div style="display:flex; gap:8px; margin-top:12px;">
       <button type="button" class="btn-sub" id="historyDetailDeleteBtn" style="padding:11px 12px; border-radius:10px; font-size:13px; font-weight:700; color:var(--red); border-color:#FCA5A5;">삭제</button>
       <button type="button" class="btn-download" id="historyDetailLoadBtn" style="flex:1; border:none; cursor:pointer; padding:11px 14px; font-size:14px;">📥 이 내역 불러오기</button>
@@ -3824,30 +3833,63 @@
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  let histZoomPct = 0;
+  const historyPreviewImg = document.getElementById('historyPreviewImg');
+  const histZoomLabel = document.getElementById('histZoomLabel');
+  const histZoomOutBtn = document.getElementById('histZoomOutBtn');
+  const histZoomFitBtn = document.getElementById('histZoomFitBtn');
+  const histZoomInBtn = document.getElementById('histZoomInBtn');
+
+  function applyHistZoom() {
+    if (!historyPreviewImg) return;
+    if (histZoomPct === 0) {
+      historyPreviewImg.style.width = '100%';
+      historyPreviewImg.style.maxHeight = '54vh';
+      if (histZoomLabel) histZoomLabel.textContent = '전체';
+    } else {
+      historyPreviewImg.style.maxHeight = 'none';
+      historyPreviewImg.style.width = histZoomPct + '%';
+      if (histZoomLabel) histZoomLabel.textContent = Math.round(histZoomPct) + '%';
+    }
+  }
+  if (histZoomFitBtn) histZoomFitBtn.addEventListener('click', () => { histZoomPct = 0; applyHistZoom(); });
+  if (histZoomInBtn) histZoomInBtn.addEventListener('click', () => {
+    histZoomPct = histZoomPct === 0 ? 150 : Math.min(300, histZoomPct + 40);
+    applyHistZoom();
+  });
+  if (histZoomOutBtn) histZoomOutBtn.addEventListener('click', () => {
+    if (histZoomPct === 0) return;
+    histZoomPct = histZoomPct <= 110 ? 0 : histZoomPct - 40;
+    applyHistZoom();
+  });
+
   function openHistoryDetail(entry) {
     if (!entry) return;
     activeHistoryId = entry.id;
-    const f = (entry.payload && entry.payload.fields) || {};
     historyDetailMeta.textContent = `${formatHistoryTime(entry.savedAt)} · ${entry.action} · ${entry.filename}`;
-    const rows = [
-      ['자차 차종/번호', [f.my_car, f.my_plate].filter(Boolean).join(' / ')],
-      ['자차 보험사', f.my_ins],
-      ['자차 성함/연락처', [f.my_name, f.my_phone].filter(Boolean).join(' · ')],
-      ['자차 수리처', f.my_repair],
-      ['대차 차종/번호', [f.ot_car, f.ot_plate].filter(Boolean).join(' / ')],
-      ['대차 보험사', f.ot_ins],
-      ['대차 성함/연락처', [f.ot_name, f.ot_phone].filter(Boolean).join(' · ')],
-      ['대차 수리처', f.ot_repair],
-      ['특이사항', f.note]
-    ].filter(([, v]) => v && String(v).trim());
 
-    if (!rows.length) {
-      historyDetailBody.innerHTML = '<div style="color:var(--text-muted);">입력된 텍스트 항목이 없어요. (약도만 포함되었을 수 있어요)</div>';
-    } else {
-      historyDetailBody.innerHTML = rows.map(([k, v]) =>
-        `<div style="margin-bottom:4px;"><strong style="color:var(--navy);">${escapeHtml(k)}:</strong> ${escapeHtml(v)}</div>`
-      ).join('');
+    let dataUrl = '';
+    const snapshot = collectReportPayload();
+    try {
+      if (entry.payload) {
+        applyImportedPayload(entry.payload);
+      }
+      renderSketch(false);
+      const a4 = renderA4Report();
+      dataUrl = a4.toDataURL('image/png');
+    } catch (e) {
+    } finally {
+      try {
+        applyImportedPayload(snapshot);
+        renderSketch(true);
+      } catch (e2) {}
     }
+
+    if (historyPreviewImg && dataUrl) {
+      historyPreviewImg.src = dataUrl;
+    }
+    histZoomPct = 0;
+    applyHistZoom();
     historyDetailModal.classList.add('open');
   }
 
@@ -3867,17 +3909,34 @@
       const card = document.createElement('div');
       card.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--surface-2); display:flex; flex-direction:column; gap:6px;';
       const badgeColor = entry.action === '공유' ? '#2563EB' : '#0F766E';
+      const f = (entry.payload && entry.payload.fields) || {};
+      const myLine = [f.my_car, f.my_plate, f.my_name, f.my_ins].filter(Boolean).join(' · ');
+      const otLine = [f.ot_car, f.ot_plate, f.ot_name, f.ot_ins].filter(Boolean).join(' · ');
+      const extraCnt = (entry.payload && Array.isArray(entry.payload.extraOtherNums)) ? entry.payload.extraOtherNums.length : 0;
+      let bodyHtml = '';
+      if (myLine) {
+        bodyHtml += `<div style="display:flex; align-items:baseline; gap:6px; font-size:12.5px; line-height:1.4;"><span style="color:#DC2626; font-weight:800; font-size:11px; flex-shrink:0;">자차</span><span style="color:var(--text); font-weight:600; word-break:break-word;">${escapeHtml(myLine)}</span></div>`;
+      }
+      if (otLine) {
+        const extraTag = extraCnt > 0 ? ` <span style="color:var(--text-muted); font-size:11px; font-weight:500;">(+${extraCnt}대)</span>` : '';
+        bodyHtml += `<div style="display:flex; align-items:baseline; gap:6px; font-size:12.5px; line-height:1.4;"><span style="color:#2563EB; font-weight:800; font-size:11px; flex-shrink:0;">대차</span><span style="color:var(--text); font-weight:600; word-break:break-word;">${escapeHtml(otLine)}${extraTag}</span></div>`;
+      }
+      if (!bodyHtml) {
+        const fallback = (f.note && f.note.trim()) ? f.note.trim().slice(0, 40) : (entry.summary || '입력된 차량 정보 없음');
+        bodyHtml = `<div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(fallback)}</div>`;
+      }
       card.innerHTML = `
-        <div style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--text-muted);">
-          <span style="background:${badgeColor}; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700; font-size:10.5px;">${escapeHtml(entry.action)}</span>
-          <span style="font-weight:700; color:var(--text);">${escapeHtml(formatHistoryTime(entry.savedAt))}</span>
-          <span style="margin-left:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:150px;">${escapeHtml(entry.filename)}</span>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11.5px; color:var(--text-muted);">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="background:${badgeColor}; color:#fff; padding:1.5px 7px; border-radius:99px; font-weight:700; font-size:10.5px;">${escapeHtml(entry.action)}</span>
+            <span style="font-weight:700; color:var(--text); font-size:12px;">${escapeHtml(formatHistoryTime(entry.savedAt))}</span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="tool-btn hist-view-btn" style="padding:4px 9px; font-size:11.5px;">👁️ 미리보기</button>
+            <button type="button" class="tool-btn hist-load-btn" style="padding:4px 9px; font-size:11.5px; background:var(--navy); color:#fff; border-color:var(--navy);">📥 불러오기</button>
+          </div>
         </div>
-        <div style="font-size:13px; font-weight:600; color:var(--text); word-break:break-word;">${escapeHtml(entry.summary)}</div>
-        <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:2px;">
-          <button type="button" class="tool-btn hist-view-btn" style="padding:5px 10px; font-size:12px;">👁️ 확인</button>
-          <button type="button" class="tool-btn hist-load-btn" style="padding:5px 10px; font-size:12px; background:var(--navy); color:#fff; border-color:var(--navy);">📥 불러오기</button>
-        </div>
+        <div style="display:flex; flex-direction:column; gap:3px; padding-top:2px;">${bodyHtml}</div>
       `;
       card.querySelector('.hist-view-btn').addEventListener('click', () => openHistoryDetail(entry));
       card.querySelector('.hist-load-btn').addEventListener('click', () => {
