@@ -3688,9 +3688,20 @@
   async function triggerImageShare(dataUrl, filename) {
     if (window.AndroidBridge && window.AndroidBridge.shareImage) {
       try {
-        window.AndroidBridge.shareImage(dataUrl, filename);
+        if (dataUrl.length > 300000 && window.AndroidBridge.startImage
+            && window.AndroidBridge.appendImage && window.AndroidBridge.finishShareImage) {
+          window.AndroidBridge.startImage(filename);
+          for (let i = 0; i < dataUrl.length; i += 200000) {
+            window.AndroidBridge.appendImage(dataUrl.substring(i, i + 200000));
+          }
+          window.AndroidBridge.finishShareImage();
+        } else {
+          window.AndroidBridge.shareImage(dataUrl, filename);
+        }
         return;
-      } catch (err) {}
+      } catch (err) {
+        try { window.AndroidBridge.cancelImage && window.AndroidBridge.cancelImage(); } catch (e2) {}
+      }
     }
     try {
       const blob = dataUrlToBlob(dataUrl);
