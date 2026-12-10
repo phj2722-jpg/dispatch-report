@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 도구 버튼 크기 소폭 축소 및 드래그 시 손끝 따라 이동&#10;• '보고서 저장' 버튼 추가 (공유하기 / 저장하기 선택)&#10;• 우측 상단 ☰ 메뉴 추가 (최근 저장·공유 내역 확인 및 불러오기)">
+<meta name="update-notes" content="• '📥 불러오기' 버튼을 하단 '미리보기' 왼쪽 옆으로 이동&#10;• 우측 상단 메뉴 버튼 이름을 '📋 최근 저장 내역'으로 변경">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -609,10 +609,8 @@
       </button>
     </div>
     <div class="topbar-actions" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-      <label for="importPngInput" class="btn-ghost" id="openImportBtn" style="cursor:pointer; margin:0;">📥 불러오기</label>
-      <input type="file" id="importPngInput" accept="image/*" style="display:none;">
       <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
-      <button type="button" class="btn-ghost" id="menuBtn" aria-label="메뉴">☰ 메뉴</button>
+      <button type="button" class="btn-ghost" id="menuBtn" aria-label="최근 저장 내역">📋 최근 저장 내역</button>
     </div>
   </div>
 
@@ -862,7 +860,9 @@
 <!-- Sticky Export Bar -->
 <div class="bottom-bar">
   <div class="bottom-inner">
-    <button type="button" class="btn-sub" id="previewBtn" style="padding:13px 16px; border-radius:12px; font-size:14px; font-weight:700;">미리보기</button>
+    <label for="importPngInput" class="btn-sub" id="openImportBtn" style="padding:13px 12px; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap;">📥 불러오기</label>
+    <input type="file" id="importPngInput" accept="image/*" style="display:none;">
+    <button type="button" class="btn-sub" id="previewBtn" style="padding:13px 12px; border-radius:12px; font-size:14px; font-weight:700; white-space:nowrap;">미리보기</button>
     <button type="button" id="exportBtn" class="btn-export">
       <span>📥 보고서 저장</span>
     </button>
