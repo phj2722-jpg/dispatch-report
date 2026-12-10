@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 최근 저장 내역 목록을 시간·자차·대차 중심으로 깔끔하게 정리&#10;• 내역 확인 시 A4 보고서 미리보기 이미지로 바로 표시 (확대·축소 지원)">
+<meta name="update-notes" content="• 최근 저장 내역 미리보기에서도 두 손가락 핀치 줌 인·아웃 지원&#10;• 저장 내역 목록 정리 및 A4 미리보기 반영">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -3862,6 +3862,44 @@
     histZoomPct = histZoomPct <= 110 ? 0 : histZoomPct - 40;
     applyHistZoom();
   });
+
+  // Two-finger pinch zoom inside historyDetailBody
+  let histPinchStartDist = 0;
+  let histPinchStartPct = 100;
+  if (historyDetailBody) {
+    historyDetailBody.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        histPinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (histZoomPct === 0 && historyPreviewImg) {
+          const curW = historyPreviewImg.getBoundingClientRect().width;
+          const stageW = historyDetailBody.clientWidth - 16;
+          histPinchStartPct = stageW > 0 ? (curW / stageW) * 100 : 80;
+        } else {
+          histPinchStartPct = histZoomPct;
+        }
+      }
+    }, { passive: false });
+    historyDetailBody.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && histPinchStartDist > 0) {
+        e.preventDefault();
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        histZoomPct = Math.max(40, Math.min(300, histPinchStartPct * (dist / histPinchStartDist)));
+        applyHistZoom();
+      }
+    }, { passive: false });
+    historyDetailBody.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) {
+        histPinchStartDist = 0;
+      }
+    });
+  }
 
   function openHistoryDetail(entry) {
     if (!entry) return;
