@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 📥 불러오기에서 다른 보고서 사진도 AI 인식으로 자동 기입">
+<meta name="update-notes" content="• 📥 불러오기 · ✨ 약도로 그리기에서 다른 약도 사진도 선과 차량 모형으로 자동 작성&#10;• 보험사 '미접수' · 수리처 '미수리' 원클릭 버튼 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -639,6 +639,7 @@
               <button type="button" class="chip">DB</button>
               <button type="button" class="chip">KB</button>
               <button type="button" class="chip">삼성</button>
+              <button type="button" class="chip">미접수</button>
             </div>
           </div>
           <input id="my_ins" data-key="my_ins" type="text" placeholder="예: DB">
@@ -680,6 +681,7 @@
             <label for="my_repair">수리처</label>
             <div class="chips" data-target="my_repair">
               <button type="button" class="chip">미정</button>
+              <button type="button" class="chip">미수리</button>
             </div>
           </div>
           <input id="my_repair" data-key="my_repair" type="text" placeholder="공업사/사업소">
@@ -712,6 +714,7 @@
               <button type="button" class="chip">DB</button>
               <button type="button" class="chip">KB</button>
               <button type="button" class="chip">삼성</button>
+              <button type="button" class="chip">미접수</button>
             </div>
           </div>
           <input id="ot_ins" data-key="ot_ins" type="text" placeholder="예: DB">
@@ -753,6 +756,7 @@
             <label for="ot_repair">수리처</label>
             <div class="chips" data-target="ot_repair">
               <button type="button" class="chip">미정</button>
+              <button type="button" class="chip">미수리</button>
             </div>
           </div>
           <input id="ot_repair" data-key="ot_repair" type="text" placeholder="공업사/사업소">
@@ -863,9 +867,10 @@
     <div style="display:flex; justify-content:center; align-items:center; background:#111827; border-radius:10px; overflow:hidden; max-height:62vh;">
       <canvas id="cropCanvas" style="max-width:100%; max-height:62vh; display:block; touch-action:none;"></canvas>
     </div>
-    <div class="modal-actions" style="margin-top:10px;">
+    <div class="modal-actions" style="margin-top:10px; flex-wrap:wrap;">
       <button type="button" class="btn-sub" id="cropFullBtn" style="flex:1; padding:12px 10px; border-radius:10px; font-weight:700;">전체 넣기</button>
-      <button type="button" class="btn-download" id="cropApplyBtn" style="flex:1.4; border:none; cursor:pointer;">잘라서 넣기</button>
+      <button type="button" class="btn-sub" id="cropAiSketchBtn" style="flex:1.2; padding:12px 10px; border-radius:10px; font-weight:700; color:#4F46E5; border-color:#C7D2FE; background:#EEF2FF;">✨ 약도로 그리기</button>
+      <button type="button" class="btn-download" id="cropApplyBtn" style="flex:1.2; border:none; cursor:pointer;">잘라서 넣기</button>
     </div>
   </div>
 </div>
@@ -1108,6 +1113,7 @@
               <button type="button" class="chip">DB</button>
               <button type="button" class="chip">KB</button>
               <button type="button" class="chip">삼성</button>
+              <button type="button" class="chip">미접수</button>
             </div>
           </div>
           <input id="${p}_ins" type="text" placeholder="예: DB">
@@ -1149,6 +1155,7 @@
             <label for="${p}_repair">수리처</label>
             <div class="chips" data-target="${p}_repair">
               <button type="button" class="chip">미정</button>
+              <button type="button" class="chip">미수리</button>
             </div>
           </div>
           <input id="${p}_repair" type="text" placeholder="공업사/사업소">
@@ -2542,6 +2549,31 @@
     if (cropSrcDataUrl) applyPhotoToSketch(cropSrcDataUrl);
   });
 
+  document.getElementById('cropAiSketchBtn').addEventListener('click', () => {
+    if (!cropSrcImg) return;
+    const maxDim = 1600;
+    let w = cropSrcImg.naturalWidth || cropSrcImg.width;
+    let h = cropSrcImg.naturalHeight || cropSrcImg.height;
+    if (w > maxDim || h > maxDim) {
+      if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+      else { w = Math.round(w * maxDim / h); h = maxDim; }
+    }
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d').drawImage(cropSrcImg, 0, 0, w, h);
+    const jpegUrl = c.toDataURL('image/jpeg', 0.9);
+    cropModal.classList.remove('open');
+    const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+    if (!apiKey) {
+      pendingAiSketchDataUrl = jpegUrl;
+      geminiApiKeyInput.value = '';
+      aiKeyModal.classList.add('open');
+      return;
+    }
+    runAiSketchFromDataUrl(jpegUrl, apiKey);
+  });
+
   document.getElementById('cropApplyBtn').addEventListener('click', () => {
     if (!cropSrcImg) return;
     const scaleX = cropSrcImg.naturalWidth / cropCanvas.width;
@@ -2606,6 +2638,7 @@
     FIELDS.forEach(id => {
       document.getElementById(id).value = '';
       localStorage.removeItem(PREFIX + id);
+      syncChipsForField(id);
     });
     [2, 3, 4].forEach(n => {
       SUFFIXES.forEach(s => localStorage.removeItem(PREFIX + 'ot' + n + '_' + s));
@@ -3166,6 +3199,7 @@
   const aiKeyModal = document.getElementById('aiKeyModal');
   const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
   let pendingAiFile = null;
+  let pendingAiSketchDataUrl = null;
 
   function showImportNotice(msg, showKeyBtn) {
     importNoticeMsg.textContent = msg;
@@ -3187,11 +3221,13 @@
   document.getElementById('aiKeyCancel').addEventListener('click', () => {
     aiKeyModal.classList.remove('open');
     pendingAiFile = null;
+    pendingAiSketchDataUrl = null;
   });
   aiKeyModal.addEventListener('click', (e) => {
     if (e.target === aiKeyModal) {
       aiKeyModal.classList.remove('open');
       pendingAiFile = null;
+      pendingAiSketchDataUrl = null;
     }
   });
   document.getElementById('aiKeySave').addEventListener('click', () => {
@@ -3206,6 +3242,10 @@
       const f = pendingAiFile;
       pendingAiFile = null;
       runAiReportImport(f, k);
+    } else if (pendingAiSketchDataUrl) {
+      const u = pendingAiSketchDataUrl;
+      pendingAiSketchDataUrl = null;
+      runAiSketchFromDataUrl(u, k);
     }
   });
 
@@ -3337,10 +3377,309 @@
       }
       const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleaned);
+      const hasReportFields = ['my_car','my_plate','my_ins','my_name','my_phone','ot_car','ot_plate','ot_ins','ot_name','ot_phone']
+        .some(k => String(parsed[k] || '').trim() !== '') || (Array.isArray(parsed.extras) && parsed.extras.length > 0);
+      if (!hasReportFields) {
+        await runAiSketchFromDataUrl('data:image/jpeg;base64,' + b64, apiKey);
+        return;
+      }
       applyAiExtractedData(parsed);
       showImportNotice('🤖 AI가 사진에서 보고서 정보를 불러왔어요!\n빠진 부분이나 오타가 없는지 한 번 확인해 주세요.', false);
     } catch (err) {
       showImportNotice('사진을 AI로 분석하는 중 오류가 났어요.\n네트워크 연결과 API 키를 확인해 주세요.', true);
+    }
+  }
+
+  function zhangSuenThin(bin, w, h) {
+    const cur = new Uint8Array(bin);
+    let changed = true;
+    let iter = 0;
+    while (changed && iter < 20) {
+      changed = false;
+      iter++;
+      for (let step = 0; step < 2; step++) {
+        const toZero = [];
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const idx = row + x;
+            if (!cur[idx]) continue;
+            const p2 = cur[idx - w];
+            const p3 = cur[idx - w + 1];
+            const p4 = cur[idx + 1];
+            const p5 = cur[idx + w + 1];
+            const p6 = cur[idx + w];
+            const p7 = cur[idx + w - 1];
+            const p8 = cur[idx - 1];
+            const p9 = cur[idx - w - 1];
+            const nb = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+            if (nb < 2 || nb > 6) continue;
+            let trans = 0;
+            if (p2 === 0 && p3 === 1) trans++;
+            if (p3 === 0 && p4 === 1) trans++;
+            if (p4 === 0 && p5 === 1) trans++;
+            if (p5 === 0 && p6 === 1) trans++;
+            if (p6 === 0 && p7 === 1) trans++;
+            if (p7 === 0 && p8 === 1) trans++;
+            if (p8 === 0 && p9 === 1) trans++;
+            if (p9 === 0 && p2 === 1) trans++;
+            if (trans !== 1) continue;
+            if (step === 0) {
+              if (p2 * p4 * p6 !== 0 || p4 * p6 * p8 !== 0) continue;
+            } else {
+              if (p2 * p4 * p8 !== 0 || p2 * p6 * p8 !== 0) continue;
+            }
+            toZero.push(idx);
+          }
+        }
+        if (toZero.length > 0) {
+          changed = true;
+          for (let i = 0; i < toZero.length; i++) cur[toZero[i]] = 0;
+        }
+      }
+    }
+    return cur;
+  }
+
+  function rdpSimplify(pts, eps) {
+    if (pts.length <= 2) return pts;
+    const first = pts[0], last = pts[pts.length - 1];
+    const dx = last.x - first.x, dy = last.y - first.y;
+    const lenSq = dx * dx + dy * dy;
+    let maxDist = 0, idx = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      let d;
+      if (lenSq === 0) {
+        d = Math.hypot(pts[i].x - first.x, pts[i].y - first.y);
+      } else {
+        const t = ((pts[i].x - first.x) * dx + (pts[i].y - first.y) * dy) / lenSq;
+        const px = first.x + t * dx, py = first.y + t * dy;
+        d = Math.hypot(pts[i].x - px, pts[i].y - py);
+      }
+      if (d > maxDist) { maxDist = d; idx = i; }
+    }
+    if (maxDist > eps) {
+      const left = rdpSimplify(pts.slice(0, idx + 1), eps);
+      const right = rdpSimplify(pts.slice(idx), eps);
+      return left.slice(0, -1).concat(right);
+    }
+    return [first, last];
+  }
+
+  function traceMaskToStrokes(bin, w, h, color, width, scaleX, scaleY) {
+    const skel = zhangSuenThin(bin, w, h);
+    const vis = new Uint8Array(w * h);
+    const dirs = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+    const strokes = [];
+
+    function neighborCount(x, y) {
+      let c = 0;
+      for (let d = 0; d < 8; d++) {
+        const nx = x + dirs[d][0], ny = y + dirs[d][1];
+        if (nx >= 0 && nx < w && ny >= 0 && ny < h && skel[ny * w + nx]) c++;
+      }
+      return c;
+    }
+
+    function walkFrom(sx, sy) {
+      const pts = [];
+      let cx = sx, cy = sy;
+      let prevDx = 0, prevDy = 0;
+      while (true) {
+        const idx = cy * w + cx;
+        vis[idx] = 1;
+        pts.push({ x: Math.round(cx * scaleX), y: Math.round(cy * scaleY) });
+        let bestNx = -1, bestNy = -1, bestScore = -999;
+        for (let d = 0; d < 8; d++) {
+          const dx = dirs[d][0], dy = dirs[d][1];
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          const nIdx = ny * w + nx;
+          if (!skel[nIdx] || vis[nIdx]) continue;
+          const straight = (prevDx === 0 && prevDy === 0) ? 0 : (dx * prevDx + dy * prevDy);
+          const cardinal = (dx === 0 || dy === 0) ? 0.2 : 0;
+          const score = straight + cardinal;
+          if (score > bestScore) { bestScore = score; bestNx = nx; bestNy = ny; }
+        }
+        if (bestNx === -1) break;
+        prevDx = bestNx - cx;
+        prevDy = bestNy - cy;
+        cx = bestNx;
+        cy = bestNy;
+      }
+      if (pts.length >= 2) {
+        const simp = rdpSimplify(pts, 1.8);
+        strokes.push({ type: 'stroke', color, width, points: simp });
+      }
+    }
+
+    // Pass 1: start from endpoints (degree === 1)
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = y * w + x;
+        if (skel[idx] && !vis[idx] && neighborCount(x, y) === 1) {
+          walkFrom(x, y);
+        }
+      }
+    }
+    // Pass 2: remaining pixels (loops/branches)
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = y * w + x;
+        if (skel[idx] && !vis[idx]) {
+          walkFrom(x, y);
+        }
+      }
+    }
+    return strokes;
+  }
+
+  async function runAiSketchFromDataUrl(dataUrl, apiKey) {
+    showImportNotice('🤖 AI가 약도에서 차량과 선을 추출해 그리는 중이에요...\n(약 2~4초 정도 걸립니다)', false);
+    try {
+      const b64 = dataUrl.split(',')[1];
+      const prompt = [
+        '이 교통사고 약도 이미지에서 모든 차량(또는 보행자, 버스, 신호등)과 로고/워터마크의 위치와 각도를 JSON으로 추출하세요.',
+        '좌표는 0~1000 정규화 좌표입니다 (x=0 왼쪽, x=1000 오른쪽, y=0 위, y=1000 아래).',
+        '각 차량의 angleDeg는 차량 앞부분(보닛/진행방향)이 가리키는 각도입니다: 0=위쪽(12시), 90=오른쪽(3시), 180=아래쪽(6시), 270=왼쪽(9시).',
+        'kind 규칙:',
+        '- "my": "자차" 글자가 있거나 주황/빨강 색으로 강조된 내 차량 (회전되어 있어도 자차/주황색이면 반드시 my)',
+        '- "ot": "대차" 또는 상대차, 주차된 회색/검정/흰색 일반 차량',
+        '- "bus": 버스',
+        '- "ped": 보행자',
+        '- "sig-3": 3색 신호등, "sig-4": 4색 신호등',
+        '반드시 JSON만 반환하세요:',
+        '{"objects":[{"kind":"my","cx":500,"cy":780,"w":55,"h":85,"angleDeg":0}],"watermarks":[{"x1":20,"y1":900,"x2":180,"y2":980}]}'
+      ].join('\n');
+
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+        })
+      });
+
+      if (!res.ok) {
+        let errText = 'HTTP ' + res.status;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.error && errJson.error.message) errText = errJson.error.message;
+        } catch (_) {}
+        showImportNotice('AI 약도 인식에 실패했어요.\n(' + errText + ')', true);
+        return;
+      }
+
+      const data = await res.json();
+      const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (!rawText) {
+        showImportNotice('AI가 약도 구조를 찾지 못했어요.', false);
+        return;
+      }
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      const objects = Array.isArray(parsed.objects) ? parsed.objects : [];
+      const watermarks = Array.isArray(parsed.watermarks) ? parsed.watermarks : [];
+
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = reject;
+        im.src = dataUrl;
+      });
+
+      const W = 528, H = 468;
+      const off = document.createElement('canvas');
+      off.width = W;
+      off.height = H;
+      const octx = off.getContext('2d');
+      octx.fillStyle = '#FFFFFF';
+      octx.fillRect(0, 0, W, H);
+
+      const fitScale = Math.min(W / img.width, H / img.height);
+      const dw = img.width * fitScale;
+      const dh = img.height * fitScale;
+      const ox = (W - dw) / 2;
+      const oy = (H - dh) / 2;
+      octx.drawImage(img, ox, oy, dw, dh);
+
+      // Mask out watermarks and detected vehicles/signals before tracing pen lines
+      octx.fillStyle = '#FFFFFF';
+      watermarks.forEach(wm => {
+        const x1 = ox + (Number(wm.x1) / 1000) * dw - 4;
+        const y1 = oy + (Number(wm.y1) / 1000) * dh - 4;
+        const x2 = ox + (Number(wm.x2) / 1000) * dw + 4;
+        const y2 = oy + (Number(wm.y2) / 1000) * dh + 4;
+        octx.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+      });
+      objects.forEach(ob => {
+        const ocx = Number(ob.cx !== undefined ? ob.cx : (ob.x !== undefined ? ob.x : 0));
+        const ocy = Number(ob.cy !== undefined ? ob.cy : (ob.y !== undefined ? ob.y : 0));
+        const cx = ox + (ocx / 1000) * dw;
+        const cy = oy + (ocy / 1000) * dh;
+        const bw = Math.max(12, (Number(ob.w || 55) / 1000) * dw);
+        const bh = Math.max(12, (Number(ob.h || 85) / 1000) * dh);
+        const ang = (Number(ob.angleDeg || 0) * Math.PI) / 180;
+        octx.save();
+        octx.translate(cx, cy);
+        octx.rotate(ang);
+        octx.fillRect(-bw / 2 - 4, -bh / 2 - 6, bw + 8, bh + 12);
+        octx.restore();
+      });
+
+      const imgData = octx.getImageData(0, 0, W, H).data;
+      const len = W * H;
+      const maskBlack = new Uint8Array(len);
+      const maskRed = new Uint8Array(len);
+      const maskBlue = new Uint8Array(len);
+      const maskGreen = new Uint8Array(len);
+
+      for (let i = 0; i < len; i++) {
+        const p = i * 4;
+        const r = imgData[p], g = imgData[p + 1], b = imgData[p + 2];
+        const lum = (r + g + b) / 3;
+        if (lum > 225 && Math.max(r, g, b) - Math.min(r, g, b) < 28) continue;
+        if (r - g > 40 && r - b > 40) maskRed[i] = 1;
+        else if (b - r > 30 && b > g + 10) maskBlue[i] = 1;
+        else if (g - r > 20 && g - b > 15) maskGreen[i] = 1;
+        else if (lum < 205) maskBlack[i] = 1;
+      }
+
+      const sx = canvas.width / W;
+      const sy = canvas.height / H;
+      const newItems = [];
+      newItems.push(...traceMaskToStrokes(maskBlack, W, H, '#1E293B', 4, sx, sy));
+      newItems.push(...traceMaskToStrokes(maskRed, W, H, '#DC2626', 4, sx, sy));
+      newItems.push(...traceMaskToStrokes(maskBlue, W, H, '#2563EB', 4, sx, sy));
+      newItems.push(...traceMaskToStrokes(maskGreen, W, H, '#16A34A', 4, sx, sy));
+
+      objects.forEach(ob => {
+        const ocx = Number(ob.cx !== undefined ? ob.cx : (ob.x !== undefined ? ob.x : 0));
+        const ocy = Number(ob.cy !== undefined ? ob.cy : (ob.y !== undefined ? ob.y : 0));
+        const kind = ['my', 'ot', 'bus', 'ped', 'sig-3', 'sig-4'].includes(ob.kind) ? ob.kind : 'ot';
+        newItems.push({
+          type: 'car',
+          x: Math.round((ox + (ocx / 1000) * dw) * sx),
+          y: Math.round((oy + (ocy / 1000) * dh) * sy),
+          angleDeg: Math.round(Number(ob.angleDeg || 0)),
+          kind
+        });
+      });
+
+      pushHistory();
+      sceneItems = newItems;
+      selectedCar = null;
+      renderSketch();
+      saveSketch();
+      showImportNotice('✨ 약도 선과 차량 ' + objects.length + '대를 약도 캔버스에 그렸어요!\n차량은 눌러서 옮기거나 지우개로 선을 다듬을 수 있어요.', false);
+    } catch (err) {
+      showImportNotice('약도를 그리는 중 오류가 났어요.\n네트워크 연결과 API 키를 확인해 주세요.', true);
     }
   }
 
