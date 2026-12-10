@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 📥 불러오기 · ✨ 약도로 그리기에서 다른 약도 사진도 선과 차량 모형으로 자동 작성&#10;• 보험사 '미접수' · 수리처 '미수리' 원클릭 버튼 추가&#10;• 약도 그리기에 🔤 텍스트 입력 도구 추가">
+<meta name="update-notes" content="• 약도 아래 설명 제거 및 '사진 넣기' 위치 이동&#10;• 펜·모형 선택 버튼 글자 제거 및 줄별 배치 정리&#10;• 모든 약도 도구 크기 확대, 꾸욱 눌러 위치 이동 및 우측 위 🧰 도구함 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -344,14 +344,41 @@
   }
 
   .tool-btn {
-    padding: 6px 10px;
-    border-radius: 8px;
+    padding: 8px 12px;
+    border-radius: 9px;
     border: 1px solid var(--border);
     background: var(--surface-2);
     color: var(--text);
-    font-size: 12px;
+    font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
+  }
+  .sketch-toolbar .tool-btn {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .toolbox-drop-hover {
+    background: #DBEAFE !important;
+    border-color: #2563EB !important;
+    color: #1D4ED8 !important;
+    transform: scale(1.06);
+  }
+  .toolbox-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    min-height: 76px;
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    align-items: center;
+    align-content: flex-start;
   }
   .tool-btn.active {
     background: var(--navy);
@@ -781,37 +808,40 @@
   <div class="card">
     <div class="card-head" style="flex-wrap:wrap; gap:8px;">
       <div class="card-title">🗺️ 약도 그리기</div>
+      <button type="button" class="tool-btn" id="toolboxToggleBtn" style="margin-left:auto; padding:6px 11px; font-size:13px;">🧰 도구함 <span id="toolboxCountBadge" style="display:none; margin-left:3px; background:var(--navy); color:#fff; border-radius:99px; padding:1px 6px; font-size:11px;">0</span></button>
     </div>
     <div class="sketch-toolbar" id="sketchToolbar">
-      <button type="button" class="tool-btn" data-tool="pen-black"><span style="color:#181B20;">●</span> 펜</button>
-      <button type="button" class="tool-btn" data-tool="pen-red"><span style="color:#DC2626;">●</span> 펜</button>
-      <button type="button" class="tool-btn" data-tool="pen-blue"><span style="color:#2563EB;">●</span> 펜</button>
-      <button type="button" class="tool-btn" data-tool="pen-orange"><span style="color:#EA580C;">●</span> 펜</button>
-      <button type="button" class="tool-btn" data-tool="pen-yellow"><span style="color:#EAB308;">●</span> 펜</button>
-      <button type="button" class="tool-btn" data-tool="pen-green"><span style="color:#16A34A;">●</span> 펜</button>
-      <button type="button" class="tool-btn" id="dashedBtn">┄ 점선</button>
-      <button type="button" class="tool-btn" data-tool="car-my" style="color:#DC2626;">🚗 자차</button>
-      <button type="button" class="tool-btn" data-tool="car-ot" style="color:#2563EB;">🚙 대차</button>
-      <button type="button" class="tool-btn" data-tool="car-moto" style="color:#0F766E;">🏍️ 이륜차</button>
-      <button type="button" class="tool-btn" data-tool="car-ped" style="color:#2563EB;">🚶 보행자</button>
-      <button type="button" class="tool-btn" data-tool="car-bus" style="color:#2563EB;">🚌 버스</button>
-      <button type="button" class="tool-btn" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg>적신호</button>
-      <button type="button" class="tool-btn" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg>황신호</button>
-      <button type="button" class="tool-btn" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;gap:5px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg>녹신호</button>
-      <button type="button" class="tool-btn" data-tool="sig-left" aria-label="좌회전" style="display:inline-flex;align-items:center;gap:5px;"><svg width="44" height="14" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#475569"/></svg>좌회전</button>
-      <button type="button" class="tool-btn" data-tool="sig-blink-red" aria-label="적색점멸" style="display:inline-flex;align-items:center;gap:5px;"><svg width="24" height="14" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/></svg>적색점멸</button>
-      <button type="button" class="tool-btn" data-tool="sig-blink-yellow" aria-label="황색점멸" style="display:inline-flex;align-items:center;gap:5px;"><svg width="24" height="14" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/></svg>황색점멸</button>
-      <div style="display:flex; align-items:center; gap:5px; width:100%; flex-wrap:nowrap;">
-        <label class="tool-btn" style="display:inline-flex;align-items:center;padding:6px 8px;">
-          사진 넣기
-          <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
-        </label>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool="eraser" style="padding:6px 8px;">지우개</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" id="undoBtn" aria-label="되돌리기" style="font-size:15px; padding:5px 9px;">←</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" id="redoBtn" aria-label="앞으로 가기" style="font-size:15px; padding:5px 9px;">→</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" id="clearSketchBtn" aria-label="새로고침" style="font-size:15px; padding:5px 9px;">↻</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool="text" style="padding:6px 8px;">텍스트</button>
-        <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:6px 10px;">완료</button>
+      <div id="sketchPenRow" data-row-key="pen" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
+        <button type="button" class="tool-btn" data-tool-key="pen-black" data-tool="pen-black" aria-label="검정 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#181B20;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-red" data-tool="pen-red" aria-label="빨강 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#DC2626;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-blue" data-tool="pen-blue" aria-label="파랑 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#2563EB;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-orange" data-tool="pen-orange" aria-label="주황 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#EA580C;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-yellow" data-tool="pen-yellow" aria-label="노랑 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#EAB308;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#16A34A;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="dashed" id="dashedBtn" style="padding:8px 12px;">┄ 점선</button>
+      </div>
+      <div id="sketchCarRow" data-row-key="car" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
+        <button type="button" class="tool-btn" data-tool-key="car-my" data-tool="car-my" aria-label="자차" style="color:#DC2626; padding:8px 12px; font-size:16px;">🚗</button>
+        <button type="button" class="tool-btn" data-tool-key="car-ot" data-tool="car-ot" aria-label="대차" style="color:#2563EB; padding:8px 12px; font-size:16px;">🚙</button>
+        <button type="button" class="tool-btn" data-tool-key="car-moto" data-tool="car-moto" aria-label="이륜차" style="color:#0F766E; padding:8px 12px; font-size:16px;">🏍️</button>
+        <button type="button" class="tool-btn" data-tool-key="car-ped" data-tool="car-ped" aria-label="보행자" style="color:#2563EB; padding:8px 12px; font-size:16px;">🚶</button>
+        <button type="button" class="tool-btn" data-tool-key="car-bus" data-tool="car-bus" aria-label="버스" style="color:#2563EB; padding:8px 12px; font-size:16px;">🚌</button>
+      </div>
+      <div id="sketchSigRow" data-row-key="sig" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
+        <button type="button" class="tool-btn" data-tool-key="sig-red" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="38" height="16" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-yellow" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="38" height="16" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-green" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="38" height="16" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-left" data-tool="sig-left" aria-label="좌회전" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="48" height="16" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-blink-red" data-tool="sig-blink-red" aria-label="적색점멸" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="28" height="16" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-blink-yellow" data-tool="sig-blink-yellow" aria-label="황색점멸" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="28" height="16" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/></svg></button>
+      </div>
+      <div id="sketchActRow" data-row-key="act" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="eraser" data-tool="eraser" style="padding:8px 11px;">지우개</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="undo" id="undoBtn" aria-label="되돌리기" style="font-size:16px; padding:7px 11px;">←</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="redo" id="redoBtn" aria-label="앞으로 가기" style="font-size:16px; padding:7px 11px;">→</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="clear" id="clearSketchBtn" aria-label="새로고침" style="font-size:16px; padding:7px 11px;">↻</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="text" data-tool="text" style="padding:8px 11px;">텍스트</button>
+        <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:8px 12px;">완료</button>
       </div>
     </div>
     <div class="canvas-wrap">
@@ -819,7 +849,12 @@
       <div class="sketch-toast" id="sketchToast"></div>
       <button type="button" class="sketch-trash" id="sketchTrashBtn" aria-label="선택 모형 삭제" title="선택한 모형 삭제 또는 여기로 끌어다 놓기">🗑️</button>
     </div>
-    <div class="sketch-hint" id="sketchHint">자동차 버튼을 누른 뒤 빈 곳을 톡 누르면 차가 놓이고, 차를 누른 다음 다른 곳을 톡 누르면 그 방향으로 돌아가요. (끌면 이동)</div>
+    <div style="display:flex; align-items:center; justify-content:flex-start; margin-top:8px;">
+      <label class="tool-btn" style="display:inline-flex;align-items:center;padding:6px 10px;">
+        사진 넣기
+        <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
+      </label>
+    </div>
   </div>
 </div>
 
@@ -887,6 +922,19 @@
       <button type="button" class="btn-sub" id="clearCancelBtn" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
       <button type="button" class="btn-download" id="clearConfirmBtn" style="flex:1; border:none; cursor:pointer; background:#DC2626;">새로고침</button>
     </div>
+  </div>
+</div>
+
+<!-- Toolbox Modal -->
+<div class="modal-backdrop" id="toolboxModal">
+  <div class="modal-card" style="max-width:380px;">
+    <div class="modal-head">
+      <h3>🧰 도구함</h3>
+      <button type="button" class="tool-btn" id="toolboxCloseBtn" style="padding:6px 12px;">닫기</button>
+    </div>
+    <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px;">자주 안 쓰는 도구를 도구함으로 끌어다 넣거나, 도구함 속 도구를 눌러 꺼내 쓸 수 있어요.</p>
+    <div id="toolboxGrid" class="toolbox-grid"></div>
+    <div id="toolboxEmptyMsg" style="font-size:12.5px; color:var(--muted); text-align:center; padding:8px 0 0;">보관된 도구가 없어요. 약도 도구를 꾸욱 눌러 우측 위 🧰 도구함에 넣을 수 있어요.</div>
   </div>
 </div>
 
@@ -1300,6 +1348,217 @@
   const sketchToolbar = document.getElementById('sketchToolbar');
   const sketchHint = document.getElementById('sketchHint');
 
+  // 모든 약도 도구 꾸욱 눌러 순서 옮기기 + 🧰 도구함 보관/꺼내기 + 저장
+  (function initAllToolReorderAndToolbox() {
+    const penRow = document.getElementById('sketchPenRow');
+    const carRow = document.getElementById('sketchCarRow');
+    const sigRow = document.getElementById('sketchSigRow');
+    const actRow = document.getElementById('sketchActRow');
+    const toolboxToggleBtn = document.getElementById('toolboxToggleBtn');
+    const toolboxCountBadge = document.getElementById('toolboxCountBadge');
+    const toolboxModal = document.getElementById('toolboxModal');
+    const toolboxCloseBtn = document.getElementById('toolboxCloseBtn');
+    const toolboxGrid = document.getElementById('toolboxGrid');
+    const toolboxEmptyMsg = document.getElementById('toolboxEmptyMsg');
+    if (!penRow || !carRow || !sigRow || !actRow || !toolboxToggleBtn || !toolboxModal || !toolboxGrid) return;
+
+    const rows = [penRow, carRow, sigRow, actRow];
+    const rowByKey = { pen: penRow, car: carRow, sig: sigRow, act: actRow };
+    const LAYOUT_KEY = PREFIX + 'sketch_tool_layout_v2';
+
+    const lockBtn = document.getElementById('sketchLockBtn');
+    function keepLockAtEnd() {
+      if (lockBtn && lockBtn.parentElement === actRow) {
+        actRow.appendChild(lockBtn);
+      }
+    }
+    function updateToolboxUI() {
+      const count = toolboxGrid.querySelectorAll('.tool-btn[data-tool-key]').length;
+      if (toolboxCountBadge) {
+        toolboxCountBadge.textContent = String(count);
+        toolboxCountBadge.style.display = count > 0 ? 'inline-block' : 'none';
+      }
+      if (toolboxEmptyMsg) {
+        toolboxEmptyMsg.style.display = count === 0 ? 'block' : 'none';
+      }
+    }
+    function saveLayout() {
+      try {
+        const layout = {
+          pen: Array.from(penRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
+          car: Array.from(carRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
+          sig: Array.from(sigRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
+          act: Array.from(actRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
+          box: Array.from(toolboxGrid.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key'))
+        };
+        localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+      } catch (e) {}
+    }
+    function applySavedLayout() {
+      try {
+        const raw = localStorage.getItem(LAYOUT_KEY);
+        if (!raw) { updateToolboxUI(); return; }
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') { updateToolboxUI(); return; }
+        const map = {};
+        rows.forEach(r => {
+          r.querySelectorAll('.tool-btn[data-tool-key]').forEach(b => {
+            map[b.getAttribute('data-tool-key')] = b;
+          });
+        });
+        ['pen', 'car', 'sig', 'act'].forEach(rk => {
+          if (Array.isArray(saved[rk])) {
+            saved[rk].forEach(k => { if (map[k]) { rowByKey[rk].appendChild(map[k]); delete map[k]; } });
+          }
+        });
+        if (Array.isArray(saved.box)) {
+          saved.box.forEach(k => { if (map[k]) { toolboxGrid.appendChild(map[k]); delete map[k]; } });
+        }
+        keepLockAtEnd();
+        updateToolboxUI();
+      } catch (e) {
+        updateToolboxUI();
+      }
+    }
+    applySavedLayout();
+
+    toolboxToggleBtn.addEventListener('click', () => {
+      updateToolboxUI();
+      toolboxModal.classList.add('open');
+    });
+    if (toolboxCloseBtn) {
+      toolboxCloseBtn.addEventListener('click', () => toolboxModal.classList.remove('open'));
+    }
+    toolboxModal.addEventListener('click', (e) => {
+      if (e.target === toolboxModal) toolboxModal.classList.remove('open');
+    });
+
+    // 도구함 안의 도구를 짧게 누르면 원래 줄(또는 알맞은 줄)로 꺼내기
+    toolboxGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tool-btn[data-tool-key]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const k = btn.getAttribute('data-tool-key') || '';
+      let targetRow = carRow;
+      if (k.startsWith('pen-') || k === 'dashed') targetRow = penRow;
+      else if (k.startsWith('sig-')) targetRow = sigRow;
+      else if (k === 'eraser' || k === 'undo' || k === 'redo' || k === 'clear' || k === 'text') targetRow = actRow;
+      targetRow.appendChild(btn);
+      keepLockAtEnd();
+      updateToolboxUI();
+      saveLayout();
+    }, true);
+
+    let pressTimer = null;
+    let draggingBtn = null;
+    let startX = 0, startY = 0;
+    let suppressClick = false;
+
+    function clearDragVisual(btn) {
+      if (!btn) return;
+      btn.style.transform = '';
+      btn.style.boxShadow = '';
+      btn.style.zIndex = '';
+      btn.style.opacity = '';
+    }
+    function getCoords(e) {
+      if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      if (e.changedTouches && e.changedTouches[0]) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+      return { x: e.clientX, y: e.clientY };
+    }
+    function isOverElement(el, x, y) {
+      const r = el.getBoundingClientRect();
+      return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8;
+    }
+    function onStart(e) {
+      if (sketchLocked) return;
+      const btn = e.target.closest('#sketchToolbar .tool-btn[data-tool-key]');
+      if (!btn) return;
+      const pt = getCoords(e);
+      startX = pt.x; startY = pt.y;
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        draggingBtn = btn;
+        suppressClick = true;
+        btn.style.transform = 'scale(1.14)';
+        btn.style.boxShadow = '0 4px 12px rgba(0,0,0,0.22)';
+        btn.style.zIndex = '20';
+        btn.style.opacity = '0.92';
+        if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
+      }, 340);
+    }
+    function onMove(e) {
+      const pt = getCoords(e);
+      if (!draggingBtn) {
+        if (pressTimer && Math.hypot(pt.x - startX, pt.y - startY) > 10) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      if (isOverElement(toolboxToggleBtn, pt.x, pt.y)) {
+        toolboxToggleBtn.classList.add('toolbox-drop-hover');
+        return;
+      } else {
+        toolboxToggleBtn.classList.remove('toolbox-drop-hover');
+      }
+      draggingBtn.style.pointerEvents = 'none';
+      const over = document.elementFromPoint(pt.x, pt.y);
+      draggingBtn.style.pointerEvents = '';
+      if (!over) return;
+      const targetBtn = over.closest('#sketchToolbar .tool-btn[data-tool-key]');
+      if (targetBtn && targetBtn !== draggingBtn) {
+        const targetRow = targetBtn.parentElement;
+        const rect = targetBtn.getBoundingClientRect();
+        if (pt.x > rect.left + rect.width / 2) {
+          targetRow.insertBefore(draggingBtn, targetBtn.nextSibling);
+        } else {
+          targetRow.insertBefore(draggingBtn, targetBtn);
+        }
+        keepLockAtEnd();
+      } else {
+        const targetRow = over.closest('#sketchPenRow, #sketchCarRow, #sketchSigRow, #sketchActRow');
+        if (targetRow && draggingBtn.parentElement !== targetRow) {
+          targetRow.appendChild(draggingBtn);
+          keepLockAtEnd();
+        }
+      }
+    }
+    function onEnd(e) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+      if (draggingBtn) {
+        const pt = getCoords(e || {});
+        if (typeof pt.x === 'number' && typeof pt.y === 'number' && isOverElement(toolboxToggleBtn, pt.x, pt.y)) {
+          toolboxGrid.appendChild(draggingBtn);
+        }
+        toolboxToggleBtn.classList.remove('toolbox-drop-hover');
+        clearDragVisual(draggingBtn);
+        draggingBtn = null;
+        keepLockAtEnd();
+        updateToolboxUI();
+        saveLayout();
+        setTimeout(() => { suppressClick = false; }, 120);
+      }
+    }
+
+    rows.forEach(row => {
+      row.addEventListener('touchstart', onStart, { passive: true });
+      row.addEventListener('mousedown', onStart);
+      row.addEventListener('click', (e) => {
+        if (suppressClick) { e.preventDefault(); e.stopImmediatePropagation(); }
+      }, true);
+      row.addEventListener('contextmenu', (e) => { if (draggingBtn) e.preventDefault(); });
+    });
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('touchend', onEnd);
+    window.addEventListener('touchcancel', onEnd);
+    window.addEventListener('mouseup', onEnd);
+  })();
+
   function applySketchLockUI() {
     document.querySelectorAll('.sketch-edit-ctrl').forEach(el => {
       el.disabled = sketchLocked;
@@ -1320,13 +1579,13 @@
       sketchLockBtn.textContent = '수정';
       sketchLockBtn.style.background = 'var(--surface)';
       sketchLockBtn.style.color = 'var(--accent)';
-      sketchHint.textContent = '약도가 완료(잠금) 상태예요. 고치시려면 [수정] 버튼을 누르세요.';
+      if (sketchHint) sketchHint.textContent = '약도가 완료(잠금) 상태예요. 고치시려면 [수정] 버튼을 누르세요.';
       renderSketch(false);
     } else {
       sketchLockBtn.textContent = '완료';
       sketchLockBtn.style.background = 'var(--accent)';
       sketchLockBtn.style.color = '#FFFFFF';
-      sketchHint.textContent = '자동차 버튼을 누른 뒤 빈 곳을 톡 누르면 차가 놓이고, 차를 누른 다음 다른 곳을 톡 누르면 그 방향으로 돌아가요. (끌면 이동)';
+      if (sketchHint) sketchHint.textContent = '자동차 버튼을 누른 뒤 빈 곳을 톡 누르면 차가 놓이고, 차를 누른 다음 다른 곳을 톡 누르면 그 방향으로 돌아가요. (끌면 이동)';
       renderSketch(true);
     }
   }
