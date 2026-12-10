@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• '✨ 설명으로 그리기' 자차·대차가 서로 겹치지 않고 끝부분만 닿도록 자동 간격 조정&#10;• 화살표 대신 진행 방향 앞쪽에 차량을 한 대 더 그려 이동 표현">
+<meta name="update-notes" content="• 약도 화면 정리 ('도로 보정' 및 '사진 넣기 → 약도로 그리기' 버튼 제거)&#10;• '✨ 설명으로 그리기' 자차·대차 겹침 방지 및 차량 2대 이동 표현 유지">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -857,7 +857,6 @@
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
       <button type="button" class="tool-btn sketch-edit-ctrl" id="aiTextSketchBtn" style="padding:6px 10px;">✨ 설명으로 그리기</button>
-      <button type="button" class="tool-btn sketch-edit-ctrl" id="aiRefineSketchBtn" style="padding:6px 10px;">🪄 도로 보정</button>
     </div>
   </div>
 </div>
@@ -971,7 +970,6 @@
     </div>
     <div class="modal-actions" style="margin-top:10px; flex-wrap:wrap;">
       <button type="button" class="btn-sub" id="cropFullBtn" style="flex:1; padding:12px 10px; border-radius:10px; font-weight:700;">전체 넣기</button>
-      <button type="button" class="btn-sub" id="cropAiSketchBtn" style="flex:1.2; padding:12px 10px; border-radius:10px; font-weight:700; color:#4F46E5; border-color:#C7D2FE; background:#EEF2FF;">✨ 약도로 그리기</button>
       <button type="button" class="btn-download" id="cropApplyBtn" style="flex:1.2; border:none; cursor:pointer;">잘라서 넣기</button>
     </div>
   </div>
@@ -3344,31 +3342,6 @@
     if (cropSrcDataUrl) applyPhotoToSketch(cropSrcDataUrl);
   });
 
-  document.getElementById('cropAiSketchBtn').addEventListener('click', () => {
-    if (!cropSrcImg) return;
-    const maxDim = 1600;
-    let w = cropSrcImg.naturalWidth || cropSrcImg.width;
-    let h = cropSrcImg.naturalHeight || cropSrcImg.height;
-    if (w > maxDim || h > maxDim) {
-      if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
-      else { w = Math.round(w * maxDim / h); h = maxDim; }
-    }
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    c.getContext('2d').drawImage(cropSrcImg, 0, 0, w, h);
-    const jpegUrl = c.toDataURL('image/jpeg', 0.9);
-    cropModal.classList.remove('open');
-    const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
-    if (!apiKey) {
-      pendingAiSketchDataUrl = jpegUrl;
-      geminiApiKeyInput.value = '';
-      aiKeyModal.classList.add('open');
-      return;
-    }
-    runAiSketchFromDataUrl(jpegUrl, apiKey);
-  });
-
   document.getElementById('cropApplyBtn').addEventListener('click', () => {
     if (!cropSrcImg) return;
     const scaleX = cropSrcImg.naturalWidth / cropCanvas.width;
@@ -4370,7 +4343,6 @@
   let pendingAiFile = null;
   let pendingAiSketchDataUrl = null;
   let pendingAiTextPrompt = null;
-  let pendingAiRefine = false;
 
   function showImportNotice(msg, showKeyBtn) {
     importNoticeMsg.textContent = msg;
@@ -4394,7 +4366,6 @@
     pendingAiFile = null;
     pendingAiSketchDataUrl = null;
     pendingAiTextPrompt = null;
-    pendingAiRefine = false;
   });
   aiKeyModal.addEventListener('click', (e) => {
     if (e.target === aiKeyModal) {
@@ -4402,7 +4373,6 @@
       pendingAiFile = null;
       pendingAiSketchDataUrl = null;
       pendingAiTextPrompt = null;
-      pendingAiRefine = false;
     }
   });
   document.getElementById('aiKeySave').addEventListener('click', () => {
@@ -4425,9 +4395,6 @@
       const pr = pendingAiTextPrompt;
       pendingAiTextPrompt = null;
       runAiTextSketch(pr, k);
-    } else if (pendingAiRefine) {
-      pendingAiRefine = false;
-      runAiRefineSketch(k);
     }
   });
 
@@ -5104,273 +5071,6 @@ ${description}
         return;
       }
       runAiTextSketch(desc, apiKey);
-    });
-  }
-
-  // Geometric Road Refine (straighten user's hand-drawn strokes + align lane spacing without changing layout)
-  const aiRefineSketchBtn = document.getElementById('aiRefineSketchBtn');
-  function rdpSimplify(pts, eps) {
-    if (!pts || pts.length <= 2) return pts ? pts.slice() : [];
-    const a = pts[0], b = pts[pts.length - 1];
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const lenSq = dx * dx + dy * dy;
-    let maxD = 0, idx = 0;
-    for (let i = 1; i < pts.length - 1; i++) {
-      let d;
-      if (lenSq < 1e-6) {
-        d = Math.hypot(pts[i].x - a.x, pts[i].y - a.y);
-      } else {
-        const t = Math.max(0, Math.min(1, ((pts[i].x - a.x) * dx + (pts[i].y - a.y) * dy) / lenSq));
-        d = Math.hypot(pts[i].x - (a.x + t * dx), pts[i].y - (a.y + t * dy));
-      }
-      if (d > maxD) { maxD = d; idx = i; }
-    }
-    if (maxD > eps) {
-      const left = rdpSimplify(pts.slice(0, idx + 1), eps);
-      const right = rdpSimplify(pts.slice(idx), eps);
-      return left.slice(0, -1).concat(right);
-    }
-    return [a, b];
-  }
-
-  function refineHandDrawnStrokes() {
-    const strokes = sceneItems.filter(it => it.type === 'stroke' && Array.isArray(it.points) && it.points.length >= 2);
-    if (!strokes.length) {
-      showSketchToast('먼저 보정할 도로 선을 그려 주세요!');
-      return;
-    }
-    pushHistory();
-
-    const LANE_GAP = 100;
-    const END_SNAP = 50;
-    const CORNER_SNAP = 36;
-
-    // 0. Merge collinear short hand-drawn dashes (3+ short strokes in a row) into one clean dashed line
-    const dashConsumed = new Set();
-    const dashCands = [];
-    for (const st of strokes) {
-      if (st.dashed) continue;
-      const p0 = st.points[0], p1 = st.points[st.points.length - 1];
-      const dx = p1.x - p0.x, dy = p1.y - p0.y;
-      const len = Math.hypot(dx, dy);
-      if (len >= 4 && len <= 75) {
-        const isH = Math.abs(dx) >= Math.abs(dy);
-        dashCands.push({
-          st,
-          isH,
-          color: st.color || '#181B20',
-          cx: (p0.x + p1.x) / 2,
-          cy: (p0.y + p1.y) / 2,
-          minX: Math.min(p0.x, p1.x),
-          maxX: Math.max(p0.x, p1.x),
-          minY: Math.min(p0.y, p1.y),
-          maxY: Math.max(p0.y, p1.y)
-        });
-      }
-    }
-    const mergedDashedStrokes = [];
-    const groupDashes = (list, horiz) => {
-      const used = new Set();
-      for (let i = 0; i < list.length; i++) {
-        if (used.has(i)) continue;
-        const seed = list[i];
-        const cluster = [seed];
-        used.add(i);
-        let changed = true;
-        while (changed) {
-          changed = false;
-          const avgPos = cluster.reduce((s, d) => s + (horiz ? d.cy : d.cx), 0) / cluster.length;
-          const cMin = Math.min(...cluster.map(d => horiz ? d.minX : d.minY));
-          const cMax = Math.max(...cluster.map(d => horiz ? d.maxX : d.maxY));
-          for (let j = 0; j < list.length; j++) {
-            if (used.has(j)) continue;
-            const d = list[j];
-            if (d.color !== seed.color) continue;
-            const pos = horiz ? d.cy : d.cx;
-            if (Math.abs(pos - avgPos) > 28) continue;
-            const dMin = horiz ? d.minX : d.minY;
-            const dMax = horiz ? d.maxX : d.maxY;
-            if (dMin <= cMax + 95 && dMax >= cMin - 95) {
-              cluster.push(d);
-              used.add(j);
-              changed = true;
-            }
-          }
-        }
-        if (cluster.length >= 3) {
-          cluster.forEach(d => dashConsumed.add(d.st));
-          if (horiz) {
-            const avgY = Math.round(cluster.reduce((s, d) => s + d.cy, 0) / cluster.length);
-            const x0 = Math.round(Math.min(...cluster.map(d => d.minX)));
-            const x1 = Math.round(Math.max(...cluster.map(d => d.maxX)));
-            mergedDashedStrokes.push({
-              type: 'stroke', color: seed.color, width: 5, dashed: true, straight: true,
-              points: [{ x: x0, y: avgY }, { x: x1, y: avgY }]
-            });
-          } else {
-            const avgX = Math.round(cluster.reduce((s, d) => s + d.cx, 0) / cluster.length);
-            const y0 = Math.round(Math.min(...cluster.map(d => d.minY)));
-            const y1 = Math.round(Math.max(...cluster.map(d => d.maxY)));
-            mergedDashedStrokes.push({
-              type: 'stroke', color: seed.color, width: 5, dashed: true, straight: true,
-              points: [{ x: avgX, y: y0 }, { x: avgX, y: y1 }]
-            });
-          }
-        }
-      }
-    };
-    groupDashes(dashCands.filter(d => d.isH), true);
-    groupDashes(dashCands.filter(d => !d.isH), false);
-    if (dashConsumed.size > 0) {
-      sceneItems = sceneItems.filter(it => !dashConsumed.has(it));
-      sceneItems.push(...mergedDashedStrokes);
-    }
-
-    // 1. Simplify each remaining stroke & snap nearly-H / nearly-V segments
-    const activeStrokes = sceneItems.filter(it => it.type === 'stroke' && Array.isArray(it.points) && it.points.length >= 2);
-    const horizSegs = []; // { pts, idx, segIdx, y }
-    const vertSegs = [];  // { pts, idx, segIdx, x }
-
-    for (const st of activeStrokes) {
-      const totalLen = st.points.reduce((acc, p, i) => i === 0 ? 0 : acc + Math.hypot(p.x - st.points[i - 1].x, p.y - st.points[i - 1].y), 0);
-      if (totalLen < 24) continue;
-      let simp = rdpSimplify(st.points, 20);
-      if (simp.length < 2) continue;
-
-      // Straighten each segment if within ~24 deg of H or V
-      const segDirs = [];
-      for (let i = 0; i < simp.length - 1; i++) {
-        const a = simp[i], b = simp[i + 1];
-        const dx = b.x - a.x, dy = b.y - a.y;
-        if (Math.abs(dy) <= Math.abs(dx) * 0.45) segDirs.push('H');
-        else if (Math.abs(dx) <= Math.abs(dy) * 0.45) segDirs.push('V');
-        else segDirs.push('D');
-      }
-      // Build clean polyline vertices
-      const clean = [{ x: Math.round(simp[0].x), y: Math.round(simp[0].y) }];
-      for (let i = 0; i < segDirs.length; i++) {
-        const dir = segDirs[i];
-        const nextPt = { x: Math.round(simp[i + 1].x), y: Math.round(simp[i + 1].y) };
-        const prev = clean[clean.length - 1];
-        if (dir === 'H') {
-          const avgY = Math.round((prev.y + nextPt.y) / 2);
-          if (i === 0) prev.y = avgY;
-          else nextPt.y = prev.y;
-          clean.push({ x: nextPt.x, y: prev.y });
-        } else if (dir === 'V') {
-          const avgX = Math.round((prev.x + nextPt.x) / 2);
-          if (i === 0) prev.x = avgX;
-          else nextPt.x = prev.x;
-          clean.push({ x: prev.x, y: nextPt.y });
-        } else {
-          clean.push(nextPt);
-        }
-      }
-      st.points = clean;
-      st.straight = true;
-
-      for (let i = 0; i < st.points.length - 1; i++) {
-        const a = st.points[i], b = st.points[i + 1];
-        if (Math.abs(a.y - b.y) <= 2 && Math.abs(a.x - b.x) > 25) {
-          horizSegs.push({ a, b, y: (a.y + b.y) / 2 });
-        } else if (Math.abs(a.x - b.x) <= 2 && Math.abs(a.y - b.y) > 25) {
-          vertSegs.push({ a, b, x: (a.x + b.x) / 2 });
-        }
-      }
-    }
-
-    // 2. Cluster parallel horizontal lines into bands (within 30px = same line), then space bands by 95px (or 190px for 2-lane gap)
-    horizSegs.sort((u, v) => u.y - v.y);
-    const hBands = [];
-    for (const seg of horizSegs) {
-      const lastBand = hBands[hBands.length - 1];
-      if (lastBand && Math.abs(seg.y - lastBand.y) < 30) {
-        lastBand.segs.push(seg);
-        lastBand.y = lastBand.segs.reduce((s, x) => s + x.y, 0) / lastBand.segs.length;
-      } else {
-        hBands.push({ y: seg.y, segs: [seg] });
-      }
-    }
-    for (let i = 0; i < hBands.length; i++) {
-      let targetY = Math.round(hBands[i].y);
-      if (i > 0) {
-        const prevY = hBands[i - 1].y;
-        const diff = hBands[i].y - prevY;
-        if (diff >= 30 && diff <= 135) targetY = Math.round(prevY + LANE_GAP);
-        else if (diff > 135 && diff <= 230) targetY = Math.round(prevY + LANE_GAP * 2);
-      }
-      hBands[i].y = targetY;
-      for (const seg of hBands[i].segs) {
-        seg.a.y = targetY;
-        seg.b.y = targetY;
-        seg.y = targetY;
-      }
-    }
-
-    // 3. Cluster parallel vertical lines into bands, then space bands by 95px (or 190px)
-    vertSegs.sort((u, v) => u.x - v.x);
-    const vBands = [];
-    for (const seg of vertSegs) {
-      const lastBand = vBands[vBands.length - 1];
-      if (lastBand && Math.abs(seg.x - lastBand.x) < 30) {
-        lastBand.segs.push(seg);
-        lastBand.x = lastBand.segs.reduce((s, x) => s + x.x, 0) / lastBand.segs.length;
-      } else {
-        vBands.push({ x: seg.x, segs: [seg] });
-      }
-    }
-    for (let i = 0; i < vBands.length; i++) {
-      let targetX = Math.round(vBands[i].x);
-      if (i > 0) {
-        const prevX = vBands[i - 1].x;
-        const diff = vBands[i].x - prevX;
-        if (diff >= 30 && diff <= 135) targetX = Math.round(prevX + LANE_GAP);
-        else if (diff > 135 && diff <= 230) targetX = Math.round(prevX + LANE_GAP * 2);
-      }
-      vBands[i].x = targetX;
-      for (const seg of vBands[i].segs) {
-        seg.a.x = targetX;
-        seg.b.x = targetX;
-        seg.x = targetX;
-      }
-    }
-
-    // 4. Snap endpoints cleanly to parallel ends & intersecting perpendicular lines
-    for (const h of horizSegs) {
-      for (const pt of [h.a, h.b]) {
-        for (const v of vertSegs) {
-          if (Math.abs(pt.x - v.x) < CORNER_SNAP) { pt.x = v.x; break; }
-        }
-        for (const h2 of horizSegs) {
-          if (h2 === h) continue;
-          if (Math.abs(pt.x - h2.a.x) < END_SNAP) { pt.x = h2.a.x; break; }
-          if (Math.abs(pt.x - h2.b.x) < END_SNAP) { pt.x = h2.b.x; break; }
-        }
-      }
-    }
-    for (const v of vertSegs) {
-      for (const pt of [v.a, v.b]) {
-        for (const h of horizSegs) {
-          if (Math.abs(pt.y - h.y) < CORNER_SNAP) { pt.y = h.y; break; }
-        }
-        for (const v2 of vertSegs) {
-          if (v2 === v) continue;
-          if (Math.abs(pt.y - v2.a.y) < END_SNAP) { pt.y = v2.a.y; break; }
-          if (Math.abs(pt.y - v2.b.y) < END_SNAP) { pt.y = v2.b.y; break; }
-        }
-      }
-    }
-
-    selectedCar = null;
-    renderSketch();
-    saveSketch();
-    showSketchToast('🪄 그린 선을 반듯하게 펴고 차로 폭을 맞췄어요!');
-  }
-
-  if (aiRefineSketchBtn) {
-    aiRefineSketchBtn.addEventListener('click', () => {
-      if (sketchLocked) return;
-      refineHandDrawnStrokes();
     });
   }
 
