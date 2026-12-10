@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 📥 불러오기 · ✨ 약도로 그리기에서 다른 약도 사진도 선과 차량 모형으로 자동 작성&#10;• 보험사 '미접수' · 수리처 '미수리' 원클릭 버튼 추가">
+<meta name="update-notes" content="• 📥 불러오기 · ✨ 약도로 그리기에서 다른 약도 사진도 선과 차량 모형으로 자동 작성&#10;• 보험사 '미접수' · 수리처 '미수리' 원클릭 버튼 추가&#10;• 약도 그리기에 🔤 텍스트 입력 도구 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -810,6 +810,7 @@
         <button type="button" class="tool-btn sketch-edit-ctrl" id="undoBtn" aria-label="되돌리기" style="font-size:15px; padding:5px 9px;">←</button>
         <button type="button" class="tool-btn sketch-edit-ctrl" id="redoBtn" aria-label="앞으로 가기" style="font-size:15px; padding:5px 9px;">→</button>
         <button type="button" class="tool-btn sketch-edit-ctrl" id="clearSketchBtn" aria-label="새로고침" style="font-size:15px; padding:5px 9px;">↻</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool="text" style="padding:6px 8px;">텍스트</button>
         <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:6px 10px;">완료</button>
       </div>
     </div>
@@ -885,6 +886,36 @@
     <div class="modal-actions">
       <button type="button" class="btn-sub" id="clearCancelBtn" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
       <button type="button" class="btn-download" id="clearConfirmBtn" style="flex:1; border:none; cursor:pointer; background:#DC2626;">새로고침</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sketch Text Input Modal -->
+<div class="modal-backdrop" id="sketchTextModal">
+  <div class="modal-card" style="max-width:340px;">
+    <div class="modal-head">
+      <h3>🔤 약도에 글자 넣기</h3>
+    </div>
+    <input id="sketchTextInput" type="text" placeholder="예: 건물상호, 차량 진행방향" style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:15px; margin-bottom:10px;">
+    <div style="display:flex; gap:6px; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap;">
+      <div id="sketchTextColors" style="display:flex; gap:6px;">
+        <button type="button" class="chip" data-tcolor="#1E293B" style="border-color:#1E293B; color:#1E293B;">검정</button>
+        <button type="button" class="chip" data-tcolor="#DC2626" style="border-color:#DC2626; color:#DC2626;">빨강</button>
+        <button type="button" class="chip" data-tcolor="#2563EB" style="border-color:#2563EB; color:#2563EB;">파랑</button>
+        <button type="button" class="chip selected" data-tcolor="#16A34A" style="border-color:#16A34A; background:#16A34A; color:#FFFFFF;">초록</button>
+      </div>
+      <div id="sketchTextSizes" style="display:flex; gap:4px;">
+        <button type="button" class="chip" data-tsize="26">작게</button>
+        <button type="button" class="chip selected" data-tsize="36">보통</button>
+        <button type="button" class="chip" data-tsize="48">크게</button>
+      </div>
+    </div>
+    <div style="display:flex; margin-bottom:12px;">
+      <button type="button" class="chip" id="sketchTextBorderBtn">테두리</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-sub" id="sketchTextCancelBtn" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
+      <button type="button" class="btn-primary" id="sketchTextConfirmBtn" style="flex:1;">넣기</button>
     </div>
   </div>
 </div>
@@ -1376,6 +1407,9 @@
       if (item.type === 'car') {
         const kind = item.kind || (item.isMy ? 'my' : 'ot');
         drawVehicleStamp(ctx, item.x, item.y, (item.angleDeg * Math.PI) / 180, kind, showSelection && item === selectedCar, null);
+        i++;
+      } else if (item.type === 'text') {
+        drawTextStamp(ctx, item, showSelection && item === selectedCar);
         i++;
       } else if (item.type === 'stroke' || item.type === 'erase') {
         layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
@@ -2180,16 +2214,196 @@
     c.restore();
   }
 
+  function drawTextStamp(c, item, isSelected) {
+    const txt = String(item.text || '');
+    if (!txt) return;
+    const size = Number(item.size || 28);
+    c.save();
+    c.font = '700 ' + size + 'px Pretendard, "Malgun Gothic", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+    c.lineWidth = Math.max(4, Math.round(size * 0.22));
+    const lines = txt.split('\n');
+    const lineH = size * 1.25;
+    const totalH = lines.length * lineH;
+    const maxW = Math.max(...lines.map(l => c.measureText(l).width), 30);
+    if (item.border) {
+      const padX = Math.round(size * 0.45);
+      const padY = Math.round(size * 0.25);
+      const bx = item.x - maxW / 2 - padX;
+      const by = item.y - totalH / 2 - padY;
+      const bw = maxW + padX * 2;
+      const bh = totalH + padY * 2;
+      const rad = 10;
+      c.save();
+      c.beginPath();
+      c.moveTo(bx + rad, by);
+      c.lineTo(bx + bw - rad, by);
+      c.quadraticCurveTo(bx + bw, by, bx + bw, by + rad);
+      c.lineTo(bx + bw, by + bh - rad);
+      c.quadraticCurveTo(bx + bw, by + bh, bx + bw - rad, by + bh);
+      c.lineTo(bx + rad, by + bh);
+      c.quadraticCurveTo(bx, by + bh, bx, by + bh - rad);
+      c.lineTo(bx, by + rad);
+      c.quadraticCurveTo(bx, by, bx + rad, by);
+      c.closePath();
+      c.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      c.fill();
+      c.strokeStyle = item.color || '#1E293B';
+      c.lineWidth = Math.max(2.5, Math.round(size * 0.08));
+      c.stroke();
+      c.restore();
+    }
+    lines.forEach((line, idx) => {
+      const ly = item.y - (totalH - lineH) / 2 + idx * lineH;
+      if (!item.border) c.strokeText(line, item.x, ly);
+      c.fillStyle = item.color || '#1E293B';
+      c.fillText(line, item.x, ly);
+    });
+    if (isSelected) {
+      c.strokeStyle = '#2563EB';
+      c.lineWidth = 2;
+      c.setLineDash([6, 4]);
+      c.strokeRect(item.x - maxW / 2 - 10, item.y - totalH / 2 - 6, maxW + 20, totalH + 12);
+    }
+    c.restore();
+  }
+
   let activeCar = null;
   let aimingCar = null;
   let dragStartPos = null;
   let dragMoved = false;
+  let pendingTextPos = null;
+  let pendingTextTap = null;
+  let pendingTextEditItem = null;
+  let editingTextItem = null;
+  let lastTextTapTime = 0;
+  let lastTextTapItem = null;
+  let sketchTextOpenedAt = 0;
+  let sketchTextColor = localStorage.getItem(PREFIX + 'sketch_text_color') || '#16A34A';
+  let sketchTextSize = Number(localStorage.getItem(PREFIX + 'sketch_text_size') || 36);
+  let sketchTextBorder = localStorage.getItem(PREFIX + 'sketch_text_border') === '1';
+
+  const sketchTextModal = document.getElementById('sketchTextModal');
+  const sketchTextInput = document.getElementById('sketchTextInput');
+  const sketchTextBorderBtn = document.getElementById('sketchTextBorderBtn');
+
+  function syncSketchTextOptionUI() {
+    document.querySelectorAll('#sketchTextColors .chip').forEach(b => {
+      const c = b.getAttribute('data-tcolor') || '#1E293B';
+      const active = c === sketchTextColor;
+      b.classList.toggle('selected', active);
+      b.style.background = active ? c : '';
+      b.style.color = active ? '#FFFFFF' : c;
+      b.style.borderColor = c;
+    });
+    document.querySelectorAll('#sketchTextSizes .chip[data-tsize]').forEach(b => {
+      const s = Number(b.getAttribute('data-tsize') || 36);
+      b.classList.toggle('selected', s === sketchTextSize);
+    });
+    if (sketchTextBorderBtn) {
+      sketchTextBorderBtn.classList.toggle('selected', sketchTextBorder);
+    }
+  }
+
+  document.querySelectorAll('#sketchTextColors .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sketchTextColor = btn.getAttribute('data-tcolor') || '#16A34A';
+      syncSketchTextOptionUI();
+    });
+  });
+  document.querySelectorAll('#sketchTextSizes .chip[data-tsize]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sketchTextSize = Number(btn.getAttribute('data-tsize') || 36);
+      syncSketchTextOptionUI();
+    });
+  });
+  if (sketchTextBorderBtn) {
+    sketchTextBorderBtn.addEventListener('click', () => {
+      sketchTextBorder = !sketchTextBorder;
+      syncSketchTextOptionUI();
+    });
+  }
+  function openSketchTextModal(pos, editItem) {
+    editingTextItem = editItem || null;
+    pendingTextPos = pos || (editItem ? { x: editItem.x, y: editItem.y } : null);
+    if (editItem) {
+      sketchTextInput.value = editItem.text || '';
+      sketchTextColor = editItem.color || '#16A34A';
+      sketchTextSize = Number(editItem.size || 36);
+      sketchTextBorder = !!editItem.border;
+    } else {
+      sketchTextInput.value = '';
+      sketchTextColor = localStorage.getItem(PREFIX + 'sketch_text_color') || '#16A34A';
+      sketchTextSize = Number(localStorage.getItem(PREFIX + 'sketch_text_size') || 36);
+      sketchTextBorder = localStorage.getItem(PREFIX + 'sketch_text_border') === '1';
+    }
+    syncSketchTextOptionUI();
+    sketchTextOpenedAt = Date.now();
+    sketchTextModal.classList.add('open');
+    setTimeout(() => sketchTextInput.focus(), 80);
+  }
+  function closeSketchTextModal() {
+    sketchTextModal.classList.remove('open');
+    pendingTextPos = null;
+    editingTextItem = null;
+  }
+  function commitSketchText() {
+    const val = (sketchTextInput.value || '').trim();
+    if (!val) { closeSketchTextModal(); return; }
+    localStorage.setItem(PREFIX + 'sketch_text_color', sketchTextColor);
+    localStorage.setItem(PREFIX + 'sketch_text_size', String(sketchTextSize));
+    localStorage.setItem(PREFIX + 'sketch_text_border', sketchTextBorder ? '1' : '0');
+    if (editingTextItem) {
+      pushHistory();
+      editingTextItem.text = val;
+      editingTextItem.color = sketchTextColor;
+      editingTextItem.size = sketchTextSize;
+      editingTextItem.border = sketchTextBorder;
+      selectedCar = editingTextItem;
+    } else if (pendingTextPos) {
+      pushHistory();
+      const item = { type: 'text', x: Math.round(pendingTextPos.x), y: Math.round(pendingTextPos.y), text: val, color: sketchTextColor, size: sketchTextSize, border: sketchTextBorder };
+      sceneItems.push(item);
+      selectedCar = item;
+    } else {
+      closeSketchTextModal();
+      return;
+    }
+    tool = null;
+    document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+    canvas.style.touchAction = 'pan-y';
+    renderSketch();
+    saveSketch();
+    closeSketchTextModal();
+  }
+  document.getElementById('sketchTextCancelBtn').addEventListener('click', () => {
+    if (Date.now() - sketchTextOpenedAt < 350) return;
+    closeSketchTextModal();
+  });
+  document.getElementById('sketchTextConfirmBtn').addEventListener('click', commitSketchText);
+  sketchTextInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commitSketchText(); }
+  });
+  sketchTextModal.addEventListener('click', (e) => {
+    // Do not close on backdrop tap so mobile touch release never dismisses the modal
+  });
 
   function findCarAt(x, y) {
     for (let i = sceneItems.length - 1; i >= 0; i--) {
       const it = sceneItems[i];
       if (it.type === 'car' && Math.hypot(x - it.x, y - it.y) <= 58) {
         return it;
+      }
+      if (it.type === 'text') {
+        const size = Number(it.size || 28);
+        const estW = Math.max(48, String(it.text || '').length * size * 0.75);
+        const estH = Math.max(36, size * 1.4);
+        if (Math.abs(x - it.x) <= estW / 2 + 12 && Math.abs(y - it.y) <= estH / 2 + 10) {
+          return it;
+        }
       }
     }
     return null;
@@ -2199,10 +2413,27 @@
     if (sketchLocked) return;
     const p = getPos(e);
 
+    if (tool === 'text') {
+      e.preventDefault();
+      pendingTextTap = { x: p.x, y: p.y };
+      return;
+    }
+
     if (!tool || tool.startsWith('car-') || tool.startsWith('sig-')) {
       const hit = findCarAt(p.x, p.y);
       if (hit) {
         e.preventDefault();
+        if (hit.type === 'text') {
+          const now = Date.now();
+          if (lastTextTapItem === hit && now - lastTextTapTime < 400) {
+            lastTextTapTime = 0;
+            lastTextTapItem = null;
+            pendingTextEditItem = hit;
+            return;
+          }
+          lastTextTapTime = now;
+          lastTextTapItem = hit;
+        }
         pushHistory();
         drawing = true;
         dragStartPos = p;
@@ -2215,15 +2446,21 @@
       }
 
       if (selectedCar) {
-        e.preventDefault();
-        // Aim selected stamp toward pressed/dragged spot in real time
-        pushHistory();
-        drawing = true;
-        aimingCar = selectedCar;
-        const rad = Math.atan2(p.y - aimingCar.y, p.x - aimingCar.x);
-        aimingCar.angleDeg = (rad * 180) / Math.PI;
-        renderSketch();
-        return;
+        if (selectedCar.type === 'text') {
+          selectedCar = null;
+          renderSketch();
+          if (!tool) return;
+        } else {
+          e.preventDefault();
+          // Aim selected stamp toward pressed/dragged spot in real time
+          pushHistory();
+          drawing = true;
+          aimingCar = selectedCar;
+          const rad = Math.atan2(p.y - aimingCar.y, p.x - aimingCar.x);
+          aimingCar.angleDeg = (rad * 180) / Math.PI;
+          renderSketch();
+          return;
+        }
       }
 
       if (!tool) return;
@@ -2316,6 +2553,18 @@
   }
 
   function endDraw() {
+    if (pendingTextEditItem) {
+      const target = pendingTextEditItem;
+      pendingTextEditItem = null;
+      setTimeout(() => openSketchTextModal(null, target), 40);
+      return;
+    }
+    if (pendingTextTap) {
+      const pos = pendingTextTap;
+      pendingTextTap = null;
+      setTimeout(() => openSketchTextModal(pos, null), 40);
+      return;
+    }
     if (!drawing) return;
     drawing = false;
     if (aimingCar) {
