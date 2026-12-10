@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 최근 저장 내역 미리보기에서도 두 손가락 핀치 줌 인·아웃 지원&#10;• 저장 내역 목록 정리 및 A4 미리보기 반영">
+<meta name="update-notes" content="• 약도 '─ 직선' 도구 추가 (90도 곡선 코너·차선 간격·끝선 자동 맞춤)&#10;• '✨ 설명으로 그리기' AI 약도 자동 생성 추가&#10;• 약도 텍스트 렌더링 및 모형 선택 시 직선·점선 자동 해제&#10;• 미리보기·저장 내역 두 손가락 중심점 핀치 줌 개선">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -820,6 +820,7 @@
         <button type="button" class="tool-btn" data-tool-key="pen-yellow" data-tool="pen-yellow" aria-label="노랑 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#EAB308;">●</span></button>
         <button type="button" class="tool-btn" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#16A34A;">●</span></button>
         <button type="button" class="tool-btn" data-tool-key="dashed" id="dashedBtn" style="padding:5px 8px;">┄ 점선</button>
+        <button type="button" class="tool-btn" data-tool-key="straight" id="straightBtn" style="padding:5px 8px;">─ 직선</button>
       </div>
       <div id="sketchCarRow" data-row-key="car" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
         <button type="button" class="tool-btn" data-tool-key="car-my" data-tool="car-my" aria-label="자차" style="color:#DC2626; padding:5px 8px; font-size:14px;">🚗</button>
@@ -850,11 +851,12 @@
       <div class="sketch-toast" id="sketchToast"></div>
       <button type="button" class="sketch-trash" id="sketchTrashBtn" aria-label="선택 모형 삭제" title="선택한 모형 삭제 또는 여기로 끌어다 놓기">🗑️</button>
     </div>
-    <div style="display:flex; align-items:center; justify-content:flex-start; margin-top:8px;">
+    <div style="display:flex; align-items:center; justify-content:flex-start; gap:8px; margin-top:8px; flex-wrap:wrap;">
       <label class="tool-btn" style="display:inline-flex;align-items:center;padding:6px 10px;">
         사진 넣기
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
+      <button type="button" class="tool-btn sketch-edit-ctrl" id="aiTextSketchBtn" style="padding:6px 10px;">✨ 설명으로 그리기</button>
     </div>
   </div>
 </div>
@@ -1041,6 +1043,29 @@
     <div class="modal-actions" style="display:flex; gap:8px;">
       <button type="button" class="btn-sub" id="importNoticeAiKeyBtn" style="display:none; flex:1;">🔑 AI 키 설정</button>
       <button type="button" class="btn-primary" id="importNoticeOk" style="flex:1;">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Text-to-Sketch Modal -->
+<div class="modal-backdrop" id="aiTextSketchModal">
+  <div class="modal-card" style="max-width:360px;">
+    <div class="modal-head">
+      <h3>✨ 도로 설명으로 약도 그리기</h3>
+    </div>
+    <div style="font-size:12.5px; color:var(--text-muted); line-height:1.45; margin-bottom:8px;">
+      도로 모양과 차량 움직임을 적으면 AI가 약도를 자동으로 그려 드려요. (그린 뒤 수정 가능)
+    </div>
+    <textarea id="aiTextSketchInput" rows="3" placeholder="예: 왕복 4차선 사거리에서 자차는 아래에서 위로 직진, 대차는 왼쪽에서 우회전하다 접촉. 신호등은 적신호." style="width:100%; padding:10px; border:1px solid var(--border); border-radius:10px; font-size:14px; line-height:1.45; resize:vertical; margin-bottom:8px; font-family:inherit;"></textarea>
+    <div id="aiTextSketchPresets" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:12px;">
+      <button type="button" class="chip" data-preset="왕복 4차선 사거리에서 자차는 아래에서 위로 직진, 대차는 왼쪽에서 우회전하다 접촉. 신호등은 적신호.">사거리 접촉</button>
+      <button type="button" class="chip" data-preset="T자 삼거리에서 자차는 왼쪽에서 오른쪽으로 직진, 대차는 아래 골목에서 우회전 합류하다 측면 접촉.">T자 합류</button>
+      <button type="button" class="chip" data-preset="편도 2차선 직선 도로에서 자차는 1차선 정차 중, 대차가 뒤에서 추돌.">후진·추돌</button>
+      <button type="button" class="chip" data-preset="편도 3차선 직선 도로에서 자차는 2차선 직진, 대차가 1차선에서 2차선으로 차선 변경 중 접촉.">차선 변경</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-sub" id="aiTextSketchCancel" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
+      <button type="button" class="btn-primary" id="aiTextSketchRun" style="flex:1;">✨ 약도 그리기</button>
     </div>
   </div>
 </div>
@@ -1399,6 +1424,7 @@
 
   let tool = null;
   let dashedMode = false;
+  let straightMode = false;
   let drawing = false;
   let sketchLocked = localStorage.getItem(PREFIX + 'sketch_locked') === '1';
   let sceneItems = [];
@@ -1504,7 +1530,7 @@
       e.stopImmediatePropagation();
       const k = btn.getAttribute('data-tool-key') || '';
       let targetRow = carRow;
-      if (k.startsWith('pen-') || k === 'dashed') targetRow = penRow;
+      if (k.startsWith('pen-') || k === 'dashed' || k === 'straight') targetRow = penRow;
       else if (k.startsWith('sig-')) targetRow = sigRow;
       else if (k === 'eraser' || k === 'undo' || k === 'redo' || k === 'clear' || k === 'text') targetRow = actRow;
       targetRow.appendChild(btn);
@@ -1718,8 +1744,26 @@
     }
     targetCtx.beginPath();
     targetCtx.moveTo(item.points[0].x, item.points[0].y);
-    for (let i = 1; i < item.points.length; i++) {
-      targetCtx.lineTo(item.points[i].x, item.points[i].y);
+    if (item.straight && item.points.length >= 3) {
+      for (let i = 1; i < item.points.length - 1; i++) {
+        const prev = item.points[i - 1];
+        const curr = item.points[i];
+        const next = item.points[i + 1];
+        const len1 = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        const len2 = Math.hypot(next.x - curr.x, next.y - curr.y);
+        const r = Math.min(36, len1 * 0.45, len2 * 0.45);
+        if (r > 1) {
+          targetCtx.arcTo(curr.x, curr.y, next.x, next.y, r);
+        } else {
+          targetCtx.lineTo(curr.x, curr.y);
+        }
+      }
+      const last = item.points[item.points.length - 1];
+      targetCtx.lineTo(last.x, last.y);
+    } else {
+      for (let i = 1; i < item.points.length; i++) {
+        targetCtx.lineTo(item.points[i].x, item.points[i].y);
+      }
     }
     if (item.points.length === 1) {
       targetCtx.lineTo(item.points[0].x + 0.01, item.points[0].y + 0.01);
@@ -1764,7 +1808,7 @@
       } else if (item.type === 'stroke' || item.type === 'erase') {
         layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
         let j = i;
-        while (j < sceneItems.length && sceneItems[j].type !== 'car') {
+        while (j < sceneItems.length && (sceneItems[j].type === 'stroke' || sceneItems[j].type === 'erase')) {
           if (sceneItems[j].type === 'stroke') {
             drawStrokePath(layerCtx, sceneItems[j], false);
           } else if (sceneItems[j].type === 'erase') {
@@ -1832,6 +1876,7 @@
     renderSketch();
   }
 
+  let autoSelectingPen = false;
   document.querySelectorAll('[data-tool]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (sketchLocked) return;
@@ -1839,6 +1884,10 @@
       if (tool === clickedTool) {
         btn.classList.remove('active');
         tool = null;
+        dashedMode = false;
+        straightMode = false;
+        if (dashedBtn) dashedBtn.classList.remove('active');
+        if (straightBtn) straightBtn.classList.remove('active');
         canvas.style.touchAction = 'pan-y';
         selectedCar = null;
         renderSketch();
@@ -1847,6 +1896,12 @@
       document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       tool = clickedTool;
+      if (!autoSelectingPen) {
+        dashedMode = false;
+        straightMode = false;
+        if (dashedBtn) dashedBtn.classList.remove('active');
+        if (straightBtn) straightBtn.classList.remove('active');
+      }
       canvas.style.touchAction = 'none';
       selectedCar = null;
       renderSketch();
@@ -1860,7 +1915,18 @@
     dashedBtn.classList.toggle('active', dashedMode);
     if (dashedMode && (!tool || !tool.startsWith('pen-'))) {
       const blackBtn = document.querySelector('[data-tool="pen-black"]');
-      if (blackBtn) blackBtn.click();
+      if (blackBtn) { autoSelectingPen = true; blackBtn.click(); autoSelectingPen = false; }
+    }
+  });
+
+  const straightBtn = document.getElementById('straightBtn');
+  straightBtn.addEventListener('click', () => {
+    if (sketchLocked) return;
+    straightMode = !straightMode;
+    straightBtn.classList.toggle('active', straightMode);
+    if (straightMode && (!tool || !tool.startsWith('pen-'))) {
+      const blackBtn = document.querySelector('[data-tool="pen-black"]');
+      if (blackBtn) { autoSelectingPen = true; blackBtn.click(); autoSelectingPen = false; }
     }
   });
 
@@ -2849,6 +2915,10 @@
       color: colorMap[tool] || '#181B20',
       width: tool === 'eraser' ? 28 : 5,
       dashed: tool !== 'eraser' && dashedMode,
+      straight: tool !== 'eraser' && straightMode,
+      rawStart: { x: p.x, y: p.y },
+      straightAnchors: [{ x: p.x, y: p.y }],
+      straightDir: null,
       points: [p]
     };
     sceneItems.push(activeStroke);
@@ -2897,7 +2967,129 @@
       return;
     }
     if (activeStroke) {
-      activeStroke.points.push(p);
+      if (activeStroke.straight && activeStroke.points.length > 0) {
+        const LANE_GAP = 95;
+        const SNAP_RANGE = 45;
+        const END_SNAP = 55;
+        const CORNER_SNAP = 32;
+        const TURN_THRESH = 85;
+        const MIN_SEG_LEN = 75;
+
+        const horizRefs = [];
+        const vertRefs = [];
+        for (const it of sceneItems) {
+          if (it === activeStroke || it.type !== 'stroke' || !it.points || it.points.length < 2) continue;
+          for (let k = 0; k < it.points.length - 1; k++) {
+            const a = it.points[k], b = it.points[k + 1];
+            if (Math.abs(a.y - b.y) < 3 && Math.abs(a.x - b.x) > 20) horizRefs.push([a, b]);
+            else if (Math.abs(a.x - b.x) < 3 && Math.abs(a.y - b.y) > 20) vertRefs.push([a, b]);
+          }
+        }
+        const snapLaneY = (rawY) => {
+          let bestDiff = SNAP_RANGE, out = rawY;
+          for (const [a, b] of horizRefs) {
+            const refY = (a.y + b.y) / 2;
+            for (const sign of [-1, 1]) {
+              const target = refY + sign * LANE_GAP;
+              const diff = Math.abs(rawY - target);
+              if (diff < bestDiff) { bestDiff = diff; out = target; }
+            }
+          }
+          return out;
+        };
+        const snapLaneX = (rawX) => {
+          let bestDiff = SNAP_RANGE, out = rawX;
+          for (const [a, b] of vertRefs) {
+            const refX = (a.x + b.x) / 2;
+            for (const sign of [-1, 1]) {
+              const target = refX + sign * LANE_GAP;
+              const diff = Math.abs(rawX - target);
+              if (diff < bestDiff) { bestDiff = diff; out = target; }
+            }
+          }
+          return out;
+        };
+        const snapEndX = (xVal) => {
+          let best = END_SNAP, out = xVal;
+          for (const [ra, rb] of horizRefs) {
+            for (const rx of [ra.x, rb.x]) {
+              const d = Math.abs(xVal - rx);
+              if (d < best) { best = d; out = rx; }
+            }
+          }
+          for (const [va, vb] of vertRefs) {
+            const vx = (va.x + vb.x) / 2;
+            const d = Math.abs(xVal - vx);
+            if (d < CORNER_SNAP && d < best) { best = d; out = vx; }
+          }
+          return out;
+        };
+        const snapEndY = (yVal) => {
+          let best = END_SNAP, out = yVal;
+          for (const [ra, rb] of vertRefs) {
+            for (const ry of [ra.y, rb.y]) {
+              const d = Math.abs(yVal - ry);
+              if (d < best) { best = d; out = ry; }
+            }
+          }
+          for (const [ha, hb] of horizRefs) {
+            const hy = (ha.y + hb.y) / 2;
+            const d = Math.abs(yVal - hy);
+            if (d < CORNER_SNAP && d < best) { best = d; out = hy; }
+          }
+          return out;
+        };
+
+        const raw0 = activeStroke.rawStart || activeStroke.points[0];
+        if (!activeStroke.straightDir) {
+          const dx = p.x - raw0.x;
+          const dy = p.y - raw0.y;
+          if (Math.hypot(dx, dy) < 12) {
+            activeStroke.points = [raw0, p];
+          } else if (Math.abs(dx) >= Math.abs(dy)) {
+            activeStroke.straightDir = 'H';
+            const sy = snapLaneY(raw0.y);
+            const sx0 = snapEndX(raw0.x);
+            activeStroke.straightAnchors = [{ x: sx0, y: sy }];
+            activeStroke.points = [{ x: sx0, y: sy }, { x: snapEndX(p.x), y: sy }];
+          } else {
+            activeStroke.straightDir = 'V';
+            const sx = snapLaneX(raw0.x);
+            const sy0 = snapEndY(raw0.y);
+            activeStroke.straightAnchors = [{ x: sx, y: sy0 }];
+            activeStroke.points = [{ x: sx, y: sy0 }, { x: sx, y: snapEndY(p.y) }];
+          }
+        } else {
+          const anchors = activeStroke.straightAnchors;
+          const last = anchors[anchors.length - 1];
+          const canTurn = (Date.now() - (activeStroke.lastTurnAt || 0)) > 180;
+          if (activeStroke.straightDir === 'H') {
+            if (canTurn && Math.abs(p.y - last.y) > TURN_THRESH && Math.abs(p.x - last.x) > MIN_SEG_LEN) {
+              const cx = snapLaneX(p.x) !== p.x ? snapLaneX(p.x) : snapEndX(p.x);
+              const corner = { x: cx, y: last.y };
+              anchors.push(corner);
+              activeStroke.straightDir = 'V';
+              activeStroke.lastTurnAt = Date.now();
+              activeStroke.points = [...anchors, { x: corner.x, y: snapEndY(p.y) }];
+            } else {
+              activeStroke.points = [...anchors, { x: snapEndX(p.x), y: last.y }];
+            }
+          } else {
+            if (canTurn && Math.abs(p.x - last.x) > TURN_THRESH && Math.abs(p.y - last.y) > MIN_SEG_LEN) {
+              const cy = snapLaneY(p.y) !== p.y ? snapLaneY(p.y) : snapEndY(p.y);
+              const corner = { x: last.x, y: cy };
+              anchors.push(corner);
+              activeStroke.straightDir = 'H';
+              activeStroke.lastTurnAt = Date.now();
+              activeStroke.points = [...anchors, { x: snapEndX(p.x), y: corner.y }];
+            } else {
+              activeStroke.points = [...anchors, { x: last.x, y: snapEndY(p.y) }];
+            }
+          }
+        }
+      } else {
+        activeStroke.points.push(p);
+      }
       renderSketch();
     }
   }
@@ -2948,6 +3140,7 @@
   canvas.addEventListener('pointerdown', startDraw);
   canvas.addEventListener('pointermove', moveDraw);
   window.addEventListener('pointerup', endDraw);
+  window.addEventListener('pointercancel', endDraw);
 
   const sketchToast = document.getElementById('sketchToast');
   let sketchToastTimer = null;
@@ -3863,35 +4056,46 @@
     applyHistZoom();
   });
 
-  // Two-finger pinch zoom inside historyDetailBody
+  // Two-finger pinch zoom inside historyDetailBody (focal-point anchored)
   let histPinchStartDist = 0;
   let histPinchStartPct = 100;
+  let histPinchRelX = 0.5;
+  let histPinchRelY = 0.5;
   if (historyDetailBody) {
     historyDetailBody.addEventListener('touchstart', (e) => {
       if (e.touches.length === 2) {
         e.preventDefault();
-        histPinchStartDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        if (histZoomPct === 0 && historyPreviewImg) {
-          const curW = historyPreviewImg.getBoundingClientRect().width;
-          const stageW = historyDetailBody.clientWidth - 16;
-          histPinchStartPct = stageW > 0 ? (curW / stageW) * 100 : 80;
-        } else {
-          histPinchStartPct = histZoomPct;
+        const t0 = e.touches[0], t1 = e.touches[1];
+        histPinchStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        const midX = (t0.clientX + t1.clientX) / 2;
+        const midY = (t0.clientY + t1.clientY) / 2;
+        if (historyPreviewImg) {
+          const r = historyPreviewImg.getBoundingClientRect();
+          histPinchRelX = r.width > 0 ? Math.max(0, Math.min(1, (midX - r.left) / r.width)) : 0.5;
+          histPinchRelY = r.height > 0 ? Math.max(0, Math.min(1, (midY - r.top) / r.height)) : 0.5;
+          if (histZoomPct === 0) {
+            const stageW = historyDetailBody.clientWidth - 16;
+            histPinchStartPct = stageW > 0 ? (r.width / stageW) * 100 : 80;
+          } else {
+            histPinchStartPct = histZoomPct;
+          }
         }
       }
     }, { passive: false });
     historyDetailBody.addEventListener('touchmove', (e) => {
       if (e.touches.length === 2 && histPinchStartDist > 0) {
         e.preventDefault();
-        const dist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
+        const t0 = e.touches[0], t1 = e.touches[1];
+        const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        const midX = (t0.clientX + t1.clientX) / 2;
+        const midY = (t0.clientY + t1.clientY) / 2;
         histZoomPct = Math.max(40, Math.min(300, histPinchStartPct * (dist / histPinchStartDist)));
         applyHistZoom();
+        if (historyPreviewImg) {
+          const nr = historyPreviewImg.getBoundingClientRect();
+          historyDetailBody.scrollLeft += (nr.left + histPinchRelX * nr.width) - midX;
+          historyDetailBody.scrollTop += (nr.top + histPinchRelY * nr.height) - midY;
+        }
       }
     }, { passive: false });
     historyDetailBody.addEventListener('touchend', (e) => {
@@ -4062,22 +4266,26 @@
     }
   }
 
-  // Two-finger pinch zoom inside previewStage
+  // Two-finger pinch zoom inside previewStage (focal-point anchored)
   const previewStage = document.getElementById('previewStage');
   let pinchStartDist = 0;
   let pinchStartPct = 100;
+  let pinchRelX = 0.5;
+  let pinchRelY = 0.5;
 
   previewStage.addEventListener('touchstart', (e) => {
     if (e.touches.length === 2) {
       e.preventDefault();
-      pinchStartDist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
+      const t0 = e.touches[0], t1 = e.touches[1];
+      pinchStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+      const midX = (t0.clientX + t1.clientX) / 2;
+      const midY = (t0.clientY + t1.clientY) / 2;
+      const r = previewImg.getBoundingClientRect();
+      pinchRelX = r.width > 0 ? Math.max(0, Math.min(1, (midX - r.left) / r.width)) : 0.5;
+      pinchRelY = r.height > 0 ? Math.max(0, Math.min(1, (midY - r.top) / r.height)) : 0.5;
       if (zoomPct === 0) {
-        const curW = previewImg.getBoundingClientRect().width;
         const stageW = previewStage.clientWidth - 16;
-        pinchStartPct = stageW > 0 ? (curW / stageW) * 100 : 80;
+        pinchStartPct = stageW > 0 ? (r.width / stageW) * 100 : 80;
       } else {
         pinchStartPct = zoomPct;
       }
@@ -4087,12 +4295,15 @@
   previewStage.addEventListener('touchmove', (e) => {
     if (e.touches.length === 2 && pinchStartDist > 0) {
       e.preventDefault();
-      const dist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
+      const t0 = e.touches[0], t1 = e.touches[1];
+      const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+      const midX = (t0.clientX + t1.clientX) / 2;
+      const midY = (t0.clientY + t1.clientY) / 2;
       zoomPct = Math.max(40, Math.min(300, pinchStartPct * (dist / pinchStartDist)));
       applyZoom();
+      const nr = previewImg.getBoundingClientRect();
+      previewStage.scrollLeft += (nr.left + pinchRelX * nr.width) - midX;
+      previewStage.scrollTop += (nr.top + pinchRelY * nr.height) - midY;
     }
   }, { passive: false });
 
@@ -4155,6 +4366,7 @@
   const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
   let pendingAiFile = null;
   let pendingAiSketchDataUrl = null;
+  let pendingAiTextPrompt = null;
 
   function showImportNotice(msg, showKeyBtn) {
     importNoticeMsg.textContent = msg;
@@ -4177,12 +4389,14 @@
     aiKeyModal.classList.remove('open');
     pendingAiFile = null;
     pendingAiSketchDataUrl = null;
+    pendingAiTextPrompt = null;
   });
   aiKeyModal.addEventListener('click', (e) => {
     if (e.target === aiKeyModal) {
       aiKeyModal.classList.remove('open');
       pendingAiFile = null;
       pendingAiSketchDataUrl = null;
+      pendingAiTextPrompt = null;
     }
   });
   document.getElementById('aiKeySave').addEventListener('click', () => {
@@ -4201,8 +4415,175 @@
       const u = pendingAiSketchDataUrl;
       pendingAiSketchDataUrl = null;
       runAiSketchFromDataUrl(u, k);
+    } else if (pendingAiTextPrompt) {
+      const pr = pendingAiTextPrompt;
+      pendingAiTextPrompt = null;
+      runAiTextSketch(pr, k);
     }
   });
+
+  // AI Text-to-Sketch
+  const aiTextSketchModal = document.getElementById('aiTextSketchModal');
+  const aiTextSketchInput = document.getElementById('aiTextSketchInput');
+  const aiTextSketchBtn = document.getElementById('aiTextSketchBtn');
+  const aiTextSketchCancel = document.getElementById('aiTextSketchCancel');
+  const aiTextSketchRun = document.getElementById('aiTextSketchRun');
+
+  if (aiTextSketchBtn) {
+    aiTextSketchBtn.addEventListener('click', () => {
+      if (sketchLocked) return;
+      aiTextSketchModal.classList.add('open');
+      setTimeout(() => aiTextSketchInput.focus(), 80);
+    });
+  }
+  if (aiTextSketchCancel) {
+    aiTextSketchCancel.addEventListener('click', () => {
+      aiTextSketchModal.classList.remove('open');
+    });
+  }
+  document.querySelectorAll('#aiTextSketchPresets .chip[data-preset]').forEach(ch => {
+    ch.addEventListener('click', () => {
+      aiTextSketchInput.value = ch.getAttribute('data-preset') || '';
+    });
+  });
+
+  async function runAiTextSketch(description, apiKey) {
+    if (aiTextSketchBtn) {
+      aiTextSketchBtn.disabled = true;
+      aiTextSketchBtn.textContent = '✨ 그리는 중...';
+    }
+    const prompt =
+`당신은 한국 교통사고 출동 보고서 약도 전문가입니다.
+아래 사고/도로 설명을 바탕으로 1000x1000 정규화 좌표계(x: 0~1000 왼쪽->오른쪽, y: 0~1000 위->아래)에 도로 약도 JSON을 생성하세요.
+
+설명:
+"""
+${description}
+"""
+
+규칙:
+1. strokes: 도로 경계선(검정 #181B20, dashed:false, straight:true), 중앙선(노랑 #EAB308, dashed:true 또는 실선, straight:true), 차선 구분선(검정 #181B20, dashed:true, straight:true), 자차 진행 화살표/경로(빨강 #DC2626, dashed:false, straight:false), 대차 진행 화살표/경로(파랑 #2563EB, dashed:false, straight:false)
+   - 각 stroke는 { "color": "#181B20", "dashed": false, "straight": true, "points": [[x1,y1],[x2,y2]] } 형식.
+   - 화살표는 진행 선 끝 양옆에 짧은 꺾임 선분 2개를 추가하거나 points로 표현.
+2. objects: 차량·보행자·신호등 목록.
+   - kind는 반드시 다음 중 하나: "my"(자차), "ot"(대차), "bus", "moto", "ped", "sig-red", "sig-green", "sig-yellow", "sig-left", "sig-blink-red", "sig-blink-yellow"
+   - angleDeg: 차량 진행 방향(도). 오른쪽=0, 아래=90, 위=-90, 왼쪽=180. 신호등은 보통 0.
+   - { "kind": "my", "x": 550, "y": 700, "angleDeg": -90 }
+3. texts: 필요하면 짧은 라벨만(예: "직진", "우회전", "접촉", "4차선").
+   - { "text": "우회전", "x": 380, "y": 460, "color": "#2563EB", "size": 30, "border": false }
+
+반드시 유효한 JSON 객체만 출력하세요:
+{
+  "strokes": [...],
+  "objects": [...],
+  "texts": [...]
+}`;
+
+    try {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        const msg = json?.error?.message || ('HTTP ' + res.status);
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          showImportNotice('AI 키가 올바르지 않거나 만료된 것 같아요.\n(' + msg + ')', true);
+        } else {
+          showImportNotice('AI 약도 생성 실패: ' + msg, false);
+        }
+        return;
+      }
+      let rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      rawText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(rawText);
+
+      const cw = canvas.width || 1056;
+      const ch = canvas.height || 936;
+      const toX = v => Math.max(20, Math.min(cw - 20, Math.round((Number(v) || 0) / 1000 * cw)));
+      const toY = v => Math.max(20, Math.min(ch - 20, Math.round((Number(v) || 0) / 1000 * ch)));
+
+      pushHistory();
+      if (Array.isArray(parsed.strokes)) {
+        for (const st of parsed.strokes) {
+          if (!st || !Array.isArray(st.points) || st.points.length < 2) continue;
+          sceneItems.push({
+            type: 'stroke',
+            color: st.color || '#181B20',
+            width: Number(st.width || 5),
+            dashed: !!st.dashed,
+            straight: !!st.straight,
+            points: st.points.map(pt => ({ x: toX(pt[0]), y: toY(pt[1]) }))
+          });
+        }
+      }
+      if (Array.isArray(parsed.objects)) {
+        const validKinds = new Set(['my', 'ot', 'bus', 'moto', 'ped', 'sig-red', 'sig-green', 'sig-yellow', 'sig-left', 'sig-blink-red', 'sig-blink-yellow']);
+        for (const ob of parsed.objects) {
+          if (!ob || !validKinds.has(ob.kind)) continue;
+          const cx = ob.x ?? ob.cx ?? 500;
+          const cy = ob.y ?? ob.cy ?? 500;
+          sceneItems.push({
+            type: 'car',
+            kind: ob.kind,
+            isMy: ob.kind === 'my',
+            x: toX(cx),
+            y: toY(cy),
+            angleDeg: Number(ob.angleDeg || 0)
+          });
+        }
+      }
+      if (Array.isArray(parsed.texts)) {
+        for (const tx of parsed.texts) {
+          if (!tx || !tx.text) continue;
+          sceneItems.push({
+            type: 'text',
+            x: toX(tx.x ?? 500),
+            y: toY(tx.y ?? 500),
+            text: String(tx.text).slice(0, 20),
+            color: tx.color || '#16A34A',
+            size: Number(tx.size || 32),
+            border: !!tx.border
+          });
+        }
+      }
+      selectedCar = null;
+      renderSketch();
+      saveSketch();
+      showSketchToast('✨ 설명대로 약도를 그렸어요!');
+    } catch (err) {
+      showImportNotice('AI 약도를 그리는 중 오류가 났어요.\n' + (err?.message || err), false);
+    } finally {
+      if (aiTextSketchBtn) {
+        aiTextSketchBtn.disabled = false;
+        aiTextSketchBtn.textContent = '✨ 설명으로 그리기';
+      }
+    }
+  }
+
+  if (aiTextSketchRun) {
+    aiTextSketchRun.addEventListener('click', () => {
+      const desc = (aiTextSketchInput.value || '').trim();
+      if (!desc) {
+        aiTextSketchInput.focus();
+        return;
+      }
+      aiTextSketchModal.classList.remove('open');
+      const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+      if (!apiKey) {
+        pendingAiTextPrompt = desc;
+        geminiApiKeyInput.value = '';
+        aiKeyModal.classList.add('open');
+        return;
+      }
+      runAiTextSketch(desc, apiKey);
+    });
+  }
 
   function fileToResizedJpegBase64(file) {
     return new Promise((resolve, reject) => {
