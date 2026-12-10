@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 보험사 '삼성'·'미접수' 등 원터치 버튼이 두 줄로 꺾이지 않도록 한 줄 고정">
+<meta name="update-notes" content="• 좁은 화면(S22 울트라 등)에서도 펜·신호등 줄이 한 줄에 맞게 정렬&#10;• 보험사 '삼성'·'미접수' 등 원터치 버튼 한 줄 고정">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -812,37 +812,37 @@
       <button type="button" class="tool-btn" id="toolboxToggleBtn" style="margin-left:auto; padding:6px 11px; font-size:13px;">🧰 도구함 <span id="toolboxCountBadge" style="display:none; margin-left:3px; background:var(--navy); color:#fff; border-radius:99px; padding:1px 6px; font-size:11px;">0</span></button>
     </div>
     <div class="sketch-toolbar" id="sketchToolbar">
-      <div id="sketchPenRow" data-row-key="pen" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
-        <button type="button" class="tool-btn" data-tool-key="pen-black" data-tool="pen-black" aria-label="검정 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#181B20;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-red" data-tool="pen-red" aria-label="빨강 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#DC2626;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-blue" data-tool="pen-blue" aria-label="파랑 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#2563EB;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-orange" data-tool="pen-orange" aria-label="주황 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#EA580C;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-yellow" data-tool="pen-yellow" aria-label="노랑 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#EAB308;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#16A34A;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="dashed" id="dashedBtn" style="padding:6px 10px;">┄ 점선</button>
+      <div id="sketchPenRow" data-row-key="pen" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
+        <button type="button" class="tool-btn" data-tool-key="pen-black" data-tool="pen-black" aria-label="검정 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#181B20;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-red" data-tool="pen-red" aria-label="빨강 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#DC2626;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-blue" data-tool="pen-blue" aria-label="파랑 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#2563EB;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-orange" data-tool="pen-orange" aria-label="주황 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#EA580C;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-yellow" data-tool="pen-yellow" aria-label="노랑 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#EAB308;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#16A34A;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="dashed" id="dashedBtn" style="padding:5px 8px;">┄ 점선</button>
       </div>
-      <div id="sketchCarRow" data-row-key="car" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
-        <button type="button" class="tool-btn" data-tool-key="car-my" data-tool="car-my" aria-label="자차" style="color:#DC2626; padding:6px 10px; font-size:14.5px;">🚗</button>
-        <button type="button" class="tool-btn" data-tool-key="car-ot" data-tool="car-ot" aria-label="대차" style="color:#2563EB; padding:6px 10px; font-size:14.5px;">🚙</button>
-        <button type="button" class="tool-btn" data-tool-key="car-moto" data-tool="car-moto" aria-label="이륜차" style="color:#0F766E; padding:6px 10px; font-size:14.5px;">🏍️</button>
-        <button type="button" class="tool-btn" data-tool-key="car-ped" data-tool="car-ped" aria-label="보행자" style="color:#2563EB; padding:6px 10px; font-size:14.5px;">🚶</button>
-        <button type="button" class="tool-btn" data-tool-key="car-bus" data-tool="car-bus" aria-label="버스" style="color:#2563EB; padding:6px 10px; font-size:14.5px;">🚌</button>
+      <div id="sketchCarRow" data-row-key="car" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
+        <button type="button" class="tool-btn" data-tool-key="car-my" data-tool="car-my" aria-label="자차" style="color:#DC2626; padding:5px 8px; font-size:14px;">🚗</button>
+        <button type="button" class="tool-btn" data-tool-key="car-ot" data-tool="car-ot" aria-label="대차" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚙</button>
+        <button type="button" class="tool-btn" data-tool-key="car-moto" data-tool="car-moto" aria-label="이륜차" style="color:#0F766E; padding:5px 8px; font-size:14px;">🏍️</button>
+        <button type="button" class="tool-btn" data-tool-key="car-ped" data-tool="car-ped" aria-label="보행자" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚶</button>
+        <button type="button" class="tool-btn" data-tool-key="car-bus" data-tool="car-bus" aria-label="버스" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚌</button>
       </div>
-      <div id="sketchSigRow" data-row-key="sig" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
-        <button type="button" class="tool-btn" data-tool-key="sig-red" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-yellow" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-green" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-left" data-tool="sig-left" aria-label="좌회전" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="44" height="14" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#475569"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-blink-red" data-tool="sig-blink-red" aria-label="적색점멸" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="24" height="14" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-blink-yellow" data-tool="sig-blink-yellow" aria-label="황색점멸" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="24" height="14" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/></svg></button>
+      <div id="sketchSigRow" data-row-key="sig" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
+        <button type="button" class="tool-btn" data-tool-key="sig-red" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-yellow" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-green" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-left" data-tool="sig-left" aria-label="좌회전" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="36" height="12" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-blink-red" data-tool="sig-blink-red" aria-label="적색점멸" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="20" height="12" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-blink-yellow" data-tool="sig-blink-yellow" aria-label="황색점멸" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="20" height="12" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/></svg></button>
       </div>
-      <div id="sketchActRow" data-row-key="act" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="eraser" data-tool="eraser" style="padding:6px 9px;">지우개</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="undo" id="undoBtn" aria-label="되돌리기" style="font-size:14.5px; padding:6px 9px;">←</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="redo" id="redoBtn" aria-label="앞으로 가기" style="font-size:14.5px; padding:6px 9px;">→</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="clear" id="clearSketchBtn" aria-label="새로고침" style="font-size:14.5px; padding:6px 9px;">↻</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="text" data-tool="text" style="padding:6px 9px;">텍스트</button>
-        <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:6px 10px;">완료</button>
+      <div id="sketchActRow" data-row-key="act" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="eraser" data-tool="eraser" style="padding:5px 8px;">지우개</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="undo" id="undoBtn" aria-label="되돌리기" style="font-size:14px; padding:5px 8px;">←</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="redo" id="redoBtn" aria-label="앞으로 가기" style="font-size:14px; padding:5px 8px;">→</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="clear" id="clearSketchBtn" aria-label="새로고침" style="font-size:14px; padding:5px 8px;">↻</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="text" data-tool="text" style="padding:5px 8px;">텍스트</button>
+        <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:5px 9px;">완료</button>
       </div>
     </div>
     <div class="canvas-wrap">
