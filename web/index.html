@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• '✨ 설명으로 그리기' 실행 시 기존 약도를 비우고 새 약도로 교체하도록 개선&#10;• 설명 입력창 예시 문구 변경 및 하단 기본 버튼 정리">
+<meta name="update-notes" content="• '✨ 설명으로 그리기' 화살표 대신 진행 방향 앞쪽에 차량을 한 대 더 그려 이동 표현&#10;• 설명 입력창 예시 변경 및 기존 약도 자동 비움">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -4851,48 +4851,38 @@
           angleDeg: carDeg
         });
 
-        // Draw crisp path arrow
-        const arrowCol = v.kind === 'my' ? '#DC2626' : (v.kind === 'moto' ? '#0F766E' : '#2563EB');
+        // Represent movement by placing a second vehicle ahead along its path (no arrow lines)
         const rad = (deg * Math.PI) / 180;
         const fx = Math.cos(rad), fy = Math.sin(rad);
         const rx = -fy, ry = fx; // right-hand perpendicular
 
         if (action !== 'stop') {
-          const sx = vx + fx * 52, sy = vy + fy * 52;
+          let nx = vx, ny = vy, nDeg = deg;
           if (action === 'straight') {
-            const ex = sx + fx * 95, ey = sy + fy * 95;
-            addLine([[sx, sy], [ex, ey]], arrowCol, false, false, 5);
-            addArrowHead(ex, ey, rad, arrowCol);
+            nx = vx + fx * 115; ny = vy + fy * 115; nDeg = deg;
           } else if (action === 'reverse') {
-            const bsx = vx - fx * 52, bsy = vy - fy * 52;
-            const bex = bsx - fx * 80, bey = bsy - fy * 80;
-            addLine([[bsx, bsy], [bex, bey]], arrowCol, false, false, 5);
-            addArrowHead(bex, bey, rad + Math.PI, arrowCol);
+            nx = vx - fx * 105; ny = vy - fy * 105; nDeg = deg;
           } else if (action === 'right') {
-            const mx = sx + fx * 55, my = sy + fy * 55;
-            const ex = mx + rx * 75, ey = my + ry * 75;
-            addLine([[sx, sy], [mx, my], [ex, ey]], arrowCol, false, true, 5);
-            addArrowHead(ex, ey, rad + Math.PI / 2, arrowCol);
+            nx = vx + fx * 78 + rx * 85; ny = vy + fy * 78 + ry * 85; nDeg = deg + 90;
           } else if (action === 'left') {
-            const mx = sx + fx * 65, my = sy + fy * 65;
-            const ex = mx - rx * 80, ey = my - ry * 80;
-            addLine([[sx, sy], [mx, my], [ex, ey]], arrowCol, false, true, 5);
-            addArrowHead(ex, ey, rad - Math.PI / 2, arrowCol);
+            nx = vx + fx * 92 - rx * 92; ny = vy + fy * 92 - ry * 92; nDeg = deg - 90;
           } else if (action === 'uturn') {
-            const mx = sx + fx * 55, my = sy + fy * 55;
-            const mx2 = mx - rx * 75, my2 = my - ry * 75;
-            const ex = mx2 - fx * 60, ey = my2 - fy * 60;
-            addLine([[sx, sy], [mx, my], [mx2, my2], [ex, ey]], arrowCol, false, true, 5);
-            addArrowHead(ex, ey, rad + Math.PI, arrowCol);
+            nx = vx + fx * 65 - rx * 95; ny = vy + fy * 65 - ry * 95; nDeg = deg + 180;
           } else if (action === 'lane_left') {
-            const ex = sx + fx * 85 - rx * 65, ey = sy + fy * 85 - ry * 65;
-            addLine([[sx, sy], [ex, ey]], arrowCol, false, false, 5);
-            addArrowHead(ex, ey, Math.atan2(ey - sy, ex - sx), arrowCol);
+            nx = vx + fx * 105 - rx * 82; ny = vy + fy * 105 - ry * 82; nDeg = deg - 12;
           } else if (action === 'lane_right') {
-            const ex = sx + fx * 85 + rx * 65, ey = sy + fy * 85 + ry * 65;
-            addLine([[sx, sy], [ex, ey]], arrowCol, false, false, 5);
-            addArrowHead(ex, ey, Math.atan2(ey - sy, ex - sx), arrowCol);
+            nx = vx + fx * 105 + rx * 82; ny = vy + fy * 105 + ry * 82; nDeg = deg + 12;
           }
+          nx = Math.max(70, Math.min(cw - 70, nx));
+          ny = Math.max(70, Math.min(ch - 70, ny));
+          sceneItems.push({
+            type: 'car',
+            kind: v.kind,
+            isMy: v.kind === 'my',
+            x: Math.round(nx),
+            y: Math.round(ny),
+            angleDeg: nDeg
+          });
         }
       }
     }
