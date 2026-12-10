@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 약도 아래 설명 제거 및 '사진 넣기' 위치 이동&#10;• 펜·모형 선택 버튼 글자 제거 및 줄별 배치 정리&#10;• 모든 약도 도구 크기 확대, 꾸욱 눌러 위치 이동 및 우측 위 🧰 도구함 추가">
+<meta name="update-notes" content="• 도구 버튼 크기 소폭 축소 및 드래그 시 손끝 따라 이동&#10;• '보고서 저장' 버튼 추가 (공유하기 / 저장하기 선택)&#10;• 우측 상단 ☰ 메뉴 추가 (최근 저장·공유 내역 확인 및 불러오기)">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -344,17 +344,17 @@
   }
 
   .tool-btn {
-    padding: 8px 12px;
+    padding: 6px 10px;
     border-radius: 9px;
     border: 1px solid var(--border);
     background: var(--surface-2);
     color: var(--text);
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
   }
   .sketch-toolbar .tool-btn {
-    min-height: 36px;
+    min-height: 32px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -612,6 +612,7 @@
       <label for="importPngInput" class="btn-ghost" id="openImportBtn" style="cursor:pointer; margin:0;">📥 불러오기</label>
       <input type="file" id="importPngInput" accept="image/*" style="display:none;">
       <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
+      <button type="button" class="btn-ghost" id="menuBtn" aria-label="메뉴">☰ 메뉴</button>
     </div>
   </div>
 
@@ -812,36 +813,36 @@
     </div>
     <div class="sketch-toolbar" id="sketchToolbar">
       <div id="sketchPenRow" data-row-key="pen" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
-        <button type="button" class="tool-btn" data-tool-key="pen-black" data-tool="pen-black" aria-label="검정 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#181B20;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-red" data-tool="pen-red" aria-label="빨강 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#DC2626;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-blue" data-tool="pen-blue" aria-label="파랑 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#2563EB;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-orange" data-tool="pen-orange" aria-label="주황 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#EA580C;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-yellow" data-tool="pen-yellow" aria-label="노랑 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#EAB308;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:8px 12px; font-size:15px;"><span style="color:#16A34A;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="dashed" id="dashedBtn" style="padding:8px 12px;">┄ 점선</button>
+        <button type="button" class="tool-btn" data-tool-key="pen-black" data-tool="pen-black" aria-label="검정 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#181B20;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-red" data-tool="pen-red" aria-label="빨강 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#DC2626;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-blue" data-tool="pen-blue" aria-label="파랑 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#2563EB;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-orange" data-tool="pen-orange" aria-label="주황 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#EA580C;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-yellow" data-tool="pen-yellow" aria-label="노랑 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#EAB308;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:6px 10px; font-size:13.5px;"><span style="color:#16A34A;">●</span></button>
+        <button type="button" class="tool-btn" data-tool-key="dashed" id="dashedBtn" style="padding:6px 10px;">┄ 점선</button>
       </div>
       <div id="sketchCarRow" data-row-key="car" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
-        <button type="button" class="tool-btn" data-tool-key="car-my" data-tool="car-my" aria-label="자차" style="color:#DC2626; padding:8px 12px; font-size:16px;">🚗</button>
-        <button type="button" class="tool-btn" data-tool-key="car-ot" data-tool="car-ot" aria-label="대차" style="color:#2563EB; padding:8px 12px; font-size:16px;">🚙</button>
-        <button type="button" class="tool-btn" data-tool-key="car-moto" data-tool="car-moto" aria-label="이륜차" style="color:#0F766E; padding:8px 12px; font-size:16px;">🏍️</button>
-        <button type="button" class="tool-btn" data-tool-key="car-ped" data-tool="car-ped" aria-label="보행자" style="color:#2563EB; padding:8px 12px; font-size:16px;">🚶</button>
-        <button type="button" class="tool-btn" data-tool-key="car-bus" data-tool="car-bus" aria-label="버스" style="color:#2563EB; padding:8px 12px; font-size:16px;">🚌</button>
+        <button type="button" class="tool-btn" data-tool-key="car-my" data-tool="car-my" aria-label="자차" style="color:#DC2626; padding:6px 10px; font-size:14.5px;">🚗</button>
+        <button type="button" class="tool-btn" data-tool-key="car-ot" data-tool="car-ot" aria-label="대차" style="color:#2563EB; padding:6px 10px; font-size:14.5px;">🚙</button>
+        <button type="button" class="tool-btn" data-tool-key="car-moto" data-tool="car-moto" aria-label="이륜차" style="color:#0F766E; padding:6px 10px; font-size:14.5px;">🏍️</button>
+        <button type="button" class="tool-btn" data-tool-key="car-ped" data-tool="car-ped" aria-label="보행자" style="color:#2563EB; padding:6px 10px; font-size:14.5px;">🚶</button>
+        <button type="button" class="tool-btn" data-tool-key="car-bus" data-tool="car-bus" aria-label="버스" style="color:#2563EB; padding:6px 10px; font-size:14.5px;">🚌</button>
       </div>
       <div id="sketchSigRow" data-row-key="sig" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
-        <button type="button" class="tool-btn" data-tool-key="sig-red" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="38" height="16" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-yellow" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="38" height="16" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-green" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="38" height="16" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-left" data-tool="sig-left" aria-label="좌회전" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="48" height="16" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#475569"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-blink-red" data-tool="sig-blink-red" aria-label="적색점멸" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="28" height="16" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/></svg></button>
-        <button type="button" class="tool-btn" data-tool-key="sig-blink-yellow" data-tool="sig-blink-yellow" aria-label="황색점멸" style="display:inline-flex;align-items:center;padding:8px 10px;"><svg width="28" height="16" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-red" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-yellow" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-green" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="34" height="14" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-left" data-tool="sig-left" aria-label="좌회전" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="44" height="14" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-blink-red" data-tool="sig-blink-red" aria-label="적색점멸" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="24" height="14" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-blink-yellow" data-tool="sig-blink-yellow" aria-label="황색점멸" style="display:inline-flex;align-items:center;padding:6px 8px;"><svg width="24" height="14" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/></svg></button>
       </div>
       <div id="sketchActRow" data-row-key="act" style="display:flex; align-items:center; gap:6px; width:100%; flex-wrap:wrap;">
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="eraser" data-tool="eraser" style="padding:8px 11px;">지우개</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="undo" id="undoBtn" aria-label="되돌리기" style="font-size:16px; padding:7px 11px;">←</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="redo" id="redoBtn" aria-label="앞으로 가기" style="font-size:16px; padding:7px 11px;">→</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="clear" id="clearSketchBtn" aria-label="새로고침" style="font-size:16px; padding:7px 11px;">↻</button>
-        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="text" data-tool="text" style="padding:8px 11px;">텍스트</button>
-        <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:8px 12px;">완료</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="eraser" data-tool="eraser" style="padding:6px 9px;">지우개</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="undo" id="undoBtn" aria-label="되돌리기" style="font-size:14.5px; padding:6px 9px;">←</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="redo" id="redoBtn" aria-label="앞으로 가기" style="font-size:14.5px; padding:6px 9px;">→</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="clear" id="clearSketchBtn" aria-label="새로고침" style="font-size:14.5px; padding:6px 9px;">↻</button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="text" data-tool="text" style="padding:6px 9px;">텍스트</button>
+        <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:6px 10px;">완료</button>
       </div>
     </div>
     <div class="canvas-wrap">
@@ -863,8 +864,59 @@
   <div class="bottom-inner">
     <button type="button" class="btn-sub" id="previewBtn" style="padding:13px 16px; border-radius:12px; font-size:14px; font-weight:700;">미리보기</button>
     <button type="button" id="exportBtn" class="btn-export">
-      <span>📥 바로 이미지 저장</span>
+      <span>📥 보고서 저장</span>
     </button>
+  </div>
+</div>
+
+<!-- Menu / Saved History Modal -->
+<div class="modal-backdrop" id="menuModal">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-head">
+      <h3>☰ 최근 저장 내역</h3>
+      <button type="button" class="btn-sub" id="menuCloseBtn">닫기</button>
+    </div>
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+      저장하거나 공유한 보고서가 최근 순으로 보관돼요. 내용을 확인하거나 바로 불러올 수 있어요.
+    </div>
+    <div id="historyList" style="display:flex; flex-direction:column; gap:8px; max-height:58vh; overflow-y:auto;"></div>
+    <div id="historyEmptyMsg" style="display:none; padding:26px 12px; text-align:center; font-size:13px; color:var(--text-muted); border:1px dashed var(--border); border-radius:10px;">
+      아직 저장하거나 공유한 보고서 내역이 없어요.
+    </div>
+    <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+      <button type="button" class="btn-sub" id="historyClearAllBtn" style="font-size:12px; padding:7px 11px; color:var(--red); border-color:#FCA5A5;">내역 전체 비우기</button>
+    </div>
+  </div>
+</div>
+
+<!-- History Detail Modal -->
+<div class="modal-backdrop" id="historyDetailModal">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="modal-head">
+      <h3>📄 저장 내역 확인</h3>
+      <button type="button" class="btn-sub" id="historyDetailCloseBtn">닫기</button>
+    </div>
+    <div id="historyDetailMeta" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
+    <div id="historyDetailBody" style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px; font-size:13px; line-height:1.6; max-height:52vh; overflow-y:auto;"></div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button type="button" class="btn-sub" id="historyDetailDeleteBtn" style="padding:11px 12px; border-radius:10px; font-size:13px; font-weight:700; color:var(--red); border-color:#FCA5A5;">삭제</button>
+      <button type="button" class="btn-download" id="historyDetailLoadBtn" style="flex:1; border:none; cursor:pointer; padding:11px 14px; font-size:14px;">📥 이 내역 불러오기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Save or Share Modal -->
+<div class="modal-backdrop" id="saveShareModal">
+  <div class="modal-card" style="max-width:340px;">
+    <div class="modal-head">
+      <h3>보고서 저장</h3>
+      <button type="button" class="btn-sub" id="saveShareCloseBtn">닫기</button>
+    </div>
+    <div id="saveShareFilename" style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px; word-break:break-all;"></div>
+    <div style="display:flex; gap:10px;">
+      <button type="button" class="btn-sub" id="saveChoiceShareBtn" style="flex:1; padding:13px 10px; border-radius:10px; font-size:15px; font-weight:700; color:var(--navy); border-color:var(--navy);">📤 공유하기</button>
+      <button type="button" class="btn-download" id="saveChoiceSaveBtn" style="flex:1; border:none; cursor:pointer; padding:13px 10px; font-size:15px;">💾 저장하기</button>
+    </div>
   </div>
 </div>
 
@@ -1452,15 +1504,26 @@
 
     let pressTimer = null;
     let draggingBtn = null;
+    let ghostEl = null;
+    let dragOffX = 0, dragOffY = 0;
     let startX = 0, startY = 0;
     let suppressClick = false;
 
     function clearDragVisual(btn) {
+      if (ghostEl) {
+        ghostEl.remove();
+        ghostEl = null;
+      }
       if (!btn) return;
       btn.style.transform = '';
       btn.style.boxShadow = '';
       btn.style.zIndex = '';
       btn.style.opacity = '';
+      btn.style.borderStyle = '';
+    }
+    function positionGhost(x, y) {
+      if (!ghostEl) return;
+      ghostEl.style.transform = `translate3d(${x - dragOffX}px, ${y - dragOffY}px, 0) scale(1.12)`;
     }
     function getCoords(e) {
       if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -1481,10 +1544,26 @@
       pressTimer = setTimeout(() => {
         draggingBtn = btn;
         suppressClick = true;
-        btn.style.transform = 'scale(1.14)';
-        btn.style.boxShadow = '0 4px 12px rgba(0,0,0,0.22)';
-        btn.style.zIndex = '20';
-        btn.style.opacity = '0.92';
+        const rect = btn.getBoundingClientRect();
+        dragOffX = startX - rect.left;
+        dragOffY = startY - rect.top;
+        ghostEl = btn.cloneNode(true);
+        ghostEl.removeAttribute('id');
+        ghostEl.style.position = 'fixed';
+        ghostEl.style.left = '0px';
+        ghostEl.style.top = '0px';
+        ghostEl.style.width = rect.width + 'px';
+        ghostEl.style.height = rect.height + 'px';
+        ghostEl.style.margin = '0';
+        ghostEl.style.pointerEvents = 'none';
+        ghostEl.style.zIndex = '9999';
+        ghostEl.style.boxShadow = '0 8px 20px rgba(0,0,0,0.24)';
+        ghostEl.style.opacity = '0.95';
+        ghostEl.style.transformOrigin = 'center center';
+        document.body.appendChild(ghostEl);
+        positionGhost(startX, startY);
+        btn.style.opacity = '0.28';
+        btn.style.borderStyle = 'dashed';
         if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
       }, 340);
     }
@@ -1498,6 +1577,7 @@
         return;
       }
       if (e.cancelable) e.preventDefault();
+      positionGhost(pt.x, pt.y);
       if (isOverElement(toolboxToggleBtn, pt.x, pt.y)) {
         toolboxToggleBtn.classList.add('toolbox-drop-hover');
         return;
@@ -3595,10 +3675,262 @@
     setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
   }
 
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+    const bin = atob(parts[1]);
+    const len = bin.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+
+  async function triggerImageShare(dataUrl, filename) {
+    if (window.AndroidBridge && window.AndroidBridge.shareImage) {
+      try {
+        window.AndroidBridge.shareImage(dataUrl, filename);
+        return;
+      } catch (err) {}
+    }
+    try {
+      const blob = dataUrlToBlob(dataUrl);
+      const file = new File([blob], filename || '출동보고서.png', { type: blob.type || 'image/png' });
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        await navigator.share({ files: [file], title: filename || '출동 보고서' });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+    if (window.AndroidBridge) {
+      triggerImageDownload(dataUrl, filename);
+      alert('현재 앱 버전에서는 바로 공유하기를 지원하지 않아 갤러리에 저장했어요. 갤러리에서 공유하거나 앱 업데이트 후 이용해 주세요.');
+    } else {
+      triggerImageDownload(dataUrl, filename);
+      alert('이 브라우저에서는 바로 공유하기가 지원되지 않아 파일로 저장했어요.');
+    }
+  }
+
   const exportBtn = document.getElementById('exportBtn');
-  exportBtn.addEventListener('click', () => {
-    const { dataUrl, filename } = makeReportData();
+  const saveShareModal = document.getElementById('saveShareModal');
+  const saveShareFilename = document.getElementById('saveShareFilename');
+  const saveShareCloseBtn = document.getElementById('saveShareCloseBtn');
+  const saveChoiceSaveBtn = document.getElementById('saveChoiceSaveBtn');
+  const saveChoiceShareBtn = document.getElementById('saveChoiceShareBtn');
+  let pendingReportExport = null;
+
+  function closeSaveShareModal() {
+    saveShareModal.classList.remove('open');
+  }
+  saveShareCloseBtn.addEventListener('click', closeSaveShareModal);
+  saveShareModal.addEventListener('click', (e) => {
+    if (e.target === saveShareModal) closeSaveShareModal();
+  });
+  const HISTORY_KEY = PREFIX + 'saved_history_v1';
+  const menuBtn = document.getElementById('menuBtn');
+  const menuModal = document.getElementById('menuModal');
+  const menuCloseBtn = document.getElementById('menuCloseBtn');
+  const historyListEl = document.getElementById('historyList');
+  const historyEmptyMsg = document.getElementById('historyEmptyMsg');
+  const historyClearAllBtn = document.getElementById('historyClearAllBtn');
+  const historyDetailModal = document.getElementById('historyDetailModal');
+  const historyDetailCloseBtn = document.getElementById('historyDetailCloseBtn');
+  const historyDetailMeta = document.getElementById('historyDetailMeta');
+  const historyDetailBody = document.getElementById('historyDetailBody');
+  const historyDetailDeleteBtn = document.getElementById('historyDetailDeleteBtn');
+  const historyDetailLoadBtn = document.getElementById('historyDetailLoadBtn');
+  let activeHistoryId = null;
+  let clearAllConfirmArmed = false;
+
+  function loadHistoryList() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeHistoryList(list) {
+    const trimmed = list.slice(0, 20);
+    for (let keep = trimmed.length; keep >= 1; keep--) {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed.slice(0, keep)));
+        return;
+      } catch (e) {}
+    }
+  }
+
+  function formatHistoryTime(ts) {
+    const d = new Date(ts);
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${mm}/${dd} ${hh}:${mi}`;
+  }
+
+  function buildHistorySummary(payload) {
+    const f = (payload && payload.fields) || {};
+    const parts = [];
+    const myDesc = [f.my_car, f.my_plate, f.my_ins].filter(Boolean).join(' · ');
+    if (myDesc) parts.push('자차: ' + myDesc);
+    const otDesc = [f.ot_car, f.ot_plate, f.ot_ins].filter(Boolean).join(' · ');
+    if (otDesc) parts.push('대차: ' + otDesc);
+    if (!parts.length && f.my_name) parts.push('성함: ' + f.my_name);
+    if (!parts.length && f.note) parts.push(f.note.slice(0, 40));
+    return parts.join(' / ') || '작성된 차량 정보 없음';
+  }
+
+  function saveReportHistory(action, filename) {
+    try {
+      const payload = buildExportPayload();
+      if (Array.isArray(payload.sceneItems)) {
+        payload.sceneItems = payload.sceneItems.filter(it => !(it.type === 'photo' && it.src && it.src.length > 150000));
+      }
+      const entry = {
+        id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
+        savedAt: Date.now(),
+        action: action || '저장',
+        filename: filename || '출동보고서.png',
+        summary: buildHistorySummary(payload),
+        payload
+      };
+      const list = loadHistoryList();
+      list.unshift(entry);
+      writeHistoryList(list);
+    } catch (e) {}
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function openHistoryDetail(entry) {
+    if (!entry) return;
+    activeHistoryId = entry.id;
+    const f = (entry.payload && entry.payload.fields) || {};
+    historyDetailMeta.textContent = `${formatHistoryTime(entry.savedAt)} · ${entry.action} · ${entry.filename}`;
+    const rows = [
+      ['자차 차종/번호', [f.my_car, f.my_plate].filter(Boolean).join(' / ')],
+      ['자차 보험사', f.my_ins],
+      ['자차 성함/연락처', [f.my_name, f.my_phone].filter(Boolean).join(' · ')],
+      ['자차 수리처', f.my_repair],
+      ['대차 차종/번호', [f.ot_car, f.ot_plate].filter(Boolean).join(' / ')],
+      ['대차 보험사', f.ot_ins],
+      ['대차 성함/연락처', [f.ot_name, f.ot_phone].filter(Boolean).join(' · ')],
+      ['대차 수리처', f.ot_repair],
+      ['특이사항', f.note]
+    ].filter(([, v]) => v && String(v).trim());
+
+    if (!rows.length) {
+      historyDetailBody.innerHTML = '<div style="color:var(--text-muted);">입력된 텍스트 항목이 없어요. (약도만 포함되었을 수 있어요)</div>';
+    } else {
+      historyDetailBody.innerHTML = rows.map(([k, v]) =>
+        `<div style="margin-bottom:4px;"><strong style="color:var(--navy);">${escapeHtml(k)}:</strong> ${escapeHtml(v)}</div>`
+      ).join('');
+    }
+    historyDetailModal.classList.add('open');
+  }
+
+  function renderHistoryList() {
+    const list = loadHistoryList();
+    historyListEl.innerHTML = '';
+    clearAllConfirmArmed = false;
+    historyClearAllBtn.textContent = '내역 전체 비우기';
+    if (!list.length) {
+      historyEmptyMsg.style.display = 'block';
+      historyClearAllBtn.style.display = 'none';
+      return;
+    }
+    historyEmptyMsg.style.display = 'none';
+    historyClearAllBtn.style.display = 'inline-block';
+    list.forEach(entry => {
+      const card = document.createElement('div');
+      card.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--surface-2); display:flex; flex-direction:column; gap:6px;';
+      const badgeColor = entry.action === '공유' ? '#2563EB' : '#0F766E';
+      card.innerHTML = `
+        <div style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--text-muted);">
+          <span style="background:${badgeColor}; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700; font-size:10.5px;">${escapeHtml(entry.action)}</span>
+          <span style="font-weight:700; color:var(--text);">${escapeHtml(formatHistoryTime(entry.savedAt))}</span>
+          <span style="margin-left:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:150px;">${escapeHtml(entry.filename)}</span>
+        </div>
+        <div style="font-size:13px; font-weight:600; color:var(--text); word-break:break-word;">${escapeHtml(entry.summary)}</div>
+        <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:2px;">
+          <button type="button" class="tool-btn hist-view-btn" style="padding:5px 10px; font-size:12px;">👁️ 확인</button>
+          <button type="button" class="tool-btn hist-load-btn" style="padding:5px 10px; font-size:12px; background:var(--navy); color:#fff; border-color:var(--navy);">📥 불러오기</button>
+        </div>
+      `;
+      card.querySelector('.hist-view-btn').addEventListener('click', () => openHistoryDetail(entry));
+      card.querySelector('.hist-load-btn').addEventListener('click', () => {
+        if (entry.payload && applyImportedPayload(entry.payload)) {
+          menuModal.classList.remove('open');
+          showImportNotice('최근 저장 내역을 불러왔어요!', false);
+        }
+      });
+      historyListEl.appendChild(card);
+    });
+  }
+
+  menuBtn.addEventListener('click', () => {
+    renderHistoryList();
+    menuModal.classList.add('open');
+  });
+  menuCloseBtn.addEventListener('click', () => menuModal.classList.remove('open'));
+  menuModal.addEventListener('click', (e) => {
+    if (e.target === menuModal) menuModal.classList.remove('open');
+  });
+  historyClearAllBtn.addEventListener('click', () => {
+    if (!clearAllConfirmArmed) {
+      clearAllConfirmArmed = true;
+      historyClearAllBtn.textContent = '한 번 더 누르면 전체 삭제';
+      return;
+    }
+    localStorage.removeItem(HISTORY_KEY);
+    renderHistoryList();
+  });
+  historyDetailCloseBtn.addEventListener('click', () => historyDetailModal.classList.remove('open'));
+  historyDetailModal.addEventListener('click', (e) => {
+    if (e.target === historyDetailModal) historyDetailModal.classList.remove('open');
+  });
+  historyDetailDeleteBtn.addEventListener('click', () => {
+    if (!activeHistoryId) return;
+    const next = loadHistoryList().filter(it => it.id !== activeHistoryId);
+    writeHistoryList(next);
+    historyDetailModal.classList.remove('open');
+    renderHistoryList();
+  });
+  historyDetailLoadBtn.addEventListener('click', () => {
+    const item = loadHistoryList().find(it => it.id === activeHistoryId);
+    if (item && item.payload && applyImportedPayload(item.payload)) {
+      historyDetailModal.classList.remove('open');
+      menuModal.classList.remove('open');
+      showImportNotice('최근 저장 내역을 불러왔어요!', false);
+    }
+  });
+
+  saveChoiceSaveBtn.addEventListener('click', () => {
+    if (!pendingReportExport) return;
+    const { dataUrl, filename } = pendingReportExport;
+    closeSaveShareModal();
+    saveReportHistory('저장', filename);
     triggerImageDownload(dataUrl, filename);
+  });
+  saveChoiceShareBtn.addEventListener('click', () => {
+    if (!pendingReportExport) return;
+    const { dataUrl, filename } = pendingReportExport;
+    closeSaveShareModal();
+    saveReportHistory('공유', filename);
+    triggerImageShare(dataUrl, filename);
+  });
+
+  exportBtn.addEventListener('click', () => {
+    pendingReportExport = makeReportData();
+    if (saveShareFilename) {
+      saveShareFilename.textContent = pendingReportExport.filename + ' · 저장하거나 바로 공유할 수 있어요.';
+    }
+    saveShareModal.classList.add('open');
   });
 
   let zoomPct = 0; // 0 = fit whole page
@@ -3687,6 +4019,7 @@
   });
 
   downloadLink.addEventListener('click', (e) => {
+    saveReportHistory('저장', downloadLink.download || '출동보고서.png');
     if (window.AndroidBridge && previewImg.src) {
       e.preventDefault();
       triggerImageDownload(previewImg.src, downloadLink.download || '출동보고서.png');
