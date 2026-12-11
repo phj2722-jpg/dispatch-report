@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 관리자(박희종) 로그인 시 비밀번호 확인 추가&#10;• 관리자 사용자 삭제 및 신규·차단 사용자 승인 기능 추가">
+<meta name="update-notes" content="• 두 앱 사용자 목록 통합 및 사용중지·사용승인 클릭 전환 추가&#10;• 관리자 앱 실시간 승인 요청 알림 및 요청 버튼 대기 안내 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -1230,11 +1230,15 @@
     <h3 id="dpLockTitle" style="margin:0 0 8px; font-size:18px; font-weight:800;">관리자 승인 대기 중</h3>
     <div id="dpLockDesc" style="font-size:13.5px; color:var(--muted); line-height:1.55; margin-bottom:16px; white-space:pre-line;"></div>
     <div style="display:flex; flex-direction:column; gap:8px;">
-      <button type="button" class="btn-primary" id="dpReqApprovalBtn">📩 관리자에게 승인 요청하기</button>
-      <button type="button" class="btn-sub" id="dpRecheckApprovalBtn">🔄 승인 여부 확인</button>
+      <button type="button" class="btn-primary" id="dpReqApprovalBtn" style="transition:transform 0.1s ease, opacity 0.15s ease;">📩 관리자에게 승인 요청하기</button>
+      <button type="button" class="btn-sub" id="dpRecheckApprovalBtn" style="transition:transform 0.1s ease, opacity 0.15s ease;">🔄 승인 여부 확인</button>
     </div>
   </div>
 </div>
+<style>
+  #dpReqApprovalBtn:active, #dpRecheckApprovalBtn:active { transform: scale(0.95); opacity: 0.8; }
+</style>
+<div id="dpAdminReqToast" style="display:none; position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:9998; background:#B45309; color:#fff; padding:10px 16px; border-radius:12px; font-size:13.5px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,0.25); cursor:pointer; max-width:92vw; text-align:center;"></div>
 
 <script>
 (function() {
@@ -6617,7 +6621,7 @@ ${description}
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           secret: DP_SECRET,
-          room: '__DISPATCH_USER__',
+          room: '__USER__',
           sender: name,
           text: phone,
           source: 'dispatch_app_user'
@@ -6627,12 +6631,40 @@ ${description}
     loadDispatchUsers(false);
   }
 
+  let dpKnownPendingKeys = new Set();
+  let dpPendingInitialized = false;
+
+  function showDpAdminBanner(names) {
+    const el = document.getElementById('dpAdminReqToast');
+    if (!el) return;
+    el.textContent = '🔔 ' + names.join(', ') + ' 님이 사용 승인을 요청했습니다! (눌러서 확인)';
+    el.style.display = 'block';
+    el.onclick = () => {
+      el.style.display = 'none';
+      if (dpUsersModal) { dpUsersModal.classList.add('open'); loadDispatchUsers(false); }
+    };
+  }
+
   function updateDpUsersBadge() {
     const btn = document.getElementById('dispatchUsersBtn');
     if (!btn) return;
-    if (!isMeDpAdmin()) { btn.textContent = '👥 사용자'; return; }
-    const pending = dpUsersCache.filter(u => !u.admin && u.status === 'pending').length;
-    btn.textContent = pending > 0 ? `👥 🔔${pending}` : '👥 사용자';
+    if (!isMeDpAdmin()) {
+      btn.textContent = '👥 사용자';
+      const t = document.getElementById('dpAdminReqToast');
+      if (t) t.style.display = 'none';
+      return;
+    }
+    const pending = dpUsersCache.filter(u => !u.admin && u.status === 'pending');
+    btn.textContent = pending.length ? `👥 🔔${pending.length}` : '👥 사용자';
+    const currKeys = new Set(pending.map(u => u.name + '|' + dpDigits(u.phone)));
+    if (dpPendingInitialized) {
+      const newReqs = pending.filter(u => !dpKnownPendingKeys.has(u.name + '|' + dpDigits(u.phone)));
+      if (newReqs.length) showDpAdminBanner(newReqs.map(u => u.name));
+    } else if (pending.length) {
+      showDpAdminBanner(pending.map(u => u.name));
+    }
+    dpKnownPendingKeys = currKeys;
+    dpPendingInitialized = true;
   }
 
   function updateDpAccessLock() {
@@ -6650,14 +6682,14 @@ ${description}
     const reqBtn = document.getElementById('dpReqApprovalBtn');
     if (st === 'blocked') {
       if (icon) icon.textContent = '🚫';
-      if (title) title.textContent = '사용이 제한되었습니다';
-      if (desc) desc.textContent = '관리자에 의해 삭제된 계정입니다.\n다시 사용하려면 승인을 요청해 주세요.';
-      if (reqBtn) reqBtn.style.display = 'block';
+      if (title) title.textContent = '사용이 중지되었습니다';
+      if (desc) desc.textContent = '관리자에 의해 사용이 중지된 계정입니다.\n다시 사용하려면 아래 버튼을 눌러 승인을 요청해 주세요.';
+      if (reqBtn) { reqBtn.style.display = 'block'; reqBtn.textContent = '📩 관리자에게 승인 요청하기'; reqBtn.disabled = false; }
     } else {
       if (icon) icon.textContent = '⏳';
       if (title) title.textContent = '관리자 승인 대기 중';
-      if (desc) desc.textContent = '관리자에게 사용 승인 요청이 전달되었습니다.\n승인이 완료되면 아래 확인 버튼을 눌러 주세요.';
-      if (reqBtn) reqBtn.style.display = 'none';
+      if (desc) desc.textContent = '관리자에게 사용 승인 요청을 보냈습니다.\n승인이 완료될 때까지 잠시만 기다려 주세요.';
+      if (reqBtn) { reqBtn.style.display = 'block'; reqBtn.textContent = '📩 승인 요청 다시 보내기'; reqBtn.disabled = false; }
     }
   }
 
@@ -6673,9 +6705,9 @@ ${description}
   function renderDpUsersBody() {
     if (!dpUsersBody) return;
     const amAdmin = isMeDpAdmin();
+    const visible = dpUsersCache.filter(u => amAdmin ? true : (u.status === 'approved' || u.admin));
     const pending = amAdmin ? dpUsersCache.filter(u => !u.admin && u.status === 'pending') : [];
-    const active = dpUsersCache.filter(u => u.status === 'approved');
-    if (!active.length && !pending.length) {
+    if (!visible.length && !pending.length) {
       dpUsersBody.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:16px 0;">아직 등록된 사용자가 없어요.</div>';
       return;
     }
@@ -6687,16 +6719,21 @@ ${description}
         + pending.map(u => `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px dashed rgba(0,0,0,0.1);">
           <div><b>${escHtml(u.name)}</b> <span style="font-size:12px;">${escHtml(u.phone)}</span></div>
           <div style="display:flex; gap:4px;">
-            <button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-dpuact="approved" data-dpuid="${escHtml(u.latestId)}">✅ 승인</button>
-            <button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px;" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">거절</button>
+            <button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-dpuact="approved" data-dpuid="${escHtml(u.latestId)}">사용승인</button>
+            <button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px;" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">사용중지</button>
           </div></div>`).join('')
         + `</div>`;
     }
-    html += active.map(u => {
+    html += visible.map(u => {
       const tel = u.phone.replace(/[^0-9]/g, '');
-      const badge = u.admin ? '<span style="margin-left:6px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309;">👑 관리자</span>' : '';
-      const delBtn = (amAdmin && !u.admin && u.latestId)
-        ? `<button type="button" class="btn-sub" style="padding:4px 8px; font-size:11.5px; color:var(--red);" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">삭제</button>`
+      const stBadge = u.admin ? '' : (u.status === 'blocked'
+        ? '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEE2E2; color:#B91C1C;">사용중지</span>'
+        : (u.status === 'pending' ? '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309;">승인대기</span>' : '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#DCFCE7; color:#15803D;">사용중</span>'));
+      const badge = (u.admin ? '<span style="margin-left:6px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309;">👑 관리자</span>' : '') + stBadge;
+      const toggleBtn = (amAdmin && !u.admin && u.latestId)
+        ? (u.status === 'approved'
+          ? `<button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px; color:var(--red);" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">사용중지</button>`
+          : `<button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-dpuact="approved" data-dpuid="${escHtml(u.latestId)}">사용승인</button>`)
         : '';
       return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-sub, #f8fafc);">
         <div>
@@ -6705,7 +6742,7 @@ ${description}
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
           ${tel ? `<a href="tel:${tel}" style="font-weight:700; font-size:13px; color:var(--accent); text-decoration:none; padding:5px 10px; border-radius:8px; background:rgba(37,99,235,0.1);">📞 ${escHtml(u.phone)}</a>` : `<span>${escHtml(u.phone)}</span>`}
-          ${delBtn}
+          ${toggleBtn}
         </div>
       </div>`;
     }).join('');
@@ -6728,7 +6765,8 @@ ${description}
       const rows = (data && data.items) ? data.items : [];
       const map = new Map();
       for (const r of rows) {
-        if (String(r.room || '').trim() !== '__DISPATCH_USER__') continue;
+        const rm = String(r.room || '').trim();
+        if (rm !== '__USER__' && rm !== '__DISPATCH_USER__') continue;
         const n = String(r.sender || '').trim();
         const p = formatDpPhone010(r.rawText || '');
         if (!n || !p) continue;
@@ -6830,14 +6868,31 @@ ${description}
     dpReqApprBtn.addEventListener('click', () => {
       const me = getMyDpProfile();
       if (!me) return;
+      const desc = document.getElementById('dpLockDesc');
+      const icon = document.getElementById('dpLockIcon');
+      const title = document.getElementById('dpLockTitle');
+      if (icon) icon.textContent = '⏳';
+      if (title) title.textContent = '관리자 승인 대기 중';
+      if (desc) desc.textContent = '관리자에게 사용 승인 요청을 보냈습니다.\n승인이 완료될 때까지 잠시만 기다려 주세요.';
+      dpReqApprBtn.textContent = '✅ 승인 요청을 보냈습니다';
+      dpReqApprBtn.disabled = true;
+      setTimeout(() => { dpReqApprBtn.disabled = false; dpReqApprBtn.textContent = '📩 승인 요청 다시 보내기'; }, 1500);
       const myRow = dpUsersCache.find(u => u.name === String(me.name || '').trim() && dpDigits(u.phone) === dpDigits(me.phone));
-      if (myRow) setDpUserStatus(myRow, 'pending');
+      if (myRow) {
+        myRow.status = 'pending';
+        fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET) + '&action=updateStatus&id=' + encodeURIComponent(myRow.latestId) + '&status=pending').catch(() => {});
+      } else {
+        registerDispatchUserToSheet(me.name, me.phone);
+      }
     });
   }
   const dpRecheckBtn = document.getElementById('dpRecheckApprovalBtn');
   if (dpRecheckBtn) {
     dpRecheckBtn.addEventListener('click', () => loadDispatchUsers(false));
   }
+  setInterval(() => {
+    if (!document.hidden) loadDispatchUsers(false);
+  }, 10000);
 
   try {
     const savedDpProf = localStorage.getItem(DP_PROF_KEY);

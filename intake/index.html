@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="color-scheme" content="light dark">
-<meta name="update-notes" content="• 관리자(박희종) 로그인 시 비밀번호 확인 추가&#10;• 관리자 사용자 삭제 및 승인 요청·승인 기능 추가">
+<meta name="update-notes" content="• 두 앱 사용자 목록 통합 및 사용중지·사용승인 클릭 전환 추가&#10;• 관리자 앱 실시간 승인 요청 알림 및 요청 버튼 대기 안내 추가">
 <title>차량 입고 내역</title>
 <style>
   :root {
@@ -635,11 +635,15 @@
       <h3 id="lockTitle" style="margin:0 0 8px; font-size:18px; font-weight:800;">사용이 제한되었습니다</h3>
       <div id="lockDesc" style="font-size:13.5px; color:var(--muted); line-height:1.55; margin-bottom:16px; white-space:pre-line;"></div>
       <div style="display:flex; flex-direction:column; gap:8px;">
-        <button type="button" class="btn-primary" id="requestApprovalBtn">📩 관리자에게 승인 요청하기</button>
-        <button type="button" class="btn-sub" id="recheckApprovalBtn">🔄 승인 여부 확인</button>
+        <button type="button" class="btn-primary" id="requestApprovalBtn" style="transition:transform 0.1s ease, opacity 0.15s ease;">📩 관리자에게 승인 요청하기</button>
+        <button type="button" class="btn-sub" id="recheckApprovalBtn" style="transition:transform 0.1s ease, opacity 0.15s ease;">🔄 승인 여부 확인</button>
       </div>
     </div>
   </div>
+  <style>
+    #requestApprovalBtn:active, #recheckApprovalBtn:active { transform: scale(0.95); opacity: 0.8; }
+  </style>
+  <div id="adminReqToast" style="display:none; position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:9998; background:#B45309; color:#fff; padding:10px 16px; border-radius:12px; font-size:13.5px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,0.25); cursor:pointer; max-width:92vw; text-align:center;"></div>
 
 <script>
 const STORAGE_KEY = 'intake_items_v1';
@@ -749,7 +753,8 @@ function saveProfileLocal(profile) {
 }
 
 function isUserRow(row) {
-  return String((row && row.room) || '').trim() === USER_ROOM;
+  const rm = String((row && row.room) || '').trim();
+  return rm === USER_ROOM || rm === '__DISPATCH_USER__';
 }
 
 function userKey(name, phone) {
@@ -832,12 +837,41 @@ function mergeMyProfile() {
   updateUsersBadge();
 }
 
+let knownPendingKeys = new Set();
+let pendingAlertInitialized = false;
+
+function showAdminReqBanner(names) {
+  const el = document.getElementById('adminReqToast');
+  if (!el) return;
+  el.textContent = '🔔 ' + names.join(', ') + ' 님이 사용 승인을 요청했습니다! (눌러서 확인)';
+  el.style.display = 'block';
+  el.onclick = () => {
+    el.style.display = 'none';
+    const um = document.getElementById('usersModal');
+    if (um) { um.classList.add('open'); renderUsers(); }
+  };
+}
+
 function updateUsersBadge() {
   const btn = document.getElementById('usersBtn');
   if (!btn) return;
-  if (!isMeAdmin()) { btn.textContent = '👥'; return; }
-  const pending = appUsers.filter(function (u) { return !u.admin && u.status === 'pending'; }).length;
-  btn.textContent = pending > 0 ? ('👥 🔔' + pending) : '👥';
+  if (!isMeAdmin()) {
+    btn.textContent = '👥';
+    const toast = document.getElementById('adminReqToast');
+    if (toast) toast.style.display = 'none';
+    return;
+  }
+  const pending = appUsers.filter(function (u) { return !u.admin && u.status === 'pending'; });
+  btn.textContent = pending.length ? ('👥 🔔' + pending.length) : '👥';
+  const currKeys = new Set(pending.map(u => userKey(u.name, u.phone)));
+  if (pendingAlertInitialized) {
+    const newReqs = pending.filter(u => !knownPendingKeys.has(userKey(u.name, u.phone)));
+    if (newReqs.length) showAdminReqBanner(newReqs.map(u => u.name));
+  } else if (pending.length) {
+    showAdminReqBanner(pending.map(u => u.name));
+  }
+  knownPendingKeys = currKeys;
+  pendingAlertInitialized = true;
 }
 
 function updateAccessLock() {
@@ -862,13 +896,21 @@ function updateAccessLock() {
   if (st === 'pending') {
     if (icon) icon.textContent = '⏳';
     if (title) title.textContent = '관리자 승인 대기 중';
-    if (desc) desc.textContent = '관리자에게 사용 승인 요청을 보냈습니다.\n승인이 완료되면 아래 확인 버튼을 눌러 주세요.';
-    if (reqBtn) reqBtn.style.display = 'none';
+    if (desc) desc.textContent = '관리자에게 사용 승인 요청을 보냈습니다.\n승인이 완료될 때까지 잠시만 기다려 주세요.';
+    if (reqBtn) {
+      reqBtn.style.display = 'block';
+      reqBtn.textContent = '📩 승인 요청 다시 보내기';
+      reqBtn.disabled = false;
+    }
   } else {
     if (icon) icon.textContent = '🚫';
-    if (title) title.textContent = '사용이 제한되었습니다';
-    if (desc) desc.textContent = '관리자에 의해 삭제된 계정입니다.\n다시 사용하려면 승인을 요청해 주세요.';
-    if (reqBtn) reqBtn.style.display = 'block';
+    if (title) title.textContent = '사용이 중지되었습니다';
+    if (desc) desc.textContent = '관리자에 의해 사용이 중지된 계정입니다.\n다시 사용하려면 아래 버튼을 눌러 승인을 요청해 주세요.';
+    if (reqBtn) {
+      reqBtn.style.display = 'block';
+      reqBtn.textContent = '📩 관리자에게 승인 요청하기';
+      reqBtn.disabled = false;
+    }
   }
 }
 
@@ -887,11 +929,12 @@ function renderUsers() {
   if (!list) return;
   const amAdmin = isMeAdmin();
   const visibleUsers = appUsers.filter(function (u) {
-    if (amAdmin) return u.status !== 'blocked';
-    return u.status !== 'blocked' && u.status !== 'pending';
+    if (amAdmin) return true;
+    return u.status === 'approved' || u.admin;
   });
   const pendingUsers = amAdmin ? appUsers.filter(function (u) { return !u.admin && u.status === 'pending'; }) : [];
-  if (count) count.textContent = '설치된 사용자 ' + visibleUsers.filter(u => u.status !== 'pending').length + '명' + (pendingUsers.length ? ' · 승인 대기 ' + pendingUsers.length + '명' : '');
+  const activeCount = visibleUsers.filter(u => u.status === 'approved' || u.admin).length;
+  if (count) count.textContent = '사용 가능 ' + activeCount + '명 · 전체 ' + visibleUsers.length + '명' + (pendingUsers.length ? ' · 승인 대기 ' + pendingUsers.length + '명' : '');
 
   if (!visibleUsers.length) {
     list.innerHTML = '<div class="user-empty">아직 등록된 사용자가 없어요.<br>🔄 를 눌러 시트에서 다시 불러와 보세요.</div>';
@@ -907,20 +950,25 @@ function renderUsers() {
         return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px dashed rgba(0,0,0,0.1);">'
           + '<div><b>' + esc(u.name) + '</b> <span style="font-size:12px;">' + esc(formatPhone(u.phone)) + '</span></div>'
           + '<div style="display:flex; gap:4px;">'
-          + '<button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-uact="approve" data-ukey="' + k + '">✅ 승인</button>'
-          + '<button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px;" data-uact="block" data-ukey="' + k + '">거절</button>'
+          + '<button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-uact="approve" data-ukey="' + k + '">사용승인</button>'
+          + '<button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px;" data-uact="block" data-ukey="' + k + '">사용중지</button>'
           + '</div></div>';
       }).join('')
       + '</div>';
   }
 
-  html += visibleUsers.filter(function (u) { return u.status !== 'pending'; }).map(function (u) {
+  html += visibleUsers.map(function (u) {
     const telHref = u.phone ? 'tel:' + phoneDigits(u.phone) : '';
     const k = esc(userKey(u.name, u.phone));
+    const stBadge = u.admin ? '' : (u.status === 'blocked'
+      ? '<span class="me-badge" style="background:#FEE2E2;color:#B91C1C;">사용중지</span>'
+      : (u.status === 'pending' ? '<span class="me-badge" style="background:#FEF3C7;color:#B45309;">승인대기</span>' : '<span class="me-badge" style="background:#DCFCE7;color:#15803D;">사용중</span>'));
     const badges = (u.admin ? '<span class="me-badge" style="background:#FEF3C7;color:#B45309;">👑 관리자</span>' : '')
-      + (u.mine ? '<span class="me-badge">나</span>' : '');
-    const delBtn = (amAdmin && !u.admin && u.latestId)
-      ? '<button type="button" class="btn-sub" style="padding:4px 8px; font-size:11.5px; color:var(--red-tx);" data-uact="block" data-ukey="' + k + '">삭제</button>'
+      + (u.mine ? '<span class="me-badge">나</span>' : '') + stBadge;
+    const toggleBtn = (amAdmin && !u.admin && u.latestId)
+      ? (u.status === 'approved'
+        ? '<button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px; color:var(--red-tx);" data-uact="block" data-ukey="' + k + '">사용중지</button>'
+        : '<button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-uact="approve" data-ukey="' + k + '">사용승인</button>')
       : '';
     return '<div class="user-row" data-key="' + k + '">'
       + '<div class="user-main">'
@@ -929,7 +977,7 @@ function renderUsers() {
       + '</div>'
       + '<div style="display:flex; align-items:center; gap:6px;">'
       + (u.phone ? '<a class="user-phone" href="' + telHref + '">📞 ' + esc(formatPhone(u.phone)) + '</a>' : '<span class="user-date">연락처 없음</span>')
-      + delBtn
+      + toggleBtn
       + '</div></div>';
   }).join('');
 
@@ -1768,12 +1816,27 @@ if (reqApprBtn) {
   reqApprBtn.addEventListener('click', () => {
     const me = getProfile();
     if (!me) return;
+    const desc = document.getElementById('lockDesc');
+    const icon = document.getElementById('lockIcon');
+    const title = document.getElementById('lockTitle');
+    if (icon) icon.textContent = '⏳';
+    if (title) title.textContent = '관리자 승인 대기 중';
+    if (desc) desc.textContent = '관리자에게 사용 승인 요청을 보냈습니다.\n승인이 완료될 때까지 잠시만 기다려 주세요.';
+    reqApprBtn.textContent = '✅ 승인 요청을 보냈습니다';
+    reqApprBtn.disabled = true;
+    setTimeout(() => { reqApprBtn.disabled = false; reqApprBtn.textContent = '📩 승인 요청 다시 보내기'; }, 1500);
     const myRow = appUsers.find(u => userKey(u.name, u.phone) === userKey(me.name, me.phone));
     if (myRow && myRow.latestId) {
-      setSheetUserStatus(myRow, 'pending');
+      myRow.status = 'pending';
+      pushStatus(myRow.latestId, 'pending');
+    } else {
+      postProfile(me).then(() => syncFromSheet(false));
     }
   });
 }
+setInterval(() => {
+  if (!document.hidden) syncFromSheet(false);
+}, 10000);
 const recheckApprBtn = document.getElementById('recheckApprovalBtn');
 if (recheckApprBtn) {
   recheckApprBtn.addEventListener('click', () => syncFromSheet(true));
