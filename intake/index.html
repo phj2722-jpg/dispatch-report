@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="color-scheme" content="light dark">
-<meta name="update-notes" content="• 삭제 시 확인 창 추가&#10;• 삭제된 내역 보기 및 복원/영구삭제 기능 추가">
+<meta name="update-notes" content="• 관리자(박희종) 사용자 삭제 및 재승인 요청·승인 기능 추가&#10;• 삭제 시 확인 창 및 삭제된 내역(복원·영구삭제) 추가">
 <title>차량 입고 내역</title>
 <style>
   :root {
@@ -624,6 +624,19 @@
     </div>
   </div>
 
+  <!-- 접근 제한 / 승인 대기 오버레이 -->
+  <div id="accessLockOverlay" style="display:none; position:fixed; inset:0; z-index:9999; background:var(--bg); align-items:center; justify-content:center; padding:20px;">
+    <div class="modal-card" style="max-width:360px; text-align:center; padding:24px 18px;">
+      <div id="lockIcon" style="font-size:40px; margin-bottom:10px;">🚫</div>
+      <h3 id="lockTitle" style="margin:0 0 8px; font-size:18px; font-weight:800;">사용이 제한되었습니다</h3>
+      <div id="lockDesc" style="font-size:13.5px; color:var(--muted); line-height:1.55; margin-bottom:16px; white-space:pre-line;"></div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="btn-primary" id="requestApprovalBtn">📩 관리자에게 승인 요청하기</button>
+        <button type="button" class="btn-sub" id="recheckApprovalBtn">🔄 승인 여부 확인</button>
+      </div>
+    </div>
+  </div>
+
 <script>
 const STORAGE_KEY = 'intake_items_v1';
 
@@ -739,7 +752,16 @@ function userKey(name, phone) {
   return String(name || '').trim().toLowerCase() + '|' + String(phone || '').replace(/[^0-9]/g, '');
 }
 
-// 시트의 __USER__ 행들을 이름+연락처 기준으로 하나씩만 남깁니다.
+function isAdminUser(name, phone) {
+  return String(name || '').trim() === '박희종' && phoneDigits(phone) === '01034322829';
+}
+
+function isMeAdmin() {
+  const me = getProfile();
+  return me ? isAdminUser(me.name, me.phone) : false;
+}
+
+// 시트의 __USER__ 행들을 이름+연락처 기준으로 하나씩만 남깁니다. (최신 행이 먼저 옴)
 function collectAppUsers(rows) {
   const map = new Map();
   for (const row of (rows || [])) {
@@ -749,10 +771,23 @@ function collectAppUsers(rows) {
     if (!name && !phone) continue;
     const key = userKey(name, phone);
     const ts = normalizeTime(row.timestamp || '');
+    const rawSt = String(row.status || '').trim();
+    const adm = isAdminUser(name, phone);
+    const st = adm ? 'approved' : (rawSt || 'pending');
+    const rid = String(row.id || '').trim();
     if (!map.has(key)) {
-      map.set(key, { name: name || '이름 없음', phone: phone, createdAt: ts });
-    } else if (ts && (!map.get(key).createdAt || ts < map.get(key).createdAt)) {
-      map.get(key).createdAt = ts;
+      map.set(key, {
+        name: name || '이름 없음',
+        phone: phone,
+        createdAt: ts,
+        latestId: rid,
+        status: st,
+        admin: adm
+      });
+    } else {
+      const entry = map.get(key);
+      if (ts && (!entry.createdAt || ts < entry.createdAt)) entry.createdAt = ts;
+      if (!entry.latestId && rid) entry.latestId = rid;
     }
   }
   return Array.from(map.values());
@@ -774,35 +809,136 @@ function mergeMyProfile() {
   const found = appUsers.find(function (u) { return userKey(u.name, u.phone) === key; });
   if (found) {
     found.mine = true;
+    found.admin = isAdminUser(found.name, found.phone);
     if (!found.createdAt) found.createdAt = me.createdAt || '';
   } else {
-    appUsers.push({ name: me.name, phone: me.phone, createdAt: me.createdAt || '', mine: true });
+    const adm = isAdminUser(me.name, me.phone);
+    appUsers.push({
+      name: me.name, phone: me.phone, createdAt: me.createdAt || '',
+      mine: true, admin: adm, status: adm ? 'approved' : 'pending', latestId: ''
+    });
   }
   appUsers.sort(function (a, b) {
+    if (a.admin && !b.admin) return -1;
+    if (!a.admin && b.admin) return 1;
     const ka = a.createdAt || '9999', kb = b.createdAt || '9999';
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   });
+  updateAccessLock();
+  updateUsersBadge();
+}
+
+function updateUsersBadge() {
+  const btn = document.getElementById('usersBtn');
+  if (!btn) return;
+  if (!isMeAdmin()) { btn.textContent = '👥'; return; }
+  const pending = appUsers.filter(function (u) { return !u.admin && u.status === 'pending'; }).length;
+  btn.textContent = pending > 0 ? ('👥 🔔' + pending) : '👥';
+}
+
+function updateAccessLock() {
+  const overlay = document.getElementById('accessLockOverlay');
+  if (!overlay) return;
+  const me = getProfile();
+  if (!me || isAdminUser(me.name, me.phone)) {
+    overlay.style.display = 'none';
+    return;
+  }
+  const myRow = appUsers.find(function (u) { return userKey(u.name, u.phone) === userKey(me.name, me.phone); });
+  const st = myRow ? myRow.status : 'pending';
+  if (st !== 'blocked' && st !== 'pending') {
+    overlay.style.display = 'none';
+    return;
+  }
+  overlay.style.display = 'flex';
+  const icon = document.getElementById('lockIcon');
+  const title = document.getElementById('lockTitle');
+  const desc = document.getElementById('lockDesc');
+  const reqBtn = document.getElementById('requestApprovalBtn');
+  if (st === 'pending') {
+    if (icon) icon.textContent = '⏳';
+    if (title) title.textContent = '관리자 승인 대기 중';
+    if (desc) desc.textContent = '관리자에게 사용 승인 요청을 보냈습니다.\n승인이 완료되면 아래 확인 버튼을 눌러 주세요.';
+    if (reqBtn) reqBtn.style.display = 'none';
+  } else {
+    if (icon) icon.textContent = '🚫';
+    if (title) title.textContent = '사용이 제한되었습니다';
+    if (desc) desc.textContent = '관리자에 의해 삭제된 계정입니다.\n다시 사용하려면 승인을 요청해 주세요.';
+    if (reqBtn) reqBtn.style.display = 'block';
+  }
+}
+
+function setSheetUserStatus(userObj, newStatus) {
+  if (!userObj || !userObj.latestId) return;
+  userObj.status = newStatus;
+  pushStatus(userObj.latestId, newStatus);
+  renderUsers();
+  updateUsersBadge();
+  updateAccessLock();
 }
 
 function renderUsers() {
   const list = document.getElementById('usersList');
   const count = document.getElementById('usersCount');
   if (!list) return;
-  if (count) count.textContent = '설치된 사용자 ' + appUsers.length + '명 · 등록한 순서';
-  if (!appUsers.length) {
+  const amAdmin = isMeAdmin();
+  const visibleUsers = appUsers.filter(function (u) {
+    if (amAdmin) return u.status !== 'blocked';
+    return u.status !== 'blocked' && u.status !== 'pending';
+  });
+  const pendingUsers = amAdmin ? appUsers.filter(function (u) { return !u.admin && u.status === 'pending'; }) : [];
+  if (count) count.textContent = '설치된 사용자 ' + visibleUsers.filter(u => u.status !== 'pending').length + '명' + (pendingUsers.length ? ' · 승인 대기 ' + pendingUsers.length + '명' : '');
+
+  if (!visibleUsers.length) {
     list.innerHTML = '<div class="user-empty">아직 등록된 사용자가 없어요.<br>🔄 를 눌러 시트에서 다시 불러와 보세요.</div>';
     return;
   }
-  list.innerHTML = appUsers.map(function (u) {
+
+  let html = '';
+  if (pendingUsers.length) {
+    html += '<div style="margin-bottom:10px; padding:10px; border-radius:10px; background:var(--amber-bg); border:1px solid rgba(180,83,9,0.25);">'
+      + '<div style="font-size:12.5px; font-weight:800; color:var(--amber-tx); margin-bottom:6px;">🔔 사용 승인 요청 (' + pendingUsers.length + '건)</div>'
+      + pendingUsers.map(function (u) {
+        const k = esc(userKey(u.name, u.phone));
+        return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px dashed rgba(0,0,0,0.1);">'
+          + '<div><b>' + esc(u.name) + '</b> <span style="font-size:12px;">' + esc(formatPhone(u.phone)) + '</span></div>'
+          + '<div style="display:flex; gap:4px;">'
+          + '<button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-uact="approve" data-ukey="' + k + '">✅ 승인</button>'
+          + '<button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px;" data-uact="block" data-ukey="' + k + '">거절</button>'
+          + '</div></div>';
+      }).join('')
+      + '</div>';
+  }
+
+  html += visibleUsers.filter(function (u) { return u.status !== 'pending'; }).map(function (u) {
     const telHref = u.phone ? 'tel:' + phoneDigits(u.phone) : '';
-    return '<div class="user-row" data-key="' + esc(userKey(u.name, u.phone)) + '">'
+    const k = esc(userKey(u.name, u.phone));
+    const badges = (u.admin ? '<span class="me-badge" style="background:#FEF3C7;color:#B45309;">👑 관리자</span>' : '')
+      + (u.mine ? '<span class="me-badge">나</span>' : '');
+    const delBtn = (amAdmin && !u.admin && u.latestId)
+      ? '<button type="button" class="btn-sub" style="padding:4px 8px; font-size:11.5px; color:var(--red-tx);" data-uact="block" data-ukey="' + k + '">삭제</button>'
+      : '';
+    return '<div class="user-row" data-key="' + k + '">'
       + '<div class="user-main">'
-      + '<div class="user-name">' + esc(u.name) + (u.mine ? '<span class="me-badge">나</span>' : '') + '</div>'
+      + '<div class="user-name">' + esc(u.name) + badges + '</div>'
       + '<div class="user-date">' + (u.createdAt ? '등록 ' + esc(formatKoreanDateTime(u.createdAt)) : '등록 시각 없음') + '</div>'
       + '</div>'
+      + '<div style="display:flex; align-items:center; gap:6px;">'
       + (u.phone ? '<a class="user-phone" href="' + telHref + '">📞 ' + esc(formatPhone(u.phone)) + '</a>' : '<span class="user-date">연락처 없음</span>')
-      + '</div>';
+      + delBtn
+      + '</div></div>';
   }).join('');
+
+  list.innerHTML = html;
+  list.querySelectorAll('[data-uact]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const uk = btn.dataset.ukey;
+      const act = btn.dataset.uact;
+      const target = appUsers.find(function (u) { return userKey(u.name, u.phone) === uk; });
+      if (!target) return;
+      setSheetUserStatus(target, act === 'approve' ? 'approved' : 'blocked');
+    });
+  });
 }
 
 // 시트에 사용자 행을 올립니다. (fetch → 안 되면 네이티브 httpPost)
@@ -1593,6 +1729,22 @@ document.getElementById('trashBtn').addEventListener('click', () => {
 });
 document.getElementById('closeTrashBtn').addEventListener('click', () => trashModal.classList.remove('open'));
 trashModal.addEventListener('click', (e) => { if (e.target === trashModal) trashModal.classList.remove('open'); });
+
+const reqApprBtn = document.getElementById('requestApprovalBtn');
+if (reqApprBtn) {
+  reqApprBtn.addEventListener('click', () => {
+    const me = getProfile();
+    if (!me) return;
+    const myRow = appUsers.find(u => userKey(u.name, u.phone) === userKey(me.name, me.phone));
+    if (myRow && myRow.latestId) {
+      setSheetUserStatus(myRow, 'pending');
+    }
+  });
+}
+const recheckApprBtn = document.getElementById('recheckApprovalBtn');
+if (recheckApprBtn) {
+  recheckApprBtn.addEventListener('click', () => syncFromSheet(true));
+}
 
 loadTrash();
 loadItems();
