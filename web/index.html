@@ -612,7 +612,7 @@
       <h1>출동 보고서</h1>
       <button type="button" class="reporter-pill" id="reporterBtn">
         <span>작성자</span>
-        <strong id="reporterLabel">박희종 · 010-3432-2829</strong>
+        <strong id="reporterLabel">홍길동 · 010-0000-0000</strong>
         <span style="color:var(--accent); font-weight:700;">수정</span>
       </button>
     </div>
@@ -640,11 +640,11 @@
     <div class="form-grid">
       <div class="field">
         <label for="rep_name">작성자 성함</label>
-        <input id="rep_name" type="text" placeholder="박희종">
+        <input id="rep_name" type="text" placeholder="홍길동">
       </div>
       <div class="field">
         <label for="rep_phone">작성자 연락처</label>
-        <input id="rep_phone" type="tel" placeholder="010-3432-2829">
+        <input id="rep_phone" type="tel" placeholder="010-0000-0000">
       </div>
     </div>
   </div>
@@ -1235,8 +1235,8 @@
     const savedName = localStorage.getItem(PREFIX + 'rep_name');
     const savedPhone = localStorage.getItem(PREFIX + 'rep_phone');
     return {
-      name: savedName !== null ? savedName : '박희종',
-      phone: savedPhone !== null ? savedPhone : '010-3432-2829'
+      name: savedName !== null ? savedName : '홍길동',
+      phone: savedPhone !== null ? savedPhone : '010-0000-0000'
     };
   }
   function refreshReporterUI() {
