@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 최근 저장 내역·약도 불러오기 삭제 내역 복원(휴지통) 추가&#10;• '🛣️ 도로 그리기' 편도/왕복·차로·형태 메뉴 정리 및 차로 폭 100px 통일&#10;• 교차로 곡선 황색 강조, 차량 천장 앞쪽 세모 표시, 색깔 펜 차량 연결 진행·후진 화살표 자동 생성&#10;• 약도 손글씨 자동 텍스트 변환 추가">
+<meta name="update-notes" content="• 약도 손글씨 자동 텍스트 변환 실행 분기 수정&#10;• '대차'·'이륜차' 버튼 선택 시 6가지 색상 선택 팝오버 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -851,6 +851,14 @@
         <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="text" data-tool="text" style="padding:5px 8px;">텍스트</button>
         <button type="button" class="tool-btn" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:5px 9px;">완료</button>
       </div>
+    </div>
+    <div id="stampColorPopover" style="display:none; position:fixed; z-index:45; background:#fff; border:1px solid #CBD5E1; border-radius:999px; padding:5px 8px; box-shadow:0 6px 18px rgba(15,23,42,0.18); align-items:center; gap:6px;">
+      <button type="button" class="stamp-col-dot" data-stamp-color="#2563EB" aria-label="파랑" style="width:20px; height:20px; border-radius:50%; border:2px solid transparent; background:#2563EB; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#16A34A" aria-label="초록" style="width:20px; height:20px; border-radius:50%; border:2px solid transparent; background:#16A34A; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#EAB308" aria-label="노랑" style="width:20px; height:20px; border-radius:50%; border:2px solid transparent; background:#EAB308; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#EA580C" aria-label="주황" style="width:20px; height:20px; border-radius:50%; border:2px solid transparent; background:#EA580C; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#9333EA" aria-label="보라" style="width:20px; height:20px; border-radius:50%; border:2px solid transparent; background:#9333EA; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#475569" aria-label="회색" style="width:20px; height:20px; border-radius:50%; border:2px solid transparent; background:#475569; padding:0; cursor:pointer;"></button>
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
@@ -1996,7 +2004,7 @@
       const item = sceneItems[i];
       if (item.type === 'car') {
         const kind = item.kind || (item.isMy ? 'my' : 'ot');
-        drawVehicleStamp(ctx, item.x, item.y, (item.angleDeg * Math.PI) / 180, kind, showSelection && item === selectedCar, null);
+        drawVehicleStamp(ctx, item.x, item.y, (item.angleDeg * Math.PI) / 180, kind, showSelection && item === selectedCar, null, item.customColor);
         i++;
       } else if (item.type === 'text') {
         drawTextStamp(ctx, item, showSelection && item === selectedCar);
@@ -2139,7 +2147,94 @@
     };
   }
 
-  function drawVehicleStamp(c, cx, cy, angleRad, kind, isSelected, customLabel) {
+  const stampColorPopover = document.getElementById('stampColorPopover');
+  let activeColorTargetKind = null;
+  const selectedStampColors = { ot: '#2563EB', moto: '#0F766E' };
+
+  function hideStampColorPopover() {
+    if (stampColorPopover) stampColorPopover.style.display = 'none';
+    activeColorTargetKind = null;
+  }
+
+  function showStampColorPopover(anchorBtn, kind) {
+    if (!stampColorPopover || !anchorBtn) return;
+    activeColorTargetKind = kind;
+    const defCol = kind === 'moto' ? '#0F766E' : '#2563EB';
+    selectedStampColors[kind] = defCol;
+    stampColorPopover.querySelectorAll('.stamp-col-dot').forEach(d => {
+      d.style.borderColor = (d.getAttribute('data-stamp-color') === defCol) ? '#0F172A' : 'transparent';
+    });
+    stampColorPopover.style.display = 'flex';
+    const r = anchorBtn.getBoundingClientRect();
+    const popW = stampColorPopover.offsetWidth || 210;
+    const popH = stampColorPopover.offsetHeight || 32;
+    let left = r.right + 6;
+    if (left + popW > window.innerWidth - 8) left = Math.max(8, window.innerWidth - popW - 8);
+    const top = Math.max(8, r.top + (r.height - popH) / 2);
+    stampColorPopover.style.left = Math.round(left) + 'px';
+    stampColorPopover.style.top = Math.round(top) + 'px';
+  }
+
+  if (stampColorPopover) {
+    stampColorPopover.querySelectorAll('.stamp-col-dot').forEach(dot => {
+      dot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const c = dot.getAttribute('data-stamp-color') || '#2563EB';
+        if (activeColorTargetKind) {
+          selectedStampColors[activeColorTargetKind] = c;
+          const btnSel = activeColorTargetKind === 'moto' ? '[data-tool="car-moto"]' : '[data-tool="car-ot"]';
+          const targetBtn = document.querySelector(btnSel);
+          if (targetBtn) targetBtn.style.color = c;
+        }
+        stampColorPopover.querySelectorAll('.stamp-col-dot').forEach(d => {
+          d.style.borderColor = (d === dot) ? '#0F172A' : 'transparent';
+        });
+        hideStampColorPopover();
+      });
+    });
+  }
+
+  const otBtnInit = document.querySelector('[data-tool="car-ot"]');
+  if (otBtnInit) {
+    otBtnInit.addEventListener('click', () => {
+      setTimeout(() => {
+        if (tool === 'car-ot') {
+          showStampColorPopover(otBtnInit, 'ot');
+        } else {
+          hideStampColorPopover();
+        }
+      }, 0);
+    });
+  }
+  const motoBtnInit = document.querySelector('[data-tool="car-moto"]');
+  if (motoBtnInit) {
+    motoBtnInit.addEventListener('click', () => {
+      setTimeout(() => {
+        if (tool === 'car-moto') {
+          showStampColorPopover(motoBtnInit, 'moto');
+        } else {
+          hideStampColorPopover();
+        }
+      }, 0);
+    });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (!stampColorPopover || stampColorPopover.style.display === 'none') return;
+    if (stampColorPopover.contains(e.target)) return;
+    if (e.target && e.target.closest && (e.target.closest('[data-tool="car-ot"]') || e.target.closest('[data-tool="car-moto"]'))) return;
+    hideStampColorPopover();
+  });
+
+  function drawVehicleStamp(c, cx, cy, angleRad, kind, isSelected, customLabel, customColor) {
+    const STAMP_COLOR_PALETTE = {
+      '#2563EB': { color: '#2563EB', bodyFill: '#93C5FD', roofFill: '#DBEAFE' },
+      '#0F766E': { color: '#0F766E', bodyFill: '#5EEAD4', roofFill: '#CCFBF1' },
+      '#16A34A': { color: '#16A34A', bodyFill: '#86EFAC', roofFill: '#DCFCE7' },
+      '#EAB308': { color: '#CA8A04', bodyFill: '#FDE047', roofFill: '#FEF9C3' },
+      '#EA580C': { color: '#EA580C', bodyFill: '#FDBA74', roofFill: '#FFEDD5' },
+      '#9333EA': { color: '#9333EA', bodyFill: '#D8B4FE', roofFill: '#F3E8FF' },
+      '#475569': { color: '#475569', bodyFill: '#CBD5E1', roofFill: '#F1F5F9' }
+    };
     if (kind && kind.startsWith('sig-')) {
       const isLeft = kind === 'sig-left';
       const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
@@ -2266,9 +2361,10 @@
     const isPed = kind === 'ped';
     const isBus = kind === 'bus';
     const isMy = kind === 'my';
-    const color = isMoto ? '#0F766E' : (isMy ? '#DC2626' : '#2563EB');
-    const bodyFill = isMoto ? '#5EEAD4' : (isMy ? '#FCA5A5' : '#93C5FD');
-    const roofFill = isMoto ? '#CCFBF1' : (isMy ? '#FEE2E2' : '#DBEAFE');
+    const pal = (!isMy && !isPed && !isBus && customColor && STAMP_COLOR_PALETTE[customColor]) ? STAMP_COLOR_PALETTE[customColor] : null;
+    const color = pal ? pal.color : (isMoto ? '#0F766E' : (isMy ? '#DC2626' : '#2563EB'));
+    const bodyFill = pal ? pal.bodyFill : (isMoto ? '#5EEAD4' : (isMy ? '#FCA5A5' : '#93C5FD'));
+    const roofFill = pal ? pal.roofFill : (isMoto ? '#CCFBF1' : (isMy ? '#FEE2E2' : '#DBEAFE'));
     const glassFill = '#1E293B';
     const label = customLabel || (isMoto ? '이륜차' : (isPed ? '보행자' : (isBus ? '버스' : (isMy ? '자차' : '대차'))));
 
@@ -3072,6 +3168,11 @@
       const isSig = tool.startsWith('sig-');
       const kind = isSig ? tool : (tool === 'car-moto' ? 'moto' : (tool === 'car-ped' ? 'ped' : (tool === 'car-bus' ? 'bus' : (tool === 'car-my' ? 'my' : 'ot'))));
       activeCar = { type: 'car', x: p.x, y: p.y, angleDeg: -90, kind, isNew: true };
+      if ((kind === 'ot' && selectedStampColors.ot && selectedStampColors.ot !== '#2563EB') ||
+          (kind === 'moto' && selectedStampColors.moto && selectedStampColors.moto !== '#0F766E')) {
+        activeCar.customColor = selectedStampColors[kind];
+      }
+      hideStampColorPopover();
       sceneItems.push(activeCar);
       selectedCar = activeCar;
       tool = null;
@@ -3315,6 +3416,7 @@
       saveSketch();
       return;
     }
+    let convertedToCarArrow = false;
     if (activeStroke && activeStroke.type === 'stroke' && activeStroke.points && activeStroke.points.length >= 2) {
       const col = (activeStroke.color || '').toUpperCase();
       if (col && col !== '#181B20' && col !== '#FFFFFF') {
@@ -3342,6 +3444,7 @@
           for (let idx = pts.length - 2; idx >= startIdx && !carB; idx--) carB = findVehicleNear(pts[idx]);
         }
         if (carA && carB && carA !== carB) {
+          convertedToCarArrow = true;
           if (!carA.uid) carA.uid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           if (!carB.uid) carB.uid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           sceneItems = sceneItems.filter(it => {
@@ -3369,7 +3472,8 @@
           renderSketch();
         }
       }
-    } else if (activeStroke && activeStroke.type === 'erase' && activeStroke.points && activeStroke.points.length >= 1) {
+    }
+    if (activeStroke && activeStroke.type === 'erase' && activeStroke.points && activeStroke.points.length >= 1) {
       const carByUid = new Map();
       sceneItems.forEach(it => { if (it.type === 'car' && it.uid) carByUid.set(it.uid, it); });
       const ePts = activeStroke.points;
@@ -3390,7 +3494,7 @@
         return true;
       });
       if (sceneItems.length !== beforeLen) renderSketch();
-    } else if (activeStroke && activeStroke.type === 'stroke' && !activeStroke.straight && !activeStroke.dashed && activeStroke.points && activeStroke.points.length >= 2) {
+    } else if (!convertedToCarArrow && activeStroke && activeStroke.type === 'stroke' && !activeStroke.straight && !activeStroke.dashed && activeStroke.points && activeStroke.points.length >= 1) {
       queueHandwritingRecognition(activeStroke);
     }
     activeStroke = null;
@@ -3429,7 +3533,7 @@
       if (b.maxY > maxY) maxY = b.maxY;
     });
     const bw = maxX - minX, bh = maxY - minY;
-    if ((bw < 10 && bh < 10) || bw > 480 || bh > 280) return;
+    if ((bw < 10 && bh < 10) || bw > 760 || bh > 340) return;
 
     const pad = 26;
     const oc = document.createElement('canvas');
@@ -3487,7 +3591,8 @@
   function queueHandwritingRecognition(st) {
     const b = getStrokeBox(st);
     const w = b.maxX - b.minX, h = b.maxY - b.minY;
-    if (w > 340 || h > 220) return;
+    if (w > 420 || h > 260) return;
+    if (st.points.length === 1 && !hwPendingStrokes.length) return;
     if (hwPendingBox && (
       b.maxX < hwPendingBox.minX - 130 || b.minX > hwPendingBox.maxX + 130 ||
       b.maxY < hwPendingBox.minY - 90 || b.minY > hwPendingBox.maxY + 90
