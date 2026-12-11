@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<title>차량 입고 내역</title>
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --surface-sub: #F8FAFC;
+    --text: #0F172A;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --amber-bg: #FEF3C7;
+    --amber-tx: #B45309;
+    --blue-bg: #DBEAFE;
+    --blue-tx: #1D4ED8;
+    --green-bg: #DCFCE7;
+    --green-tx: #15803D;
+    --slate-bg: #E2E8F0;
+    --slate-tx: #475569;
+    --red-bg: #FEE2E2;
+    --red-tx: #B91C1C;
+    --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B1120;
+      --surface: #1E293B;
+      --surface-sub: #0F172A;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --border: #334155;
+      --accent: #3B82F6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --amber-bg: rgba(245, 158, 11, 0.2);
+      --amber-tx: #FCD34D;
+      --blue-bg: rgba(59, 130, 246, 0.2);
+      --blue-tx: #93C5FD;
+      --green-bg: rgba(34, 197, 94, 0.2);
+      --green-tx: #86EFAC;
+      --slate-bg: #334155;
+      --slate-tx: #CBD5E1;
+      --red-bg: rgba(239, 68, 68, 0.2);
+      --red-tx: #FCA5A5;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .title-wrap h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .title-wrap .sub {
+    font-size: 12px;
+    color: #94A3B8;
+    margin-top: 2px;
+  }
+  .btn-add-top {
+    background: #2563EB;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 12px 14px;
+  }
+  .stats-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .stats-row::-webkit-scrollbar { display: none; }
+  .stat-pill {
+    flex: 0 0 auto;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    min-width: 78px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .stat-pill.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .stat-pill .label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .stat-pill .num {
+    font-size: 17px;
+    font-weight: 800;
+    margin-top: 2px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .search-bar input {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    outline: none;
+  }
+  .search-bar input:focus { border-color: var(--accent); }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 700px) {
+    .cards-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .owner-name {
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .car-tag {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .status-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .st-wait { background: var(--amber-bg); color: var(--amber-tx); }
+  .st-in { background: var(--blue-bg); color: var(--blue-tx); }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 9px;
+  }
+  .badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+  }
+  .badge.ins-self { background: var(--blue-bg); color: var(--blue-tx); border-color: transparent; }
+  .badge.ins-other { background: var(--slate-bg); color: var(--slate-tx); border-color: transparent; }
+  .badge.fault { background: var(--amber-bg); color: var(--amber-tx); border-color: transparent; }
+  .info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .phone-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: none;
+    background: var(--accent-soft);
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+  .time-txt {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .memo-box {
+    font-size: 13.5px;
+    line-height: 1.45;
+    background: var(--surface-sub);
+    border-radius: 9px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    word-break: keep-all;
+  }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .foot-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 6px;
+    cursor: pointer;
+  }
+  .foot-btn.del { color: var(--red-tx); }
+  .raw-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    white-space: pre-wrap;
+    display: none;
+  }
+  .raw-box.open { display: block; }
+  .empty-state {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 600px) {
+    .modal-backdrop.open { align-items: center; }
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 500px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+  .modal-close {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  textarea.paste-area {
+    width: 100%;
+    min-height: 120px;
+    background: var(--surface-sub);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    resize: vertical;
+    font-family: inherit;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-sub {
+    background: var(--surface-sub);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .preview-list {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .preview-item {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field-group label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .field-group input, .field-group select {
+    background: var(--surface-sub);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+  }
+  .user-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 6px;
+  }
+  .user-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .user-name {
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .me-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+  .user-date {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .user-phone {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: none;
+    background: var(--accent-soft);
+    padding: 5px 9px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .user-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 22px 8px;
+  }
+  .hint-txt {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.45;
+  }
+  .hint-txt.err { color: var(--red-tx); font-weight: 700; }
+  .hint-txt.ok { color: var(--green-tx); font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-top">
+      <div class="title-wrap">
+        <h1>🚘 차량 입고 내역</h1>
+        <div class="sub" id="syncSubtitle">구글 시트 자동 연동 · 카톡 붙여넣기 지원</div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn-add-top" id="syncBtn" style="background:#334155; padding:9px 11px;">🔄</button>
+        <button type="button" class="btn-add-top" id="usersBtn" style="background:#334155; padding:9px 11px;">👥</button>
+        <button type="button" class="btn-add-top" id="openPasteBtn">+ 카톡 붙여넣기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="stats-row" id="statsRow"></div>
+    <div class="search-bar">
+      <input type="search" id="searchInput" placeholder="차주명, 연락처, 보험사, 차량번호, 메모 검색...">
+    </div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+
+  <!-- Paste / Import Modal -->
+  <div class="modal-backdrop" id="pasteModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>💬 카톡 대화 붙여넣기</h3>
+        <button type="button" class="modal-close" id="closePasteBtn">닫기</button>
+      </div>
+      <textarea class="paste-area" id="pasteInput" placeholder="단톡방 메시지를 복사해서 여기에 붙여넣으세요.&#10;여러 건을 한꺼번에 붙여넣어도 자동으로 나뉩니다.&#10;&#10;예)&#10;동부자차 삼성대물 가해자예상&#10;홍길동 010 1234 5678&#10;보험견인 입고 됩니다. 입고 확인시 차주 통화 부탁드립니다."></textarea>
+      <div class="modal-actions">
+        <label class="btn-sub" style="display:inline-flex;align-items:center;justify-content:center;">
+          📂 카톡 .txt 파일
+          <input type="file" id="txtFileInput" accept=".txt,text/plain" style="display:none;">
+        </label>
+        <button type="button" class="btn-primary" id="parseAndAddBtn">자동 정리해서 추가</button>
+      </div>
+      <div class="preview-list" id="parsePreview"></div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>✏️ 입고 내역 수정</h3>
+        <button type="button" class="modal-close" id="closeEditBtn">닫기</button>
+      </div>
+      <input type="hidden" id="editId">
+      <div class="field-grid">
+        <div class="field-group">
+          <label>차주명</label>
+          <input type="text" id="editName">
+        </div>
+        <div class="field-group">
+          <label>연락처</label>
+          <input type="tel" id="editPhone">
+        </div>
+        <div class="field-group">
+          <label>자차 보험사</label>
+          <input type="text" id="editSelfIns">
+        </div>
+        <div class="field-group">
+          <label>대물 보험사</label>
+          <input type="text" id="editOtherIns">
+        </div>
+        <div class="field-group">
+          <label>과실/구분</label>
+          <input type="text" id="editFault">
+        </div>
+        <div class="field-group">
+          <label>입고유형</label>
+          <input type="text" id="editIntakeType">
+        </div>
+        <div class="field-group">
+          <label>차량번호/차종</label>
+          <input type="text" id="editCarInfo">
+        </div>
+        <div class="field-group">
+          <label>진행상태</label>
+          <select id="editStatus">
+            <option value="입고대기">입고대기</option>
+            <option value="입고완료">입고완료</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>요청사항 / 메모</label>
+        <input type="text" id="editMemo">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="saveEditBtn">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 내 정보(사용자) 입력 — 처음 설치했을 때는 건너뛸 수 없습니다 -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>👤 내 정보 입력</h3>
+        <button type="button" class="modal-close" id="closeProfileBtn" style="display:none;">닫기</button>
+      </div>
+      <div class="hint-txt" id="profileIntro" style="margin-top:0;margin-bottom:10px;">
+        이 앱을 쓰는 사람을 구분하려고 이름과 연락처를 받아요. 입력한 정보는 구글 시트의 사용자 목록에만 올라가고, 설치된 모든 사용자가 함께 볼 수 있습니다.
+      </div>
+      <div class="field-group">
+        <label>이름</label>
+        <input type="text" id="profileName" placeholder="예: 홍길동" autocomplete="name">
+      </div>
+      <div class="field-group">
+        <label>연락처</label>
+        <input type="tel" id="profilePhone" placeholder="예: 010-0000-0000" inputmode="tel" autocomplete="tel">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="saveProfileBtn">저장하고 시작</button>
+      </div>
+      <div class="hint-txt" id="profileHint"></div>
+    </div>
+  </div>
+
+  <!-- 설치된 사용자 목록 -->
+  <div class="modal-backdrop" id="usersModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>👥 설치된 사용자</h3>
+        <button type="button" class="modal-close" id="closeUsersBtn">닫기</button>
+      </div>
+      <div class="hint-txt" id="usersCount" style="margin-top:0;margin-bottom:8px;"></div>
+      <div id="usersList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sub" id="openProfileBtn" style="flex:1;">내 정보 수정</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'intake_items_v1';
+
+// ─────────────────────────────────────────────────────────────
+//  구글 시트(Apps Script 웹앱) 직접 연동
+//  - 앱을 열 때 · 🔄 · 화면으로 돌아올 때 · 1분마다 시트를 읽어 옵니다.
+//  - 상태 버튼을 누르면 시트의 status 칸도 바로 고칩니다.
+// ─────────────────────────────────────────────────────────────
+const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxhZaKdBe74JBO7z2Q0-em_TAHkVRQIejmO49GaCnF4yTi4f_MnQfG5vmvbBFB9VJV0/exec";
+const SECRET = "intake2026";
+const AUTO_SYNC_MS = 60000;
+const NATIVE = (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null;
+let syncInFlight = false;
+let lastSyncAt = 0;
+
+// 진행상태는 입고대기 · 입고완료 2종만 씁니다.
+const STATUS_ORDER = ['입고대기', '입고완료'];
+const STATUS_CLASS = {
+  '입고대기': 'st-wait',
+  '입고완료': 'st-in'
+};
+
+// 예전에 저장된 '통화필요'/'통화완료'/'출고완료' 값이 시트·폰 저장소에 남아 있어도 2종으로 맞춰 줍니다.
+// (통화필요 → 입고대기, 통화완료 · 출고완료 → 입고완료)
+function normalizeStatus(value) {
+  const raw = String(value == null ? '' : value).trim();
+  const v = raw.replace(/\s+/g, '');
+  if (v === '통화필요') return '입고대기';
+  if (v === '통화완료' || v === '출고완료') return '입고완료';
+  if (STATUS_ORDER.indexOf(raw) >= 0) return raw;
+  return '입고대기';
+}
+
+let items = [];
+let sheetItems = [];
+let activeFilter = '전체';
+let searchQuery = '';
+
+// ─────────────────────────────────────────────────────────────
+//  설치된 사용자 (내 정보)
+//  - 이름·연락처는 이 폰(localStorage)에 두고, 구글 시트에는 room 이 '__USER__' 인 행으로 올립니다.
+//    (시트 스크립트를 고치지 않아도 되도록 기존 칸을 그대로 씁니다: room=__USER__, sender=이름, rawText=연락처)
+// ─────────────────────────────────────────────────────────────
+const PROFILE_KEY = 'app_user_profile_v1';
+const USER_ROOM = '__USER__';
+let appUsers = [];
+
+function nowStamp() {
+  const d = new Date();
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+    + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+// 하이픈을 뭔 번호도 010-1234-5678 모양으로 맞춥니다.
+// 구글 시트가 숫자로 받아 앞 0을 잃은 1012345678(10자리)도 010-1234-5678 로 되살립니다.
+function phoneDigits(value) {
+  return String(value == null ? '' : value).replace(/[^0-9]/g, '');
+}
+
+function formatPhone(value) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return '';
+  let d = phoneDigits(raw);
+  if (!d) return raw;
+  if (d.length === 10 && d.indexOf('10') === 0) d = '0' + d;  // 시트가 0을 뗀 휴대폰번호
+  if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  if (d.length === 10 && d.indexOf('02') === 0) return d.slice(0, 2) + '-' + d.slice(2, 6) + '-' + d.slice(6);
+  if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+  if (d.length === 8) return d.slice(0, 4) + '-' + d.slice(4);
+  return raw;
+}
+
+// 시트·저장소에 있는 '2026-12-11 17:15' / ISO 문자열을 '2026년 12월 11일 오후 5:15' 로 보여 줍니다.
+function formatKoreanDateTime(value) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return '';
+  const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/);
+  if (!m) return raw;
+  const hour = Number(m[4]);
+  const ampm = hour < 12 ? '오전' : '오후';
+  let h12 = hour % 12;
+  if (h12 === 0) h12 = 12;
+  return Number(m[1]) + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일 '
+    + ampm + ' ' + h12 + ':' + m[5];
+}
+
+function getProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (p && p.name && p.phone) return p;
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveProfileLocal(profile) {
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
+}
+
+function isUserRow(row) {
+  return String((row && row.room) || '').trim() === USER_ROOM;
+}
+
+function userKey(name, phone) {
+  return String(name || '').trim().toLowerCase() + '|' + String(phone || '').replace(/[^0-9]/g, '');
+}
+
+// 시트의 __USER__ 행들을 이름+연락처 기준으로 하나씩만 남깁니다.
+function collectAppUsers(rows) {
+  const map = new Map();
+  for (const row of (rows || [])) {
+    if (!isUserRow(row)) continue;
+    const name = String(row.sender || '').trim();
+    const phone = formatPhone(row.rawText || '');
+    if (!name && !phone) continue;
+    const key = userKey(name, phone);
+    const ts = normalizeTime(row.timestamp || '');
+    if (!map.has(key)) {
+      map.set(key, { name: name || '이름 없음', phone: phone, createdAt: ts });
+    } else if (ts && (!map.get(key).createdAt || ts < map.get(key).createdAt)) {
+      map.get(key).createdAt = ts;
+    }
+  }
+  return Array.from(map.values());
+}
+
+// 내 정보도 목록에 넣고, 나와 같은 줄에는 '나' 표시가 되도록 합니다.
+function mergeMyProfile() {
+  const me = getProfile();
+  if (!me) return;
+  const key = userKey(me.name, me.phone);
+  // 내가 예전에 쓰던 번호로 시트에 남은 줄은 목록에서 빼서 같은 사람이 두 번 보이지 않게 합니다.
+  const oldKeys = (me.previousPhones || []).map(function (ph) { return userKey(me.name, ph); });
+  if (oldKeys.length) {
+    appUsers = appUsers.filter(function (u) {
+      const k = userKey(u.name, u.phone);
+      return k === key || oldKeys.indexOf(k) < 0;
+    });
+  }
+  const found = appUsers.find(function (u) { return userKey(u.name, u.phone) === key; });
+  if (found) {
+    found.mine = true;
+    if (!found.createdAt) found.createdAt = me.createdAt || '';
+  } else {
+    appUsers.push({ name: me.name, phone: me.phone, createdAt: me.createdAt || '', mine: true });
+  }
+  appUsers.sort(function (a, b) {
+    const ka = a.createdAt || '9999', kb = b.createdAt || '9999';
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+}
+
+function renderUsers() {
+  const list = document.getElementById('usersList');
+  const count = document.getElementById('usersCount');
+  if (!list) return;
+  if (count) count.textContent = '설치된 사용자 ' + appUsers.length + '명 · 등록한 순서';
+  if (!appUsers.length) {
+    list.innerHTML = '<div class="user-empty">아직 등록된 사용자가 없어요.<br>🔄 를 눌러 시트에서 다시 불러와 보세요.</div>';
+    return;
+  }
+  list.innerHTML = appUsers.map(function (u) {
+    const telHref = u.phone ? 'tel:' + phoneDigits(u.phone) : '';
+    return '<div class="user-row" data-key="' + esc(userKey(u.name, u.phone)) + '">'
+      + '<div class="user-main">'
+      + '<div class="user-name">' + esc(u.name) + (u.mine ? '<span class="me-badge">나</span>' : '') + '</div>'
+      + '<div class="user-date">' + (u.createdAt ? '등록 ' + esc(formatKoreanDateTime(u.createdAt)) : '등록 시각 없음') + '</div>'
+      + '</div>'
+      + (u.phone ? '<a class="user-phone" href="' + telHref + '">📞 ' + esc(formatPhone(u.phone)) + '</a>' : '<span class="user-date">연락처 없음</span>')
+      + '</div>';
+  }).join('');
+}
+
+// 시트에 사용자 행을 올립니다. (fetch → 안 되면 네이티브 httpPost)
+async function postProfile(profile) {
+  const payload = {
+    secret: SECRET,
+    room: USER_ROOM,
+    sender: profile.name,
+    text: profile.phone,
+    source: 'app_user',
+    timestamp: profile.createdAt || nowStamp()
+  };
+  const body = JSON.stringify(payload);
+  const parse = function (text) {
+    try {
+      const d = JSON.parse(text);
+      if (d && typeof d === 'object') return d;
+    } catch (e) {}
+    return null;
+  };
+  try {
+    const res = await fetch(WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body,
+      redirect: 'follow',
+      cache: 'no-store'
+    });
+    if (res && res.ok) {
+      let text = '';
+      try { text = await res.text(); } catch (e) { return { ok: true, unverified: true }; }
+      const data = parse(text);
+      if (!data) return { ok: true, unverified: true };
+      if (data.ok === false) return { ok: false, error: data.error || 'error' };
+      return { ok: true };
+    }
+  } catch (e) {}
+  if (NATIVE && typeof NATIVE.httpPost === 'function') {
+    try {
+      const data = parse(NATIVE.httpPost(WEBHOOK_URL, body));
+      if (data && data.ok !== false) return { ok: true };
+      if (data && data.ok === false) return { ok: false, error: data.error || 'error' };
+    } catch (e) {}
+  }
+  return { ok: false, error: 'network' };
+}
+
+function openProfileModal(first) {
+  const modal = document.getElementById('profileModal');
+  if (!modal) return;
+  const me = getProfile();
+  const nameEl = document.getElementById('profileName');
+  const phoneEl = document.getElementById('profilePhone');
+  if (nameEl) nameEl.value = me ? me.name : '';
+  if (phoneEl) phoneEl.value = me ? me.phone : '';
+  const closeBtn = document.getElementById('closeProfileBtn');
+  if (closeBtn) closeBtn.style.display = first ? 'none' : 'inline-block';
+  const saveBtn = document.getElementById('saveProfileBtn');
+  if (saveBtn) saveBtn.textContent = first ? '저장하고 시작' : '저장하기';
+  const hint = document.getElementById('profileHint');
+  if (hint) { hint.textContent = ''; hint.className = 'hint-txt'; }
+  modal.classList.add('open');
+  modal.dataset.firstRun = first ? '1' : '';
+  setTimeout(function () { if (nameEl) nameEl.focus(); }, 50);
+}
+
+function closeProfileModal() {
+  const modal = document.getElementById('profileModal');
+  if (!modal) return;
+  if (modal.dataset.firstRun === '1') return; // 처음 입력은 건너뛸 수 없습니다.
+  modal.classList.remove('open');
+}
+
+async function submitProfile() {
+  const modal = document.getElementById('profileModal');
+  const hint = document.getElementById('profileHint');
+  const name = (document.getElementById('profileName').value || '').trim();
+  const phoneRaw = (document.getElementById('profilePhone').value || '').trim();
+  const phone = formatPhone(phoneRaw);
+  const digits = phoneDigits(phone);
+  const setHint = function (msg, cls) {
+    if (hint) { hint.textContent = msg; hint.className = 'hint-txt' + (cls ? ' ' + cls : ''); }
+  };
+  if (!name) { setHint('이름을 입력해 주세요.', 'err'); return; }
+  if (digits.length < 8) { setHint('연락처를 정확히 입력해 주세요. (예: 010-1234-5678)', 'err'); return; }
+
+  const prev = getProfile();
+  const profile = {
+    name: name,
+    phone: phone,
+    createdAt: (prev && prev.createdAt) ? prev.createdAt : nowStamp(),
+    previousPhones: (prev && Array.isArray(prev.previousPhones)) ? prev.previousPhones.slice() : [],
+    synced: false
+  };
+  if (prev && prev.phone && prev.phone !== phone && profile.previousPhones.indexOf(prev.phone) < 0) {
+    profile.previousPhones.push(prev.phone);
+  }
+  saveProfileLocal(profile);
+  setHint('저장 중...');
+
+  const result = await postProfile(profile);
+  if (result.ok) {
+    profile.synced = true;
+    saveProfileLocal(profile);
+  }
+
+  appUsers = appUsers.filter(function (u) { return userKey(u.name, u.phone) !== userKey(profile.name, profile.phone); });
+  mergeMyProfile();
+  renderUsers();
+
+  // 입력을 마쳤으면 시트 전송이 늦어지더라도 앱을 시작합니다. (못 보낸 건 동기화 때 다시 보냄)
+  if (modal) { modal.dataset.firstRun = ''; modal.classList.remove('open'); }
+  if (!result.ok) setTimeout(function () { syncFromSheet(true); }, 400);
+  else syncFromSheet(false);
+}
+
+function mergeSheetAndLocal(rows) {
+  const localOverrides = {};
+  try {
+    const ov = localStorage.getItem('intake_overrides_v1');
+    if (ov) Object.assign(localOverrides, JSON.parse(ov));
+  } catch (e) {}
+
+  const parsedSheet = [];
+  const userRows = [];
+  for (const row of (rows || [])) {
+    if (isUserRow(row)) { userRows.push(row); continue; }
+    const p = parseSingleBlock(row.rawText || '', row.timestamp || '');
+    if (!p) continue;
+    p.id = row.id || p.id;
+    p.room = row.room || '';
+    p.sender = row.sender || '';
+    p.source = row.source || 'notification';
+    if (localOverrides[p.id]) {
+      Object.assign(p, localOverrides[p.id]);
+    } else if (row.status) {
+      p.status = row.status;
+    }
+    p.status = normalizeStatus(p.status);
+    if (p._deleted) continue;
+    parsedSheet.push(p);
+  }
+  sheetItems = parsedSheet;
+  appUsers = collectAppUsers(userRows);
+  mergeMyProfile();
+}
+
+function saveOverride(id, patch) {
+  try {
+    const ov = JSON.parse(localStorage.getItem('intake_overrides_v1') || '{}');
+    ov[id] = Object.assign(ov[id] || {}, patch);
+    localStorage.setItem('intake_overrides_v1', JSON.stringify(ov));
+  } catch (e) {}
+}
+
+function getAllItems() {
+  const seenIds = new Set(sheetItems.map(x => x.id));
+  const localOnly = items.filter(x => !seenIds.has(x.id));
+  return [...sheetItems, ...localOnly];
+}
+
+function loadItems() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved !== null) {
+      items = JSON.parse(saved) || [];
+    } else {
+      items = [];
+    }
+  } catch (e) {
+    items = [];
+  }
+  items = (Array.isArray(items) ? items : []).map(function (it) {
+    if (it && typeof it === 'object') it.status = normalizeStatus(it.status);
+    return it;
+  });
+  const init = (typeof window !== 'undefined' && window.initialData) ? window.initialData : null;
+  if (init && Array.isArray(init.sheetItems)) {
+    mergeSheetAndLocal(init.sheetItems);
+  }
+}
+
+function sheetUrl(extra) {
+  return WEBHOOK_URL + "?secret=" + encodeURIComponent(SECRET) + (extra || '');
+}
+
+// fetch 로 먼저 시도하고, file:// 화면에서 막히는 기기면 네이티브 브리지로 받아 옵니다.
+async function requestSheet(url) {
+  let lastError = null;
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    const text = await res.text();
+    const data = JSON.parse(text);
+    if (data && typeof data === 'object') return data;
+  } catch (e) {
+    lastError = e;
+  }
+  if (NATIVE && typeof NATIVE.httpGet === 'function') {
+    try {
+      const text = NATIVE.httpGet(url);
+      const data = JSON.parse(text);
+      if (data && typeof data === 'object') return data;
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError || new Error('no_response');
+}
+
+function isTestRow(row) {
+  return String((row && row.room) || '').trim() === '테스트'
+      && String((row && row.sender) || '').trim() === '도우미';
+}
+
+// Apps Script 는 시간을 "Fri Dec 11 2026 16:52:00 GMT+0900 (...)" 형태로 돌려줍니다.
+function normalizeTime(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const m = raw.match(/^[A-Za-z]{3} ([A-Za-z]{3}) (\d{1,2}) (\d{4}) (\d{1,2}):(\d{2})/);
+  if (!m) return raw;
+  const months = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06',
+                   Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+  const mm = months[m[1]] || '01';
+  const dd = String(m[2]).padStart(2, '0');
+  const hh = String(m[4]).padStart(2, '0');
+  return m[3] + '-' + mm + '-' + dd + ' ' + hh + ':' + m[5];
+}
+
+function clockText(ts) {
+  const d = new Date(ts);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+async function syncFromSheet(showFeedback) {
+  const sub = document.getElementById('syncSubtitle');
+  if (showFeedback && sub) sub.textContent = '시트에서 불러오는 중...';
+  if (syncInFlight) return;
+  syncInFlight = true;
+  try {
+    const data = await requestSheet(sheetUrl(''));
+    if (data && data.ok === false) {
+      if (sub) sub.textContent = (data.error === 'unauthorized')
+        ? '시트 비밀키가 맞지 않아요'
+        : '시트 응답 오류 (' + (data.error || 'unknown') + ')';
+      return;
+    }
+    const rawRows = (data && Array.isArray(data.items)) ? data.items
+      : ((data && Array.isArray(data.sheetItems)) ? data.sheetItems : []);
+    const rows = rawRows.filter(function (row) { return !isTestRow(row); })
+      .map(function (row) {
+        return Object.assign({}, row, { timestamp: normalizeTime(row.timestamp) });
+      });
+    mergeSheetAndLocal(rows);
+    lastSyncAt = Date.now();
+    renderAll();
+    if (sub) {
+      let line = '시트 연동됨 · ' + sheetItems.length + '건 · ' + clockText(lastSyncAt) + ' 기준';
+      const me = getProfile();
+      if (me && !me.synced) line += ' · 내 정보 전송 대기';
+      sub.textContent = line;
+    }
+    retryProfileSync();
+  } catch (e) {
+    if (sub) sub.textContent = '시트 연결 실패 · 🔄 를 눌러 다시 시도';
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+// 내 정보가 아직 시트에 못 올라갔으면 다시 보냅니다.
+let profileSyncInFlight = false;
+async function retryProfileSync() {
+  const me = getProfile();
+  if (!me || me.synced || profileSyncInFlight) return;
+  profileSyncInFlight = true;
+  try {
+    const r = await postProfile(me);
+    if (r.ok) {
+      me.synced = true;
+      saveProfileLocal(me);
+      const sub = document.getElementById('syncSubtitle');
+      if (sub && String(sub.textContent || '').indexOf('내 정보 전송 대기') >= 0) {
+        sub.textContent = String(sub.textContent).replace(' · 내 정보 전송 대기', '');
+      }
+    }
+  } catch (e) {
+  } finally {
+    profileSyncInFlight = false;
+  }
+}
+
+// 상태 변경을 시트에도 바로 반영합니다. (실패해도 화면은 그대로 유지)
+function pushStatus(id, status) {
+  if (!id) return;
+  requestSheet(sheetUrl('&action=updateStatus&id=' + encodeURIComponent(id)
+    + '&status=' + encodeURIComponent(status))).catch(function () {});
+}
+
+function saveItems() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch (e) {}
+}
+
+function parseSingleBlock(text, fallbackTime) {
+  const clean = text.trim();
+  if (!clean) return null;
+  if (/^\d{4}년\s*\d{1,2}월\s*\d{1,2}일/.test(clean) && clean.length < 30) return null;
+
+  // Phone extraction
+  let phone = '';
+  const phoneMatch = clean.match(/(01[016789])[\s.-]*(\d{3,4})[\s.-]*(\d{4})/);
+  if (phoneMatch) {
+    phone = `${phoneMatch[1]}-${phoneMatch[2]}-${phoneMatch[3]}`;
+  }
+
+  // Name extraction: look for Korean 2-4 chars right before phone, or standalone name token
+  let name = '';
+  if (phoneMatch) {
+    const beforePhone = clean.slice(0, phoneMatch.index).trim();
+    const mName = beforePhone.match(/([가-힣]{2,4})\s*$/);
+    if (mName) name = mName[1];
+  }
+  if (!name) {
+    const lineName = clean.match(/(?:차주|고객|성함)\s*[:：]?\s*([가-힣]{2,4})/);
+    if (lineName) name = lineName[1];
+  }
+
+  // Insurance extraction
+  const insList = [];
+  const insRegex = /([가-힣A-Za-z0-9]+?(?:자차|대물|보험)|(?:동부|삼성|현대|KB|DB|메리츠|한화|흥국|롯데|AXA|악사|캐롯|하나)(?:자차|대물)?)/g;
+  let m;
+  while ((m = insRegex.exec(clean)) !== null) {
+    const tok = m[1];
+    if (tok === '보험') continue;
+    if (!insList.includes(tok)) insList.push(tok);
+  }
+  let selfIns = insList.find(x => x.includes('자차')) || '';
+  let otherIns = insList.find(x => x.includes('대물')) || '';
+  if (!selfIns && !otherIns && insList.length > 0) selfIns = insList[0];
+
+  // Fault / role
+  const faultMatch = clean.match(/(가해자예상|피해자예상|가해자|피해자|쌍방|자차단독|단독사고|면책|무과실)/);
+  const fault = faultMatch ? faultMatch[1] : '';
+
+  // Intake type
+  const typeMatch = clean.match(/(보험견인|일반견인|견인입고|견인|자력입고|자차입고|탁송|대차입고)/);
+  const intakeType = typeMatch ? typeMatch[1] : '';
+
+  // Car plate or model
+  const plateMatch = clean.match(/\b(\d{2,3}[가-힣]\s*\d{4})\b/);
+  const carInfo = plateMatch ? plateMatch[1].replace(/\s+/g, '') : '';
+
+  // Memo: lines that are not purely header/name/phone
+  const lines = clean.split('\n').map(l => l.trim()).filter(Boolean);
+  const memoLines = lines.filter(l => {
+    if (phoneMatch && l.includes(phoneMatch[0]) && l.replace(phoneMatch[0], '').trim().length <= 5) return false;
+    if (selfIns && l.includes(selfIns) && l.length < 28) return false;
+    return true;
+  });
+  const memo = memoLines.join(' ').trim() || clean;
+
+  // Initial status (입고대기 / 입고완료 두 가지로만 시작합니다)
+  let status = '입고대기';
+  if (/입고\s*완료|입고됨/.test(clean)) status = '입고완료';
+
+  return {
+    id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    name: name || '미확인',
+    phone,
+    selfIns,
+    otherIns,
+    fault,
+    intakeType,
+    carInfo,
+    memo,
+    status,
+    createdAt: fallbackTime || new Date().toISOString().slice(0, 16).replace('T', ' '),
+    raw: clean
+  };
+}
+
+function parseKakaoText(rawInput) {
+  const text = rawInput.replace(/\r\n/g, '\n').trim();
+  if (!text) return [];
+
+  // KakaoTalk PC/Mobile export format: [Sender] [오전/오후 H:MM] ... or YYYY. M. D. 오전/오후 H:MM, Sender : ...
+  const kakaoHeaderRe = /(?=(?:^|\n)(?:\[[^\]]+\]\s*\[(?:오전|오후)\s*\d{1,2}:\d{2}\]|\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.\s*(?:오전|오후)?\s*\d{1,2}:\d{2},\s*[^:]+:))/g;
+  let chunks = text.split(kakaoHeaderRe).map(s => s.trim()).filter(Boolean);
+
+  const results = [];
+  if (chunks.length > 1) {
+    for (const c of chunks) {
+      let timeStr = '';
+      let body = c;
+      const hm1 = c.match(/^\[[^\]]+\]\s*\[((?:오전|오후)\s*\d{1,2}:\d{2})\]\s*([\s\S]*)$/);
+      const hm2 = c.match(/^(\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.\s*(?:오전|오후)?\s*\d{1,2}:\d{2}),\s*([^:\n]+):\s*([\s\S]*)$/);
+      if (hm1) { timeStr = hm1[1]; body = hm1[2]; }
+      else if (hm2) { timeStr = hm2[1]; body = hm2[3]; }
+      body = body.replace(/\n\d{4}년\s*\d{1,2}월\s*\d{1,2}일\s*[가-힣]+요일[\s\S]*$/,'').trim();
+      if (!body || /^(?:사진|동영상|이모티콘|삭제된 메시지입니다\.?)$/.test(body)) continue;
+      // Keep chunks that look like vehicle intake (phone or ins or 입고/견인/자차/대물)
+      if (/01[016789]|입고|견인|자차|대물/.test(body)) {
+        const parsed = parseSingleBlock(body, timeStr);
+        if (parsed) results.push(parsed);
+      }
+    }
+  } else {
+    // Plain paste: split by double newlines if multiple blocks
+    const blocks = text.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+    for (const b of blocks) {
+      const parsed = parseSingleBlock(b, '');
+      if (parsed) results.push(parsed);
+    }
+  }
+  return results;
+}
+
+function renderStats() {
+  const all = getAllItems();
+  const counts = { '전체': all.length };
+  for (const st of STATUS_ORDER) counts[st] = 0;
+  for (const it of all) {
+    counts[it.status] = (counts[it.status] || 0) + 1;
+  }
+  const order = ['전체', ...STATUS_ORDER];
+  const row = document.getElementById('statsRow');
+  row.innerHTML = order.map(k => `
+    <button type="button" class="stat-pill ${activeFilter === k ? 'active' : ''}" data-filter="${k}">
+      <div class="label">${k}</div>
+      <div class="num">${counts[k] || 0}</div>
+    </button>
+  `).join('');
+  row.querySelectorAll('.stat-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.filter;
+      renderAll();
+    });
+  });
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function renderCards() {
+  const all = getAllItems();
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = all.filter(it => {
+    if (activeFilter !== '전체' && it.status !== activeFilter) return false;
+    if (!q) return true;
+    const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  const grid = document.getElementById('cardsGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state">조건에 맞는 입고 내역이 없어요.<br>시트에 새 입고 알림이 쌓이면 1분 안에 자동으로 나타납니다.<br>직접 넣을 때는 상단 <b>+ 카톡 붙여넣기</b>를 쓰세요.</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(it => {
+    const stCls = STATUS_CLASS[it.status] || 'st-wait';
+    const telHref = it.phone ? `tel:${phoneDigits(it.phone)}` : '';
+    return `
+      <div class="card" data-id="${esc(it.id)}">
+        <div class="card-head">
+          <div class="owner-name">
+            <span>${esc(it.name)}</span>
+            ${it.carInfo ? `<span class="car-tag">${esc(it.carInfo)}</span>` : ''}
+          </div>
+          <button type="button" class="status-btn ${stCls}" data-act="cycle-status">${esc(it.status)}</button>
+        </div>
+        <div class="badges">
+          ${it.selfIns ? `<span class="badge ins-self">${esc(it.selfIns)}</span>` : ''}
+          ${it.otherIns ? `<span class="badge ins-other">${esc(it.otherIns)}</span>` : ''}
+          ${it.fault ? `<span class="badge fault">${esc(it.fault)}</span>` : ''}
+          ${it.intakeType ? `<span class="badge">${esc(it.intakeType)}</span>` : ''}
+        </div>
+        <div class="info-row">
+          ${it.phone ? `<a class="phone-link" href="${telHref}">📞 ${esc(formatPhone(it.phone))}</a>` : `<span class="time-txt">연락처 없음</span>`}
+          <span class="time-txt">${esc(formatKoreanDateTime(it.createdAt))}</span>
+        </div>
+        <div class="memo-box">${esc(it.memo)}</div>
+        <div class="card-foot">
+          <button type="button" class="foot-btn" data-act="toggle-raw">원문 보기</button>
+          <div>
+            <button type="button" class="foot-btn" data-act="edit">수정</button>
+            <button type="button" class="foot-btn del" data-act="delete">삭제</button>
+          </div>
+        </div>
+        <div class="raw-box">${esc(it.raw)}</div>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('.card').forEach(card => {
+    const id = card.dataset.id;
+    card.querySelector('[data-act="cycle-status"]').addEventListener('click', () => {
+      const target = getAllItems().find(x => x.id === id);
+      if (!target) return;
+      const idx = STATUS_ORDER.indexOf(target.status);
+      target.status = STATUS_ORDER[(idx + 1) % STATUS_ORDER.length];
+      if (id.startsWith('gs-')) {
+        saveOverride(id, { status: target.status });
+        pushStatus(id, target.status);
+      } else {
+        saveItems();
+      }
+      renderAll();
+    });
+    card.querySelector('[data-act="toggle-raw"]').addEventListener('click', () => {
+      card.querySelector('.raw-box').classList.toggle('open');
+    });
+    card.querySelector('[data-act="edit"]').addEventListener('click', () => openEdit(id));
+    card.querySelector('[data-act="delete"]').addEventListener('click', () => {
+      if (id.startsWith('gs-')) {
+        saveOverride(id, { _deleted: true });
+        sheetItems = sheetItems.filter(x => x.id !== id);
+      } else {
+        items = items.filter(x => x.id !== id);
+        saveItems();
+      }
+      renderAll();
+    });
+  });
+}
+
+function renderAll() {
+  renderStats();
+  renderCards();
+  renderUsers();
+}
+
+function openEdit(id) {
+  const it = getAllItems().find(x => x.id === id);
+  if (!it) return;
+  document.getElementById('editId').value = it.id;
+  document.getElementById('editName').value = it.name || '';
+  document.getElementById('editPhone').value = it.phone || '';
+  document.getElementById('editSelfIns').value = it.selfIns || '';
+  document.getElementById('editOtherIns').value = it.otherIns || '';
+  document.getElementById('editFault').value = it.fault || '';
+  document.getElementById('editIntakeType').value = it.intakeType || '';
+  document.getElementById('editCarInfo').value = it.carInfo || '';
+  document.getElementById('editStatus').value = normalizeStatus(it.status);
+  document.getElementById('editMemo').value = it.memo || '';
+  document.getElementById('editModal').classList.add('open');
+}
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  renderCards();
+});
+
+const pasteModal = document.getElementById('pasteModal');
+const pasteInput = document.getElementById('pasteInput');
+const parsePreview = document.getElementById('parsePreview');
+
+document.getElementById('openPasteBtn').addEventListener('click', () => {
+  pasteInput.value = '';
+  parsePreview.innerHTML = '';
+  pasteModal.classList.add('open');
+});
+document.getElementById('closePasteBtn').addEventListener('click', () => pasteModal.classList.remove('open'));
+pasteModal.addEventListener('click', (e) => { if (e.target === pasteModal) pasteModal.classList.remove('open'); });
+
+pasteInput.addEventListener('input', () => {
+  const parsed = parseKakaoText(pasteInput.value);
+  if (!parsed.length) {
+    parsePreview.innerHTML = '';
+    return;
+  }
+  parsePreview.innerHTML = `<div style="font-size:12px;font-weight:700;color:var(--accent);">인식된 입고 건: ${parsed.length}건</div>` +
+    parsed.slice(0, 5).map(p => `<div class="preview-item"><b>${esc(p.name)}</b> ${esc(p.phone)} · ${esc([p.selfIns, p.otherIns, p.fault, p.intakeType].filter(Boolean).join(' / '))}</div>`).join('');
+});
+
+document.getElementById('txtFileInput').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    pasteInput.value = reader.result || '';
+    pasteInput.dispatchEvent(new Event('input'));
+  };
+  reader.readAsText(file, 'UTF-8');
+});
+
+document.getElementById('parseAndAddBtn').addEventListener('click', () => {
+  const parsed = parseKakaoText(pasteInput.value);
+  if (!parsed.length) return;
+  items = [...parsed, ...items];
+  saveItems();
+  pasteModal.classList.remove('open');
+  renderAll();
+});
+
+const editModal = document.getElementById('editModal');
+document.getElementById('closeEditBtn').addEventListener('click', () => editModal.classList.remove('open'));
+editModal.addEventListener('click', (e) => { if (e.target === editModal) editModal.classList.remove('open'); });
+
+document.getElementById('saveEditBtn').addEventListener('click', () => {
+  const id = document.getElementById('editId').value;
+  const it = getAllItems().find(x => x.id === id);
+  if (!it) return;
+  it.name = document.getElementById('editName').value.trim() || '미확인';
+  it.phone = formatPhone(document.getElementById('editPhone').value.trim());
+  it.selfIns = document.getElementById('editSelfIns').value.trim();
+  it.otherIns = document.getElementById('editOtherIns').value.trim();
+  it.fault = document.getElementById('editFault').value.trim();
+  it.intakeType = document.getElementById('editIntakeType').value.trim();
+  it.carInfo = document.getElementById('editCarInfo').value.trim();
+  it.status = document.getElementById('editStatus').value;
+  it.memo = document.getElementById('editMemo').value.trim();
+  if (id.startsWith('gs-')) {
+    saveOverride(id, {
+      name: it.name, phone: it.phone, selfIns: it.selfIns, otherIns: it.otherIns,
+      fault: it.fault, intakeType: it.intakeType, carInfo: it.carInfo, status: it.status, memo: it.memo
+    });
+    pushStatus(id, it.status);
+  } else {
+    saveItems();
+  }
+  editModal.classList.remove('open');
+  renderAll();
+});
+
+const syncBtn = document.getElementById('syncBtn');
+if (syncBtn) syncBtn.addEventListener('click', () => syncFromSheet(true));
+
+// 설치된 사용자 목록 · 내 정보
+const usersModal = document.getElementById('usersModal');
+const profileModalEl = document.getElementById('profileModal');
+const usersBtn = document.getElementById('usersBtn');
+if (usersBtn) usersBtn.addEventListener('click', () => {
+  renderUsers();
+  usersModal.classList.add('open');
+});
+document.getElementById('closeUsersBtn').addEventListener('click', () => usersModal.classList.remove('open'));
+usersModal.addEventListener('click', (e) => { if (e.target === usersModal) usersModal.classList.remove('open'); });
+document.getElementById('openProfileBtn').addEventListener('click', () => {
+  usersModal.classList.remove('open');
+  openProfileModal(false);
+});
+document.getElementById('closeProfileBtn').addEventListener('click', closeProfileModal);
+profileModalEl.addEventListener('click', (e) => { if (e.target === profileModalEl) closeProfileModal(); });
+document.getElementById('saveProfileBtn').addEventListener('click', () => { submitProfile(); });
+document.getElementById('profilePhone').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); submitProfile(); }
+});
+if (typeof document.addEventListener === 'function') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncFromSheet(false);
+  });
+}
+
+// 화면을 보고 있는 동안 1분마다 시트를 새로 읽어 옵니다.
+setInterval(() => {
+  if (!document.hidden) syncFromSheet(false);
+}, AUTO_SYNC_MS);
+
+loadItems();
+renderAll();
+// 처음 설치했을 때는 이름·연락처를 먼저 받습니다. (건너뛰기 없음)
+if (!getProfile()) openProfileModal(true);
+syncFromSheet(false);
+</script>
+</body>
+</html>
