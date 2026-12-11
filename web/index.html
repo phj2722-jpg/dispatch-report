@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 약도 손글씨 자동 변환 대기 시간 단축(1.3초→0.65초) 및 전송 이미지·프롬프트 경량화&#10;• 약도 손글씨 자동 변환 후 펜 선택 자동 해제 및 텍스트 바로 이동 선택&#10;• 약도 손글씨 자동 변환 텍스트 크기를 '크게(48)'로 확대 (펜 색상은 그대로 유지)">
+<meta name="update-notes" content="• 약도 아래 '손글씨 변환' 켜기/끄기 체크 버튼 추가 (켜면 사용법 안내창 표시)&#10;• 손글씨 자동 변환 대기 1초·원본 해상도 PNG·교통사고 약도 맥락으로 정확도 강화">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -871,6 +871,10 @@
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
       <button type="button" class="tool-btn sketch-edit-ctrl" id="aiTextSketchBtn" style="padding:6px 10px;">🛣️ 도로 그리기</button>
+      <label class="tool-btn sketch-edit-ctrl" id="hwAutoToggleLabel" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; cursor:pointer; user-select:none;">
+        <input type="checkbox" id="hwAutoToggle" style="width:14px; height:14px; accent-color:var(--accent); margin:0; cursor:pointer;">
+        <span>손글씨 변환</span>
+      </label>
       <button type="button" class="tool-btn sketch-edit-ctrl" id="saveRoadBtn" style="margin-left:auto; padding:6px 10px;">💾 저장</button>
       <button type="button" class="tool-btn sketch-edit-ctrl" id="loadRoadBtn" style="padding:6px 10px;">📂 불러오기</button>
     </div>
@@ -1048,6 +1052,22 @@
     <div class="modal-actions">
       <button type="button" class="btn-sub" id="sketchTextCancelBtn" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
       <button type="button" class="btn-primary" id="sketchTextConfirmBtn" style="flex:1;">넣기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Handwriting Auto-Convert Guide Modal -->
+<div class="modal-backdrop" id="hwGuideModal">
+  <div class="modal-card" style="max-width:340px;">
+    <div class="modal-head">
+      <h3>✍️ 손글씨 자동 변환 사용법</h3>
+      <button type="button" class="tool-btn" id="hwGuideCloseBtn" style="padding:5px 10px;">확인</button>
+    </div>
+    <div style="font-size:13px; line-height:1.6; color:var(--text);">
+      <p style="margin:0 0 8px;"><b>1. 글씨 적기</b><br>원하는 색깔 펜(검정·빨강·파랑 등)을 선택해 약도에 글자를 적고 <b>1초</b> 기다리면 자동으로 큰 텍스트로 바뀝니다.</p>
+      <p style="margin:0 0 8px;"><b>2. 바로 위치 옮기기</b><br>변환이 끝나면 펜 선택이 자동으로 풀리고 글자가 선택되므로, 손가락으로 바로 끌어 원하는 위치로 옮길 수 있어요.</p>
+      <p style="margin:0 0 8px;"><b>3. 펜 색깔 유지</b><br>적은 펜 색깔 그대로 텍스트가 만들어집니다. (직선·점선 도구는 변환되지 않아요)</p>
+      <p style="margin:0; color:var(--muted); font-size:12px;">※ 길게 선만 그릴 때는 '손글씨 변환' 체크를 끄고 편하게 그리세요!</p>
     </div>
   </div>
 </div>
@@ -3502,6 +3522,34 @@
   }
 
   // Auto handwriting-to-text recognition for freehand pen strokes
+  let hwAutoEnabled = localStorage.getItem(PREFIX + 'hw_auto_enabled') !== '0';
+  const hwAutoToggle = document.getElementById('hwAutoToggle');
+  const hwAutoToggleLabel = document.getElementById('hwAutoToggleLabel');
+  const hwGuideModal = document.getElementById('hwGuideModal');
+  const hwGuideCloseBtn = document.getElementById('hwGuideCloseBtn');
+  if (hwAutoToggle && hwAutoToggleLabel) {
+    hwAutoToggle.checked = hwAutoEnabled;
+    hwAutoToggleLabel.classList.toggle('active', hwAutoEnabled);
+    hwAutoToggle.addEventListener('change', () => {
+      hwAutoEnabled = hwAutoToggle.checked;
+      localStorage.setItem(PREFIX + 'hw_auto_enabled', hwAutoEnabled ? '1' : '0');
+      hwAutoToggleLabel.classList.toggle('active', hwAutoEnabled);
+      if (!hwAutoEnabled) {
+        if (hwTimer) { clearTimeout(hwTimer); hwTimer = null; }
+        hwPendingStrokes = [];
+        hwPendingBox = null;
+        if (typeof showSketchToast === 'function') showSketchToast('✍️ 손글씨 자동 변환 끔');
+      } else if (hwGuideModal) {
+        hwGuideModal.classList.add('open');
+      }
+    });
+  }
+  if (hwGuideCloseBtn && hwGuideModal) {
+    hwGuideCloseBtn.addEventListener('click', () => hwGuideModal.classList.remove('open'));
+    hwGuideModal.addEventListener('click', (e) => {
+      if (e.target === hwGuideModal) hwGuideModal.classList.remove('open');
+    });
+  }
   let hwPendingStrokes = [];
   let hwPendingBox = null;
   let hwTimer = null;
@@ -3535,23 +3583,21 @@
     const bw = maxX - minX, bh = maxY - minY;
     if ((bw < 10 && bh < 10) || bw > 760 || bh > 340) return;
 
-    const pad = 20;
+    const pad = 28;
     const rawW = Math.max(64, Math.ceil(bw + pad * 2));
     const rawH = Math.max(64, Math.ceil(bh + pad * 2));
-    const scale = Math.min(1, 320 / Math.max(rawW, rawH));
     const oc = document.createElement('canvas');
-    oc.width = Math.max(48, Math.round(rawW * scale));
-    oc.height = Math.max(48, Math.round(rawH * scale));
+    oc.width = rawW;
+    oc.height = rawH;
     const octx = oc.getContext('2d');
     octx.fillStyle = '#FFFFFF';
     octx.fillRect(0, 0, oc.width, oc.height);
     octx.save();
-    octx.scale(scale, scale);
     octx.translate(-minX + pad, -minY + pad);
     alive.forEach(s => drawStrokePath(octx, s, false));
     octx.restore();
 
-    const b64 = oc.toDataURL('image/jpeg', 0.7).split(',')[1];
+    const b64 = oc.toDataURL('image/png').split(',')[1];
     try {
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
       const res = await fetch(url, {
@@ -3560,11 +3606,11 @@
         body: JSON.stringify({
           contents: [{
             parts: [
-              { text: '손글씨 이미지의 한국어·숫자·영문 글자만 한 줄로 답하세요. 글자가 아닌 선·그림이면 NONE만 답하세요.' },
-              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+              { text: '이 손글씨 이미지에 적힌 한국어·숫자·영문 글자를 정확히 읽어 한 줄 텍스트로만 답하세요(교통사고 약도 메모: 도로명·지명·차로·방향·숫자 등). 설명이나 따옴표 없이 읽은 글자만 답하고, 글자가 아니라 단순 선·화살표·동그라미·그림이면 반드시 NONE 이라고만 답하세요.' },
+              { inline_data: { mime_type: 'image/png', data: b64 } }
             ]
           }],
-          generationConfig: { temperature: 0.05, maxOutputTokens: 20 }
+          generationConfig: { temperature: 0, maxOutputTokens: 32 }
         })
       });
       if (!res.ok) return;
@@ -3602,6 +3648,7 @@
   }
 
   function queueHandwritingRecognition(st) {
+    if (!hwAutoEnabled) return;
     const b = getStrokeBox(st);
     const w = b.maxX - b.minX, h = b.maxY - b.minY;
     if (w > 420 || h > 260) return;
@@ -3632,7 +3679,7 @@
       hwPendingBox = null;
       hwTimer = null;
       runHandwritingToText(batch);
-    }, 650);
+    }, 1000);
   }
 
   canvas.addEventListener('pointerdown', startDraw);
