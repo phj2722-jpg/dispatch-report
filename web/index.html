@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 약도 손글씨 자동 텍스트 변환 실행 분기 수정&#10;• '대차'·'이륜차' 버튼 선택 시 6가지 색상 선택 팝오버 추가">
+<meta name="update-notes" content="• 약도 손글씨 자동 변환 텍스트 크기를 '크게(48)'로 확대 (펜 색상은 그대로 유지)&#10;• '대차'·'이륜차' 버튼 선택 시 6가지 색상 선택 팝오버 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -3579,7 +3579,7 @@
         y: Math.round((minY + maxY) / 2),
         text,
         color: stillAlive[0].color || '#181B20',
-        size: 28,
+        size: 48,
         border: false
       });
       renderSketch();
