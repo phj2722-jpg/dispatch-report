@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="color-scheme" content="light dark">
+<meta name="update-notes" content="• 삭제 시 확인 창 추가&#10;• 삭제된 내역 보기 및 복원/영구삭제 기능 추가">
 <title>차량 입고 내역</title>
 <style>
   :root {
@@ -469,6 +470,7 @@
       </div>
       <div style="display:flex; gap:6px; align-items:center;">
         <button type="button" class="btn-add-top" id="syncBtn" style="background:#334155; padding:9px 11px;">🔄</button>
+        <button type="button" class="btn-add-top" id="trashBtn" style="background:#334155; padding:9px 11px;">🗑️</button>
         <button type="button" class="btn-add-top" id="usersBtn" style="background:#334155; padding:9px 11px;">👥</button>
         <button type="button" class="btn-add-top" id="openPasteBtn">+ 카톡 붙여넣기</button>
       </div>
@@ -597,6 +599,31 @@
     </div>
   </div>
 
+  <!-- 삭제 확인 모달 -->
+  <div class="modal-backdrop" id="deleteConfirmModal">
+    <div class="modal-card" style="max-width:340px;">
+      <div class="modal-head">
+        <h3>🗑️ 입고 내역을 삭제할까요?</h3>
+      </div>
+      <div id="deleteConfirmDesc" style="font-size:13.5px; color:var(--muted); margin-bottom:14px; line-height:1.5;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sub" id="deleteCancelBtn" style="flex:1;">취소</button>
+        <button type="button" class="btn-primary" id="deleteConfirmBtn" style="flex:1; background:#DC2626;">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 삭제된 내역 모달 -->
+  <div class="modal-backdrop" id="trashModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🗑️ 삭제된 내역</h3>
+        <button type="button" class="modal-close" id="closeTrashBtn">닫기</button>
+      </div>
+      <div id="trashListBody" style="display:flex; flex-direction:column; gap:8px; max-height:58vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
 <script>
 const STORAGE_KEY = 'intake_items_v1';
 
@@ -632,6 +659,10 @@ function normalizeStatus(value) {
 
 let items = [];
 let sheetItems = [];
+let deletedSheetItems = [];
+let deletedItems = [];
+let pendingDeleteId = null;
+const TRASH_KEY = 'intake_trash_v1';
 let activeFilter = '전체';
 let searchQuery = '';
 
@@ -896,6 +927,7 @@ function mergeSheetAndLocal(rows) {
   } catch (e) {}
 
   const parsedSheet = [];
+  const parsedDeletedSheet = [];
   const userRows = [];
   for (const row of (rows || [])) {
     if (isUserRow(row)) { userRows.push(row); continue; }
@@ -911,12 +943,97 @@ function mergeSheetAndLocal(rows) {
       p.status = row.status;
     }
     p.status = normalizeStatus(p.status);
-    if (p._deleted) continue;
+    if (p._permDeleted) continue;
+    if (p._deleted) {
+      parsedDeletedSheet.push(p);
+      continue;
+    }
     parsedSheet.push(p);
   }
   sheetItems = parsedSheet;
+  deletedSheetItems = parsedDeletedSheet;
   appUsers = collectAppUsers(userRows);
   mergeMyProfile();
+}
+
+function loadTrash() {
+  try {
+    const raw = localStorage.getItem(TRASH_KEY);
+    deletedItems = raw ? (JSON.parse(raw) || []) : [];
+  } catch (e) { deletedItems = []; }
+}
+
+function saveTrash() {
+  try { localStorage.setItem(TRASH_KEY, JSON.stringify(deletedItems)); } catch (e) {}
+}
+
+function getAllDeletedItems() {
+  const seen = new Set(deletedSheetItems.map(x => x.id));
+  const localOnly = deletedItems.filter(x => !seen.has(x.id));
+  return [...deletedSheetItems, ...localOnly];
+}
+
+function renderTrash() {
+  const box = document.getElementById('trashListBody');
+  if (!box) return;
+  const list = getAllDeletedItems();
+  if (!list.length) {
+    box.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:24px 0;">삭제된 내역이 없어요.</div>';
+    return;
+  }
+  box.innerHTML = list.map(it => `
+    <div class="preview-item" style="display:flex; flex-direction:column; gap:6px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="font-weight:800; font-size:14px;">${esc(it.name)} ${it.phone ? '· ' + esc(formatPhone(it.phone)) : ''}</div>
+        <span style="font-size:11px; color:var(--muted);">${esc(formatKoreanDateTime(it.deletedAt || it.createdAt))}</span>
+      </div>
+      <div style="font-size:12.5px; color:var(--muted);">${esc(it.memo || it.raw)}</div>
+      <div style="display:flex; gap:6px; justify-content:flex-end;">
+        <button type="button" class="btn-sub" style="padding:5px 10px; font-size:12px;" data-trash-act="restore" data-id="${esc(it.id)}">♻️ 복원</button>
+        <button type="button" class="btn-sub" style="padding:5px 10px; font-size:12px; color:var(--red-tx);" data-trash-act="purge" data-id="${esc(it.id)}">영구삭제</button>
+      </div>
+    </div>
+  `).join('');
+
+  box.querySelectorAll('[data-trash-act="restore"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      if (id.startsWith('gs-')) {
+        saveOverride(id, { _deleted: false });
+        const found = deletedSheetItems.find(x => x.id === id);
+        if (found) {
+          delete found._deleted;
+          sheetItems.unshift(found);
+          deletedSheetItems = deletedSheetItems.filter(x => x.id !== id);
+        }
+      } else {
+        const found = deletedItems.find(x => x.id === id);
+        if (found) {
+          delete found.deletedAt;
+          items.unshift(found);
+          deletedItems = deletedItems.filter(x => x.id !== id);
+          saveItems();
+          saveTrash();
+        }
+      }
+      renderTrash();
+      renderAll();
+    });
+  });
+
+  box.querySelectorAll('[data-trash-act="purge"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      if (id.startsWith('gs-')) {
+        saveOverride(id, { _permDeleted: true, _deleted: true });
+        deletedSheetItems = deletedSheetItems.filter(x => x.id !== id);
+      } else {
+        deletedItems = deletedItems.filter(x => x.id !== id);
+        saveTrash();
+      }
+      renderTrash();
+    });
+  });
 }
 
 function saveOverride(id, patch) {
@@ -1288,14 +1405,14 @@ function renderCards() {
     });
     card.querySelector('[data-act="edit"]').addEventListener('click', () => openEdit(id));
     card.querySelector('[data-act="delete"]').addEventListener('click', () => {
-      if (id.startsWith('gs-')) {
-        saveOverride(id, { _deleted: true });
-        sheetItems = sheetItems.filter(x => x.id !== id);
-      } else {
-        items = items.filter(x => x.id !== id);
-        saveItems();
+      const target = getAllItems().find(x => x.id === id);
+      pendingDeleteId = id;
+      const desc = document.getElementById('deleteConfirmDesc');
+      if (desc && target) {
+        desc.textContent = `${target.name || '미확인'}${target.phone ? ' (' + formatPhone(target.phone) + ')' : ''} 내역을 삭제된 내역으로 옮길까요?`;
       }
-      renderAll();
+      const dm = document.getElementById('deleteConfirmModal');
+      if (dm) dm.classList.add('open');
     });
   });
 }
@@ -1433,6 +1550,51 @@ setInterval(() => {
   if (!document.hidden) syncFromSheet(false);
 }, AUTO_SYNC_MS);
 
+const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+const trashModal = document.getElementById('trashModal');
+document.getElementById('deleteCancelBtn').addEventListener('click', () => {
+  pendingDeleteId = null;
+  deleteConfirmModal.classList.remove('open');
+});
+deleteConfirmModal.addEventListener('click', (e) => {
+  if (e.target === deleteConfirmModal) { pendingDeleteId = null; deleteConfirmModal.classList.remove('open'); }
+});
+document.getElementById('deleteConfirmBtn').addEventListener('click', () => {
+  const id = pendingDeleteId;
+  pendingDeleteId = null;
+  deleteConfirmModal.classList.remove('open');
+  if (!id) return;
+  if (id.startsWith('gs-')) {
+    const found = sheetItems.find(x => x.id === id);
+    const delAt = nowStamp();
+    saveOverride(id, { _deleted: true, deletedAt: delAt });
+    if (found) {
+      found._deleted = true;
+      found.deletedAt = delAt;
+      deletedSheetItems.unshift(found);
+      sheetItems = sheetItems.filter(x => x.id !== id);
+    }
+  } else {
+    const found = items.find(x => x.id === id);
+    if (found) {
+      found.deletedAt = nowStamp();
+      deletedItems.unshift(found);
+      items = items.filter(x => x.id !== id);
+      saveItems();
+      saveTrash();
+    }
+  }
+  renderAll();
+});
+
+document.getElementById('trashBtn').addEventListener('click', () => {
+  renderTrash();
+  trashModal.classList.add('open');
+});
+document.getElementById('closeTrashBtn').addEventListener('click', () => trashModal.classList.remove('open'));
+trashModal.addEventListener('click', (e) => { if (e.target === trashModal) trashModal.classList.remove('open'); });
+
+loadTrash();
 loadItems();
 renderAll();
 // 처음 설치했을 때는 이름·연락처를 먼저 받습니다. (건너뛰기 없음)
