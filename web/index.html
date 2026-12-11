@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 약도 아래 '손글씨 변환' 켜기/끄기 체크 버튼 추가 (켜면 사용법 안내창 표시)&#10;• 손글씨 자동 변환 대기 1초·원본 해상도 PNG·교통사고 약도 맥락으로 정확도 강화">
+<meta name="update-notes" content="• 앱 처음 실행 시 이름·연락처 등록(작성자란 자동 입력) 및 상단 '👥 사용자' 목록 추가&#10;• 약도 아래 '손글씨 변환' 켜기/끄기 체크 버튼 추가 (켜면 사용법 안내창 표시)">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -617,6 +617,7 @@
       </button>
     </div>
     <div class="topbar-actions" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <button type="button" class="btn-ghost" id="dispatchUsersBtn">👥 사용자</button>
       <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
       <button type="button" class="btn-ghost" id="menuBtn" aria-label="최근 저장 내역">📋 최근 저장 내역</button>
     </div>
@@ -1178,6 +1179,41 @@
     <div class="modal-actions" style="display:flex; gap:8px;">
       <button type="button" class="btn-sub" id="aiKeyCancel" style="flex:1;">취소</button>
       <button type="button" class="btn-primary" id="aiKeySave" style="flex:1.4;">저장하고 인식하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dispatch User Profile Modal -->
+<div class="modal-backdrop" id="dispatchProfileModal">
+  <div class="modal-card" style="max-width:360px;">
+    <div class="modal-head">
+      <h3>👤 사용자 정보 등록</h3>
+    </div>
+    <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">출동 보고서 작성자란에 자동 입력되고, 설치된 사용자 목록에도 표시됩니다.</div>
+    <div class="field" style="margin-bottom:8px;">
+      <label for="dpProfName">이름</label>
+      <input id="dpProfName" type="text" placeholder="예: 박희종" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px;">
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label for="dpProfPhone">연락처</label>
+      <input id="dpProfPhone" type="tel" placeholder="예: 010-2978-2829" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px;">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="dpSaveProfileBtn" style="flex:1;">저장하고 시작하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dispatch Users List Modal -->
+<div class="modal-backdrop" id="dispatchUsersModal">
+  <div class="modal-card" style="max-width:400px;">
+    <div class="modal-head">
+      <h3>👥 출동 보고서 사용자 목록</h3>
+      <button type="button" class="btn-sub" id="dpUsersCloseBtn">닫기</button>
+    </div>
+    <div id="dpUsersListBody" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto;"></div>
+    <div class="modal-actions" style="margin-top:12px;">
+      <button type="button" class="btn-sub" id="dpEditMyProfileBtn" style="flex:1;">✏️ 내 정보 수정</button>
     </div>
   </div>
 </div>
@@ -6498,6 +6534,130 @@ ${description}
     };
     reader.readAsArrayBuffer(file);
   });
+
+  // Dispatch App User Registration & Directory (via existing Google Apps Script)
+  const DP_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxhZaKdBe74JBO7z2Q0-em_TAHkVRQIejmO49GaCnF4yTi4f_MnQfG5vmvbBFB9VJV0/exec';
+  const DP_SECRET = 'intake2026';
+  const DP_PROF_KEY = PREFIX + 'dispatch_user_profile_v1';
+  const dpProfileModal = document.getElementById('dispatchProfileModal');
+  const dpUsersModal = document.getElementById('dispatchUsersModal');
+  const dpUsersBody = document.getElementById('dpUsersListBody');
+
+  function applyDispatchProfileToReporter(name, phone) {
+    const rn = document.getElementById('rep_name');
+    const rp = document.getElementById('rep_phone');
+    if (rn && name) {
+      rn.value = name;
+      rn.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (rp && phone) {
+      rp.value = phone;
+      rp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  function registerDispatchUserToSheet(name, phone) {
+    fetch(DP_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        secret: DP_SECRET,
+        room: '__DISPATCH_USER__',
+        sender: name,
+        text: phone,
+        source: 'dispatch_app_user'
+      })
+    }).catch(() => {});
+  }
+
+  async function loadDispatchUsers() {
+    if (!dpUsersBody) return;
+    dpUsersBody.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:16px 0;">불러오는 중...</div>';
+    try {
+      const res = await fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET));
+      const data = await res.json();
+      const rows = (data && data.items) ? data.items : [];
+      const seen = new Set();
+      const users = [];
+      for (const r of rows) {
+        if (String(r.room || '').trim() !== '__DISPATCH_USER__') continue;
+        const n = String(r.sender || '').trim();
+        const p = String(r.rawText || '').trim();
+        if (!n || !p) continue;
+        const k = n + '|' + p;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        users.push({ name: n, phone: p, ts: String(r.timestamp || '') });
+      }
+      if (!users.length) {
+        dpUsersBody.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:16px 0;">아직 등록된 사용자가 없어요.</div>';
+        return;
+      }
+      dpUsersBody.innerHTML = users.map(u => {
+        const tel = u.phone.replace(/[^0-9]/g, '');
+        const escHtml = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-sub, #f8fafc);">
+          <div>
+            <div style="font-weight:800; font-size:14px;">${escHtml(u.name)}</div>
+            <div style="font-size:11.5px; color:var(--muted);">${escHtml(u.ts)}</div>
+          </div>
+          ${tel ? `<a href="tel:${tel}" style="font-weight:700; font-size:13px; color:var(--accent); text-decoration:none; padding:5px 10px; border-radius:8px; background:rgba(37,99,235,0.1);">📞 ${escHtml(u.phone)}</a>` : `<span>${escHtml(u.phone)}</span>`}
+        </div>`;
+      }).join('');
+    } catch (e) {
+      dpUsersBody.innerHTML = '<div style="font-size:13px; color:var(--red); text-align:center; padding:16px 0;">목록을 불러오지 못했어요. (인터넷 연결 확인)</div>';
+    }
+  }
+
+  const dpSaveBtn = document.getElementById('dpSaveProfileBtn');
+  if (dpSaveBtn) {
+    dpSaveBtn.addEventListener('click', () => {
+      const name = (document.getElementById('dpProfName').value || '').trim();
+      const phone = (document.getElementById('dpProfPhone').value || '').trim();
+      if (!name || !phone) return;
+      try { localStorage.setItem(DP_PROF_KEY, JSON.stringify({ name, phone })); } catch (e) {}
+      applyDispatchProfileToReporter(name, phone);
+      registerDispatchUserToSheet(name, phone);
+      if (dpProfileModal) dpProfileModal.classList.remove('open');
+    });
+  }
+
+  const dpUsersBtn = document.getElementById('dispatchUsersBtn');
+  if (dpUsersBtn && dpUsersModal) {
+    dpUsersBtn.addEventListener('click', () => {
+      dpUsersModal.classList.add('open');
+      loadDispatchUsers();
+    });
+  }
+  const dpUsersCloseBtn = document.getElementById('dpUsersCloseBtn');
+  if (dpUsersCloseBtn && dpUsersModal) {
+    dpUsersCloseBtn.addEventListener('click', () => dpUsersModal.classList.remove('open'));
+    dpUsersModal.addEventListener('click', (e) => {
+      if (e.target === dpUsersModal) dpUsersModal.classList.remove('open');
+    });
+  }
+  const dpEditBtn = document.getElementById('dpEditMyProfileBtn');
+  if (dpEditBtn && dpProfileModal && dpUsersModal) {
+    dpEditBtn.addEventListener('click', () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DP_PROF_KEY) || '{}');
+        document.getElementById('dpProfName').value = saved.name || '';
+        document.getElementById('dpProfPhone').value = saved.phone || '';
+      } catch (e) {}
+      dpUsersModal.classList.remove('open');
+      dpProfileModal.classList.add('open');
+    });
+  }
+
+  try {
+    const savedDpProf = localStorage.getItem(DP_PROF_KEY);
+    if (!savedDpProf && dpProfileModal) {
+      dpProfileModal.classList.add('open');
+    } else if (savedDpProf) {
+      const p = JSON.parse(savedDpProf);
+      if (p && p.name && p.phone) applyDispatchProfileToReporter(p.name, p.phone);
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
