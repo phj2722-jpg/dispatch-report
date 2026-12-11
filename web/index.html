@@ -6543,6 +6543,29 @@ ${description}
   const dpUsersModal = document.getElementById('dispatchUsersModal');
   const dpUsersBody = document.getElementById('dpUsersListBody');
 
+  function formatDpKoreanDate(ts) {
+    const s = String(ts || '').trim();
+    if (!s) return '';
+    const d = /^\d{4}-\d{2}-\d{2}/.test(s) ? new Date(s.replace(' ', 'T')) : new Date(s);
+    if (d && !isNaN(d.getTime())) {
+      const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+      let h = d.getHours();
+      const min = String(d.getMinutes()).padStart(2, '0');
+      const ap = h < 12 ? '오전' : '오후';
+      h = h % 12 || 12;
+      return `${y}년 ${m}월 ${day}일 ${ap} ${h}:${min}`;
+    }
+    return s;
+  }
+
+  function formatDpPhone010(p) {
+    let d = String(p || '').replace(/[^0-9]/g, '');
+    if (d.length === 10 && d.startsWith('10')) d = '0' + d;
+    if (d.length === 11 && d.startsWith('010')) return d.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
+    if (d.length === 10) return d.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
+    return String(p || '').trim();
+  }
+
   function applyDispatchProfileToReporter(name, phone) {
     const rn = document.getElementById('rep_name');
     const rp = document.getElementById('rep_phone');
@@ -6582,7 +6605,7 @@ ${description}
       for (const r of rows) {
         if (String(r.room || '').trim() !== '__DISPATCH_USER__') continue;
         const n = String(r.sender || '').trim();
-        const p = String(r.rawText || '').trim();
+        const p = formatDpPhone010(r.rawText || '');
         if (!n || !p) continue;
         const k = n + '|' + p;
         if (seen.has(k)) continue;
@@ -6599,7 +6622,7 @@ ${description}
         return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-sub, #f8fafc);">
           <div>
             <div style="font-weight:800; font-size:14px;">${escHtml(u.name)}</div>
-            <div style="font-size:11.5px; color:var(--muted);">${escHtml(u.ts)}</div>
+            <div style="font-size:11.5px; color:var(--muted);">${escHtml(formatDpKoreanDate(u.ts))}</div>
           </div>
           ${tel ? `<a href="tel:${tel}" style="font-weight:700; font-size:13px; color:var(--accent); text-decoration:none; padding:5px 10px; border-radius:8px; background:rgba(37,99,235,0.1);">📞 ${escHtml(u.phone)}</a>` : `<span>${escHtml(u.phone)}</span>`}
         </div>`;
@@ -6613,7 +6636,7 @@ ${description}
   if (dpSaveBtn) {
     dpSaveBtn.addEventListener('click', () => {
       const name = (document.getElementById('dpProfName').value || '').trim();
-      const phone = (document.getElementById('dpProfPhone').value || '').trim();
+      const phone = formatDpPhone010((document.getElementById('dpProfPhone').value || '').trim());
       if (!name || !phone) return;
       try { localStorage.setItem(DP_PROF_KEY, JSON.stringify({ name, phone })); } catch (e) {}
       applyDispatchProfileToReporter(name, phone);
