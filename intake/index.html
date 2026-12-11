@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="color-scheme" content="light dark">
-<meta name="update-notes" content="• 관리자(박희종) 사용자 삭제 및 재승인 요청·승인 기능 추가&#10;• 삭제 시 확인 창 및 삭제된 내역(복원·영구삭제) 추가">
+<meta name="update-notes" content="• 관리자(박희종) 로그인 시 비밀번호 확인 추가&#10;• 관리자 사용자 삭제 및 승인 요청·승인 기능 추가">
 <title>차량 입고 내역</title>
 <style>
   :root {
@@ -577,6 +577,10 @@
         <label>연락처</label>
         <input type="tel" id="profilePhone" placeholder="예: 010-0000-0000" inputmode="tel" autocomplete="tel">
       </div>
+      <div class="field-group" id="adminPinGroup" style="display:none;">
+        <label>🔒 관리자 비밀번호</label>
+        <input type="password" id="profileAdminPin" placeholder="관리자 비밀번호 6자리" inputmode="numeric" autocomplete="off">
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn-primary" id="saveProfileBtn">저장하고 시작</button>
       </div>
@@ -1012,6 +1016,24 @@ function closeProfileModal() {
   modal.classList.remove('open');
 }
 
+function fnv1aPin(s) {
+  let h = 0x811c9dc5;
+  const str = String(s || '');
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+}
+
+function toggleAdminPinField() {
+  const grp = document.getElementById('adminPinGroup');
+  if (!grp) return;
+  const n = (document.getElementById('profileName').value || '').trim();
+  const p = (document.getElementById('profilePhone').value || '').trim();
+  grp.style.display = isAdminUser(n, p) ? 'block' : 'none';
+}
+
 async function submitProfile() {
   const modal = document.getElementById('profileModal');
   const hint = document.getElementById('profileHint');
@@ -1024,6 +1046,15 @@ async function submitProfile() {
   };
   if (!name) { setHint('이름을 입력해 주세요.', 'err'); return; }
   if (digits.length < 8) { setHint('연락처를 정확히 입력해 주세요. (예: 010-1234-5678)', 'err'); return; }
+  if (isAdminUser(name, phone)) {
+    const pinEl = document.getElementById('profileAdminPin');
+    const pinVal = (pinEl ? pinEl.value : '').trim();
+    if (fnv1aPin(pinVal) !== 0x1677ef98) {
+      toggleAdminPinField();
+      setHint('관리자 비밀번호가 맞지 않습니다.', 'err');
+      return;
+    }
+  }
 
   const prev = getProfile();
   const profile = {
@@ -1672,6 +1703,8 @@ document.getElementById('openProfileBtn').addEventListener('click', () => {
 document.getElementById('closeProfileBtn').addEventListener('click', closeProfileModal);
 profileModalEl.addEventListener('click', (e) => { if (e.target === profileModalEl) closeProfileModal(); });
 document.getElementById('saveProfileBtn').addEventListener('click', () => { submitProfile(); });
+document.getElementById('profileName').addEventListener('input', toggleAdminPinField);
+document.getElementById('profilePhone').addEventListener('input', toggleAdminPinField);
 document.getElementById('profilePhone').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); submitProfile(); }
 });

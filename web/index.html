@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 관리자(박희종) 사용자 삭제 및 신규·차단 사용자 승인 기능 추가&#10;• 앱 처음 실행 시 이름·연락처 등록 및 상단 '👥 사용자' 목록 추가">
+<meta name="update-notes" content="• 관리자(박희종) 로그인 시 비밀번호 확인 추가&#10;• 관리자 사용자 삭제 및 신규·차단 사용자 승인 기능 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -1198,6 +1198,11 @@
       <label for="dpProfPhone">연락처</label>
       <input id="dpProfPhone" type="tel" placeholder="예: 010-0000-0000" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px;">
     </div>
+    <div class="field" id="dpAdminPinGroup" style="display:none; margin-bottom:12px;">
+      <label for="dpProfAdminPin">🔒 관리자 비밀번호</label>
+      <input id="dpProfAdminPin" type="password" inputmode="numeric" placeholder="관리자 비밀번호 6자리" autocomplete="off" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px;">
+    </div>
+    <div id="dpProfHint" style="font-size:12px; color:var(--red); min-height:16px; margin-bottom:6px;"></div>
     <div class="modal-actions">
       <button type="button" class="btn-primary" id="dpSaveProfileBtn" style="flex:1;">저장하고 시작하기</button>
     </div>
@@ -6747,12 +6752,45 @@ ${description}
     }
   }
 
+  function fnv1aDpPin(s) {
+    let h = 0x811c9dc5;
+    const str = String(s || '');
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h;
+  }
+
+  function toggleDpAdminPin() {
+    const grp = document.getElementById('dpAdminPinGroup');
+    if (!grp) return;
+    const n = (document.getElementById('dpProfName').value || '').trim();
+    const p = (document.getElementById('dpProfPhone').value || '').trim();
+    grp.style.display = isDpAdmin(n, p) ? 'block' : 'none';
+  }
+
+  const dpNameEl = document.getElementById('dpProfName');
+  const dpPhoneEl = document.getElementById('dpProfPhone');
+  if (dpNameEl) dpNameEl.addEventListener('input', toggleDpAdminPin);
+  if (dpPhoneEl) dpPhoneEl.addEventListener('input', toggleDpAdminPin);
+
   const dpSaveBtn = document.getElementById('dpSaveProfileBtn');
   if (dpSaveBtn) {
     dpSaveBtn.addEventListener('click', () => {
       const name = (document.getElementById('dpProfName').value || '').trim();
       const phone = formatDpPhone010((document.getElementById('dpProfPhone').value || '').trim());
+      const hint = document.getElementById('dpProfHint');
       if (!name || !phone) return;
+      if (isDpAdmin(name, phone)) {
+        const pin = (document.getElementById('dpProfAdminPin').value || '').trim();
+        if (fnv1aDpPin(pin) !== 0x1677ef98) {
+          toggleDpAdminPin();
+          if (hint) hint.textContent = '관리자 비밀번호가 맞지 않습니다.';
+          return;
+        }
+      }
+      if (hint) hint.textContent = '';
       try { localStorage.setItem(DP_PROF_KEY, JSON.stringify({ name, phone })); } catch (e) {}
       applyDispatchProfileToReporter(name, phone);
       registerDispatchUserToSheet(name, phone);
