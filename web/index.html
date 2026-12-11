@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 약도 화면 정리 ('도로 보정' 및 '사진 넣기 → 약도로 그리기' 버튼 제거)&#10;• '✨ 설명으로 그리기' 자차·대차 겹침 방지 및 차량 2대 이동 표현 유지">
+<meta name="update-notes" content="• 최근 저장 내역·약도 불러오기 삭제 내역 복원(휴지통) 추가&#10;• '🛣️ 도로 그리기' 편도/왕복·차로·형태 메뉴 정리 및 차로 폭 100px 통일&#10;• 교차로 곡선 황색 강조, 차량 천장 앞쪽 세모 표시, 색깔 펜 차량 연결 진행·후진 화살표 자동 생성&#10;• 약도 손글씨 자동 텍스트 변환 추가">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -329,6 +329,12 @@
     background: #DC2626;
     border-color: #DC2626;
     color: #FFFFFF;
+  }
+  .chip.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #FFFFFF;
+    font-weight: 700;
   }
   #panelOther .chip.selected,
   #extraOthersContainer .chip.selected {
@@ -851,12 +857,14 @@
       <div class="sketch-toast" id="sketchToast"></div>
       <button type="button" class="sketch-trash" id="sketchTrashBtn" aria-label="선택 모형 삭제" title="선택한 모형 삭제 또는 여기로 끌어다 놓기">🗑️</button>
     </div>
-    <div style="display:flex; align-items:center; justify-content:flex-start; gap:8px; margin-top:8px; flex-wrap:wrap;">
+    <div style="display:flex; align-items:center; justify-content:flex-start; gap:6px; margin-top:8px; flex-wrap:wrap;">
       <label class="tool-btn" style="display:inline-flex;align-items:center;padding:6px 10px;">
         사진 넣기
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
-      <button type="button" class="tool-btn sketch-edit-ctrl" id="aiTextSketchBtn" style="padding:6px 10px;">✨ 설명으로 그리기</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" id="aiTextSketchBtn" style="padding:6px 10px;">🛣️ 도로 그리기</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" id="saveRoadBtn" style="margin-left:auto; padding:6px 10px;">💾 저장</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" id="loadRoadBtn" style="padding:6px 10px;">📂 불러오기</button>
     </div>
   </div>
 </div>
@@ -880,10 +888,14 @@
       <h3>☰ 최근 저장 내역</h3>
       <button type="button" class="btn-sub" id="menuCloseBtn">닫기</button>
     </div>
-    <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <button type="button" class="tool-btn active" id="histTabSaved" style="flex:1; justify-content:center; padding:7px 10px; font-size:12.5px; font-weight:700;">📋 저장 내역</button>
+      <button type="button" class="tool-btn" id="histTabTrash" style="flex:1; justify-content:center; padding:7px 10px; font-size:12.5px; font-weight:700;">🗑️ 삭제된 내역 <span id="histTrashCount" style="margin-left:3px;"></span></button>
+    </div>
+    <div id="historySubDesc" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
       저장하거나 공유한 보고서가 최근 순으로 보관돼요. 내용을 확인하거나 바로 불러올 수 있어요.
     </div>
-    <div id="historyList" style="display:flex; flex-direction:column; gap:8px; max-height:58vh; overflow-y:auto;"></div>
+    <div id="historyList" style="display:flex; flex-direction:column; gap:8px; max-height:54vh; overflow-y:auto;"></div>
     <div id="historyEmptyMsg" style="display:none; padding:26px 12px; text-align:center; font-size:13px; color:var(--text-muted); border:1px dashed var(--border); border-radius:10px;">
       아직 저장하거나 공유한 보고서 내역이 없어요.
     </div>
@@ -1046,27 +1058,77 @@
   </div>
 </div>
 
-<!-- AI Text-to-Sketch Modal -->
+<!-- Road & AI Sketch Modal -->
 <div class="modal-backdrop" id="aiTextSketchModal">
-  <div class="modal-card" style="max-width:360px;">
+  <div class="modal-card" style="max-width:380px;">
     <div class="modal-head">
-      <h3>✨ 도로 설명으로 약도 그리기</h3>
+      <h3>🛣️ 도로 그리기</h3>
     </div>
-    <div style="font-size:12.5px; color:var(--text-muted); line-height:1.45; margin-bottom:8px;">
-      도로 모양과 차량 움직임을 적으면 AI가 약도를 자동으로 그려 드려요. (그린 뒤 수정 가능)
-    </div>
-    <textarea id="aiTextSketchInput" rows="3" placeholder="예: 2차선 삼거리, 사거리, 오거리, 편도 3차로, 왕복 4차로" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:10px; font-size:14px; line-height:1.45; resize:vertical; margin-bottom:10px; font-family:inherit;"></textarea>
-    <div style="border-top:1px solid var(--border); padding-top:8px; margin-bottom:10px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
-        <span style="font-size:12px; font-weight:700; color:var(--text);">📌 내 약도 예시 학습</span>
-        <button type="button" class="chip" id="aiSaveExampleBtn" style="font-size:11px; padding:4px 8px;">+ 현재 약도 예시로 저장</button>
+    <div style="margin-bottom:8px;">
+      <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">진행 방향</div>
+      <div id="roadMenuDir" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+        <button type="button" class="chip" data-road-dir="oneway" style="font-size:12px; padding:5px 12px;">편도</button>
+        <button type="button" class="chip active" data-road-dir="twoway" style="font-size:12px; padding:5px 12px;">왕복</button>
       </div>
-      <div id="aiExampleList" style="display:flex; gap:5px; flex-wrap:wrap; max-height:84px; overflow-y:auto;"></div>
-      <div id="aiExampleStatus" style="font-size:11.5px; color:var(--accent); margin-top:5px; min-height:15px;"></div>
+      <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">차로 수 (편도 기준)</div>
+      <div id="roadMenuLanes" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+        <button type="button" class="chip" data-lanes="1" style="font-size:12px; padding:5px 9px;">1차로</button>
+        <button type="button" class="chip active" data-lanes="2" style="font-size:12px; padding:5px 9px;">2차로</button>
+        <button type="button" class="chip" data-lanes="3" style="font-size:12px; padding:5px 9px;">3차로</button>
+        <button type="button" class="chip" data-lanes="4" style="font-size:12px; padding:5px 9px;">4차로</button>
+        <button type="button" class="chip" data-lanes="5" style="font-size:12px; padding:5px 9px;">5차로</button>
+        <button type="button" class="chip" data-lanes="6" style="font-size:12px; padding:5px 9px;">6차로</button>
+      </div>
+      <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">도로 형태</div>
+      <div id="roadMenuType" style="display:flex; flex-wrap:wrap; gap:5px;">
+        <button type="button" class="chip" data-road-type="straight_v" data-road-label="직선" style="font-size:12px; padding:5px 10px;">직선</button>
+        <button type="button" class="chip" data-road-type="t_bottom" data-road-label="삼거리" style="font-size:12px; padding:5px 10px;">삼거리</button>
+        <button type="button" class="chip" data-road-type="cross4" data-road-label="사거리" style="font-size:12px; padding:5px 10px;">사거리</button>
+        <button type="button" class="chip" data-road-type="cross5" data-road-label="오거리" style="font-size:12px; padding:5px 10px;">오거리</button>
+        <button type="button" class="chip" data-road-type="cross6" data-road-label="육거리" style="font-size:12px; padding:5px 10px;">육거리</button>
+      </div>
     </div>
+    <textarea id="aiTextSketchInput" rows="2" placeholder="AI로 그릴 때만 입력 (비워두면 위 선택대로 바로 그려요)" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:10px; font-size:13.5px; line-height:1.45; resize:vertical; margin-top:8px; margin-bottom:4px; font-family:inherit;"></textarea>
+    <div id="aiExampleStatus" style="font-size:11.5px; color:var(--accent); margin-bottom:8px; min-height:15px;"></div>
     <div class="modal-actions">
       <button type="button" class="btn-sub" id="aiTextSketchCancel" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
-      <button type="button" class="btn-primary" id="aiTextSketchRun" style="flex:1;">✨ 약도 그리기</button>
+      <button type="button" class="btn-primary" id="aiTextSketchRun" style="flex:1.2;">🛣️ 도로 그리기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Save Road Modal -->
+<div class="modal-backdrop" id="saveRoadModal">
+  <div class="modal-card" style="max-width:360px;">
+    <div class="modal-head">
+      <h3>💾 저장</h3>
+      <button type="button" class="btn-sub" id="saveRoadCloseBtn">닫기</button>
+    </div>
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+      현재 그린 약도(선·모형·텍스트)를 이름으로 저장해 두고 언제든 다시 불러올 수 있어요.
+    </div>
+    <input type="text" id="saveRoadNameInput" placeholder="예: 오광장, 형산로타리, 죽파, 오거리" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:10px; font-size:14px; margin-bottom:10px; font-family:inherit;">
+    <div class="modal-actions">
+      <button type="button" class="btn-sub" id="saveRoadCancelBtn" style="flex:1; padding:11px 10px; border-radius:10px; font-weight:700;">취소</button>
+      <button type="button" class="btn-primary" id="saveRoadConfirmBtn" style="flex:1;">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Load Road Modal -->
+<div class="modal-backdrop" id="loadRoadModal">
+  <div class="modal-card" style="max-width:400px;">
+    <div class="modal-head">
+      <h3>📂 불러오기</h3>
+      <button type="button" class="btn-sub" id="loadRoadCloseBtn">닫기</button>
+    </div>
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <button type="button" class="tool-btn active" id="roadTabSaved" style="flex:1; justify-content:center; padding:7px 10px; font-size:12.5px; font-weight:700;">📋 저장된 내역</button>
+      <button type="button" class="tool-btn" id="roadTabTrash" style="flex:1; justify-content:center; padding:7px 10px; font-size:12.5px; font-weight:700;">🗑️ 삭제된 내역 <span id="roadTrashCount" style="margin-left:3px;"></span></button>
+    </div>
+    <div id="savedRoadList" style="display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow-y:auto;"></div>
+    <div id="savedRoadEmptyMsg" style="display:none; padding:24px 12px; text-align:center; font-size:13px; color:var(--text-muted); border:1px dashed var(--border); border-radius:10px;">
+      아직 저장한 내역이 없어요. 약도를 그린 뒤 `💾 저장`을 눌러 저장해 보세요.
     </div>
   </div>
 </div>
@@ -1770,6 +1832,40 @@
       targetCtx.lineTo(item.points[0].x + 0.01, item.points[0].y + 0.01);
     }
     targetCtx.stroke();
+    if (!isErase && item.straight && item.points.length >= 3) {
+      targetCtx.strokeStyle = '#EAB308';
+      targetCtx.setLineDash([]);
+      targetCtx.lineCap = 'round';
+      for (let i = 1; i < item.points.length - 1; i++) {
+        const prev = item.points[i - 1];
+        const curr = item.points[i];
+        const next = item.points[i + 1];
+        const len1 = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        const len2 = Math.hypot(next.x - curr.x, next.y - curr.y);
+        const r = Math.min(36, len1 * 0.45, len2 * 0.45);
+        if (r > 1 && len1 > 0 && len2 > 0) {
+          const v1x = (prev.x - curr.x) / len1, v1y = (prev.y - curr.y) / len1;
+          const v2x = (next.x - curr.x) / len2, v2y = (next.y - curr.y) / len2;
+          const dot = v1x * v2x + v1y * v2y;
+          if (dot < 0.995 && dot > -0.999) {
+            const theta = Math.acos(Math.max(-1, Math.min(1, dot)));
+            const tanHalf = Math.tan(theta / 2);
+            if (tanHalf > 0.001) {
+              const tDist = Math.min(r / tanHalf, len1 * 0.48, len2 * 0.48);
+              const actualR = tDist * tanHalf;
+              if (actualR > 1) {
+                const t1x = curr.x + v1x * tDist;
+                const t1y = curr.y + v1y * tDist;
+                targetCtx.beginPath();
+                targetCtx.moveTo(t1x, t1y);
+                targetCtx.arcTo(curr.x, curr.y, next.x, next.y, actualR);
+                targetCtx.stroke();
+              }
+            }
+          }
+        }
+      }
+    }
     targetCtx.restore();
   }
 
@@ -1793,6 +1889,105 @@
         }
       }
     });
+
+    let arrowsDrawn = false;
+    function drawConnectedCarArrows() {
+      if (arrowsDrawn) return;
+      arrowsDrawn = true;
+      const carByUid = new Map();
+      sceneItems.forEach(item => {
+        if (item.type === 'car' && item.uid) carByUid.set(item.uid, item);
+      });
+      sceneItems.forEach(item => {
+        if (item.type !== 'car-arrow') return;
+        const a = carByUid.get(item.fromUid);
+        const b = carByUid.get(item.toUid);
+        if (!a || !b || a === b) return;
+        const kindA = a.kind || (a.isMy ? 'my' : 'ot');
+        const kind = b.kind || (b.isMy ? 'my' : 'ot');
+        const arrowCol = item.color || (kind === 'moto' ? '#0F766E' : (kind === 'my' ? '#DC2626' : '#2563EB'));
+        const halfA = kindA === 'bus' ? 88 : (kindA === 'moto' ? 48 : (kindA === 'ped' ? 28 : 49));
+        const halfB = kind === 'bus' ? 88 : (kind === 'moto' ? 48 : (kind === 'ped' ? 28 : 49));
+        const startTailA = halfA + 16;
+        const frontReach = kind === 'bus' ? 128 : (kind === 'moto' ? 86 : (kind === 'ped' ? 52 : 88));
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 10) return;
+        const aRad = ((a.angleDeg || 0) * Math.PI) / 180;
+        const bRad = ((b.angleDeg || 0) * Math.PI) / 180;
+        const ax = Math.cos(aRad), ay = Math.sin(aRad);
+        const bx = Math.cos(bRad), by = Math.sin(bRad);
+        const revA = (dx * ax + dy * ay) < -dist * 0.25 ? -1 : 1;
+        const revB = (dx * bx + dy * by) < -dist * 0.25 ? -1 : 1;
+        const dirAx = ax * revA, dirAy = ay * revA;
+        const dirBx = bx * revB, dirBy = by * revB;
+        const isReversing = revB < 0;
+        const reach = isReversing ? (frontReach + 38) : frontReach;
+
+        // 3-segment path:
+        // P0 (behind A) -> P1 (front of A) -> smooth curve -> P2 (rear of B) -> P3 (ahead of B)
+        const p0x = a.x - dirAx * startTailA;
+        const p0y = a.y - dirAy * startTailA;
+        const gapDist = Math.max(0, dist - halfA - halfB);
+        const extA = gapDist >= 16 ? halfA : Math.max(0, dist * 0.35);
+        const extB = gapDist >= 16 ? halfB : Math.max(0, dist * 0.35);
+        const p1x = a.x + dirAx * extA;
+        const p1y = a.y + dirAy * extA;
+        const p2x = b.x - dirBx * extB;
+        const p2y = b.y - dirBy * extB;
+        const ex = b.x + dirBx * reach;
+        const ey = b.y + dirBy * reach;
+
+        const segDist = Math.hypot(p2x - p1x, p2y - p1y);
+        const cLen = Math.min(segDist * 0.45, 130);
+        const cp1x = p1x + dirAx * cLen;
+        const cp1y = p1y + dirAy * cLen;
+        const cp2x = p2x - dirBx * cLen;
+        const cp2y = p2y - dirBy * cLen;
+
+        const headLen = 22;
+        const halfW = 9.5;
+        const shaftEndX = ex - dirBx * (headLen * 0.85);
+        const shaftEndY = ey - dirBy * (headLen * 0.85);
+        const baseX = ex - dirBx * headLen;
+        const baseY = ey - dirBy * headLen;
+        const px = -dirBy, py = dirBx;
+        ctx.save();
+        ctx.strokeStyle = arrowCol;
+        ctx.fillStyle = arrowCol;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y);
+        ctx.lineTo(p1x, p1y);
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2x, p2y);
+        ctx.lineTo(shaftEndX, shaftEndY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(baseX + px * halfW, baseY + py * halfW);
+        ctx.lineTo(baseX - px * halfW, baseY - py * halfW);
+        ctx.closePath();
+        ctx.fill();
+        if (isReversing) {
+          const sideDist = kind === 'bus' ? 48 : 44;
+          const lx = Math.max(36, Math.min(canvas.width - 36, b.x + px * sideDist));
+          const ly = Math.max(20, Math.min(canvas.height - 20, b.y + py * sideDist));
+          ctx.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.lineWidth = 5;
+          ctx.strokeText('후진', lx, ly);
+          ctx.fillStyle = arrowCol;
+          ctx.fillText('후진', lx, ly);
+        }
+        ctx.restore();
+      });
+    }
 
     // Split strokes into layers around cars so later strokes draw ON TOP of cars,
     // while eraser strokes only erase strokes (never vehicles).
@@ -1829,6 +2024,7 @@
         i++;
       }
     }
+    drawConnectedCarArrows();
   }
 
   function saveSketch() {
@@ -2262,6 +2458,15 @@
       c.roundRect(54, -9, 14, 18, 3);
       c.fill();
 
+      // Roof front indicator triangle (drawn above roof AC units so it is never hidden)
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(45, 0);
+      c.lineTo(-45, -17);
+      c.lineTo(-45, 17);
+      c.closePath();
+      c.fill();
+
       // Headlights & Taillights
       c.fillStyle = '#FEF08A';
       c.fillRect(len / 2 - 3, -wid / 2 + 6, 3, 8);
@@ -2269,17 +2474,6 @@
       c.fillStyle = '#EF4444';
       c.fillRect(-len / 2, -wid / 2 + 6, 3, 8);
       c.fillRect(-len / 2, wid / 2 - 14, 3, 8);
-
-      // Direction arrow
-      c.strokeStyle = color;
-      c.lineWidth = 3;
-      c.beginPath();
-      c.moveTo(len / 2 + 6, 0);
-      c.lineTo(len / 2 + 24, 0);
-      c.lineTo(len / 2 + 16, -7);
-      c.moveTo(len / 2 + 24, 0);
-      c.lineTo(len / 2 + 16, 7);
-      c.stroke();
 
       c.restore();
 
@@ -2460,17 +2654,6 @@
       c.roundRect(-len/2 + 5, -4.5, 4, 9, 1.5);
       c.fill();
 
-      // Direction arrow
-      c.strokeStyle = color;
-      c.lineWidth = 3;
-      c.beginPath();
-      c.moveTo(len/2 + 6, 0);
-      c.lineTo(len/2 + 24, 0);
-      c.lineTo(len/2 + 16, -7);
-      c.moveTo(len/2 + 24, 0);
-      c.lineTo(len/2 + 16, 7);
-      c.stroke();
-
       c.restore();
 
       // Upright label below (always clear of rotated body & arrow)
@@ -2572,6 +2755,15 @@
     c.fill();
     c.stroke();
 
+    // Roof front indicator triangle
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(2, 0);
+    c.lineTo(-20, -13);
+    c.lineTo(-20, 13);
+    c.closePath();
+    c.fill();
+
     // Rear windshield
     c.fillStyle = glassFill;
     c.beginPath();
@@ -2598,17 +2790,6 @@
     c.roundRect(-len/2, -wid/2 + 5, 4, 9, 1.5);
     c.roundRect(-len/2, wid/2 - 14, 4, 9, 1.5);
     c.fill();
-
-    // Direction arrow
-    c.strokeStyle = color;
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(len/2 + 8, 0);
-    c.lineTo(len/2 + 26, 0);
-    c.lineTo(len/2 + 18, -7);
-    c.moveTo(len/2 + 26, 0);
-    c.lineTo(len/2 + 18, 7);
-    c.stroke();
 
     c.restore();
 
@@ -3134,8 +3315,206 @@
       saveSketch();
       return;
     }
+    if (activeStroke && activeStroke.type === 'stroke' && activeStroke.points && activeStroke.points.length >= 2) {
+      const col = (activeStroke.color || '').toUpperCase();
+      if (col && col !== '#181B20' && col !== '#FFFFFF') {
+        const findVehicleNear = (pt) => {
+          let best = null, bestD = Infinity;
+          for (const it of sceneItems) {
+            if (it.type !== 'car') continue;
+            const k = it.kind || (it.isMy ? 'my' : 'ot');
+            if (k.startsWith('sig-')) continue;
+            const hitR = k === 'bus' ? 96 : (k === 'ped' ? 46 : 64);
+            const d = Math.hypot(pt.x - it.x, pt.y - it.y);
+            if (d <= hitR && d < bestD) { best = it; bestD = d; }
+          }
+          return best;
+        };
+        const pts = activeStroke.points;
+        let carA = findVehicleNear(pts[0]);
+        if (!carA) {
+          const lim = Math.max(1, Math.floor(pts.length * 0.25));
+          for (let idx = 1; idx < lim && !carA; idx++) carA = findVehicleNear(pts[idx]);
+        }
+        let carB = findVehicleNear(pts[pts.length - 1]);
+        if (!carB) {
+          const startIdx = Math.max(0, Math.floor(pts.length * 0.75));
+          for (let idx = pts.length - 2; idx >= startIdx && !carB; idx--) carB = findVehicleNear(pts[idx]);
+        }
+        if (carA && carB && carA !== carB) {
+          if (!carA.uid) carA.uid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          if (!carB.uid) carB.uid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          sceneItems = sceneItems.filter(it => {
+            if (it === activeStroke) return false;
+            if (it.type === 'car-arrow' &&
+                ((it.fromUid === carA.uid && it.toUid === carB.uid) ||
+                 (it.fromUid === carB.uid && it.toUid === carA.uid))) {
+              return false;
+            }
+            return true;
+          });
+          sceneItems.push({
+            type: 'car-arrow',
+            fromUid: carA.uid,
+            toUid: carB.uid,
+            color: activeStroke.color
+          });
+          tool = null;
+          dashedMode = false;
+          straightMode = false;
+          document.querySelectorAll('#sketchToolbar .tool-btn').forEach(b => b.classList.remove('active'));
+          if (typeof dashedBtn !== 'undefined' && dashedBtn) dashedBtn.classList.remove('active');
+          if (typeof straightBtn !== 'undefined' && straightBtn) straightBtn.classList.remove('active');
+          canvas.style.touchAction = 'pan-y';
+          renderSketch();
+        }
+      }
+    } else if (activeStroke && activeStroke.type === 'erase' && activeStroke.points && activeStroke.points.length >= 1) {
+      const carByUid = new Map();
+      sceneItems.forEach(it => { if (it.type === 'car' && it.uid) carByUid.set(it.uid, it); });
+      const ePts = activeStroke.points;
+      const beforeLen = sceneItems.length;
+      sceneItems = sceneItems.filter(it => {
+        if (it.type !== 'car-arrow') return true;
+        const a = carByUid.get(it.fromUid);
+        const b = carByUid.get(it.toUid);
+        if (!a || !b) return false;
+        const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+        const bRad = ((b.angleDeg || 0) * Math.PI) / 180;
+        const tipX = b.x + Math.cos(bRad) * 75, tipY = b.y + Math.sin(bRad) * 75;
+        for (const ep of ePts) {
+          if (Math.hypot(ep.x - midX, ep.y - midY) < 28 || Math.hypot(ep.x - tipX, ep.y - tipY) < 28) {
+            return false;
+          }
+        }
+        return true;
+      });
+      if (sceneItems.length !== beforeLen) renderSketch();
+    } else if (activeStroke && activeStroke.type === 'stroke' && !activeStroke.straight && !activeStroke.dashed && activeStroke.points && activeStroke.points.length >= 2) {
+      queueHandwritingRecognition(activeStroke);
+    }
     activeStroke = null;
     saveSketch();
+  }
+
+  // Auto handwriting-to-text recognition for freehand pen strokes
+  let hwPendingStrokes = [];
+  let hwPendingBox = null;
+  let hwTimer = null;
+
+  function getStrokeBox(st) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of st.points) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+    return { minX, minY, maxX, maxY };
+  }
+
+  async function runHandwritingToText(strokes) {
+    if (!strokes || !strokes.length) return;
+    const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+    if (!apiKey) return;
+    const alive = strokes.filter(s => sceneItems.includes(s));
+    if (!alive.length) return;
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    alive.forEach(s => {
+      const b = getStrokeBox(s);
+      if (b.minX < minX) minX = b.minX;
+      if (b.minY < minY) minY = b.minY;
+      if (b.maxX > maxX) maxX = b.maxX;
+      if (b.maxY > maxY) maxY = b.maxY;
+    });
+    const bw = maxX - minX, bh = maxY - minY;
+    if ((bw < 10 && bh < 10) || bw > 480 || bh > 280) return;
+
+    const pad = 26;
+    const oc = document.createElement('canvas');
+    oc.width = Math.max(64, Math.ceil(bw + pad * 2));
+    oc.height = Math.max(64, Math.ceil(bh + pad * 2));
+    const octx = oc.getContext('2d');
+    octx.fillStyle = '#FFFFFF';
+    octx.fillRect(0, 0, oc.width, oc.height);
+    octx.save();
+    octx.translate(-minX + pad, -minY + pad);
+    alive.forEach(s => drawStrokePath(octx, s, false));
+    octx.restore();
+
+    const b64 = oc.toDataURL('image/jpeg', 0.9).split(',')[1];
+    try {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: '이 손글씨 이미지에 적힌 한국어·숫자·영문 글자만 정확히 한 줄 텍스트로 읽어 주세요. 설명이나 따옴표 없이 읽은 글자만 답하세요. 글자가 아니라 단순 선·화살표·동그라미·그림이면 반드시 NONE 이라고만 답하세요.' },
+              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+            ]
+          }],
+          generationConfig: { temperature: 0.05, maxOutputTokens: 32 }
+        })
+      });
+      if (!res.ok) return;
+      const json = await res.json();
+      let text = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text) || '';
+      text = text.replace(/^["'`\s]+|["'`\s]+$/g, '').replace(/\r?\n/g, ' ').trim();
+      if (!text || text.toUpperCase() === 'NONE' || text.length > 25) return;
+
+      const stillAlive = alive.filter(s => sceneItems.includes(s));
+      if (!stillAlive.length) return;
+      pushHistory();
+      sceneItems = sceneItems.filter(it => !stillAlive.includes(it));
+      sceneItems.push({
+        type: 'text',
+        x: Math.round((minX + maxX) / 2),
+        y: Math.round((minY + maxY) / 2),
+        text,
+        color: stillAlive[0].color || '#181B20',
+        size: 28,
+        border: false
+      });
+      renderSketch();
+      saveSketch();
+      showSketchToast('✍️ "' + text + '" 변환');
+    } catch (e) {}
+  }
+
+  function queueHandwritingRecognition(st) {
+    const b = getStrokeBox(st);
+    const w = b.maxX - b.minX, h = b.maxY - b.minY;
+    if (w > 340 || h > 220) return;
+    if (hwPendingBox && (
+      b.maxX < hwPendingBox.minX - 130 || b.minX > hwPendingBox.maxX + 130 ||
+      b.maxY < hwPendingBox.minY - 90 || b.minY > hwPendingBox.maxY + 90
+    )) {
+      const prev = hwPendingStrokes;
+      hwPendingStrokes = [];
+      hwPendingBox = null;
+      if (hwTimer) { clearTimeout(hwTimer); hwTimer = null; }
+      runHandwritingToText(prev);
+    }
+    hwPendingStrokes.push(st);
+    if (!hwPendingBox) {
+      hwPendingBox = { ...b };
+    } else {
+      hwPendingBox.minX = Math.min(hwPendingBox.minX, b.minX);
+      hwPendingBox.minY = Math.min(hwPendingBox.minY, b.minY);
+      hwPendingBox.maxX = Math.max(hwPendingBox.maxX, b.maxX);
+      hwPendingBox.maxY = Math.max(hwPendingBox.maxY, b.maxY);
+    }
+    if (hwTimer) clearTimeout(hwTimer);
+    hwTimer = setTimeout(() => {
+      const batch = hwPendingStrokes;
+      hwPendingStrokes = [];
+      hwPendingBox = null;
+      hwTimer = null;
+      runHandwritingToText(batch);
+    }, 1300);
   }
 
   canvas.addEventListener('pointerdown', startDraw);
@@ -3918,12 +4297,19 @@
     if (e.target === saveShareModal) closeSaveShareModal();
   });
   const HISTORY_KEY = PREFIX + 'saved_history_v1';
+  const TRASH_KEY = PREFIX + 'deleted_history_v1';
   const menuBtn = document.getElementById('menuBtn');
   const menuModal = document.getElementById('menuModal');
   const menuCloseBtn = document.getElementById('menuCloseBtn');
+  const histTabSaved = document.getElementById('histTabSaved');
+  const histTabTrash = document.getElementById('histTabTrash');
+  const histTrashCount = document.getElementById('histTrashCount');
+  const historySubDesc = document.getElementById('historySubDesc');
   const historyListEl = document.getElementById('historyList');
   const historyEmptyMsg = document.getElementById('historyEmptyMsg');
   const historyClearAllBtn = document.getElementById('historyClearAllBtn');
+  let historyTabMode = 'saved'; // 'saved' | 'trash'
+  let activeHistoryFromTrash = false;
   const historyDetailModal = document.getElementById('historyDetailModal');
   const historyDetailCloseBtn = document.getElementById('historyDetailCloseBtn');
   const historyDetailMeta = document.getElementById('historyDetailMeta');
@@ -3955,6 +4341,52 @@
         return;
       } catch (e) {}
     }
+  }
+
+  function loadTrashList() {
+    try {
+      const raw = localStorage.getItem(TRASH_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeTrashList(list) {
+    const trimmed = list.slice(0, 30);
+    if (!trimmed.length) {
+      try { localStorage.removeItem(TRASH_KEY); } catch (e) {}
+      return;
+    }
+    for (let keep = trimmed.length; keep >= 1; keep--) {
+      try {
+        localStorage.setItem(TRASH_KEY, JSON.stringify(trimmed.slice(0, keep)));
+        return;
+      } catch (e) {}
+    }
+  }
+
+  function moveItemsToTrash(items) {
+    if (!items || !items.length) return;
+    const now = Date.now();
+    const trash = loadTrashList();
+    const wrapped = items.map(it => Object.assign({}, it, { deletedAt: now }));
+    writeTrashList(wrapped.concat(trash.filter(t => !items.some(it => it.id === t.id))));
+  }
+
+  function restoreItemFromTrash(id) {
+    const trash = loadTrashList();
+    const target = trash.find(t => t.id === id);
+    if (!target) return false;
+    writeTrashList(trash.filter(t => t.id !== id));
+    const restored = Object.assign({}, target);
+    delete restored.deletedAt;
+    const hist = loadHistoryList().filter(h => h.id !== id);
+    hist.push(restored);
+    hist.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    writeHistoryList(hist);
+    return true;
   }
 
   function formatHistoryTime(ts) {
@@ -4081,10 +4513,20 @@
     });
   }
 
-  function openHistoryDetail(entry) {
+  function openHistoryDetail(entry, fromTrash) {
     if (!entry) return;
     activeHistoryId = entry.id;
-    historyDetailMeta.textContent = `${formatHistoryTime(entry.savedAt)} · ${entry.action} · ${entry.filename}`;
+    activeHistoryFromTrash = !!fromTrash;
+    if (fromTrash) {
+      const delTxt = entry.deletedAt ? ` · ${formatHistoryTime(entry.deletedAt)} 삭제` : '';
+      historyDetailMeta.textContent = `${formatHistoryTime(entry.savedAt)} · ${entry.action}${delTxt}`;
+      historyDetailDeleteBtn.textContent = '영구 삭제';
+      historyDetailLoadBtn.textContent = '♻️ 복원하기';
+    } else {
+      historyDetailMeta.textContent = `${formatHistoryTime(entry.savedAt)} · ${entry.action} · ${entry.filename || ''}`;
+      historyDetailDeleteBtn.textContent = '삭제';
+      historyDetailLoadBtn.textContent = '📥 이 내역 불러오기';
+    }
 
     let dataUrl = '';
     const snapshot = collectReportPayload();
@@ -4112,11 +4554,29 @@
   }
 
   function renderHistoryList() {
-    const list = loadHistoryList();
+    const savedList = loadHistoryList();
+    const trashList = loadTrashList();
+    if (histTrashCount) {
+      histTrashCount.textContent = trashList.length ? `(${trashList.length})` : '';
+    }
+    if (histTabSaved && histTabTrash) {
+      histTabSaved.classList.toggle('active', historyTabMode === 'saved');
+      histTabTrash.classList.toggle('active', historyTabMode === 'trash');
+    }
+    const isTrash = historyTabMode === 'trash';
+    const list = isTrash ? trashList : savedList;
+    if (historySubDesc) {
+      historySubDesc.textContent = isTrash
+        ? '삭제한 보고서 내역이에요. 미리보기를 확인하거나 복원할 수 있어요.'
+        : '저장하거나 공유한 보고서가 최근 순으로 보관돼요. 내용을 확인하거나 바로 불러올 수 있어요.';
+    }
     historyListEl.innerHTML = '';
     clearAllConfirmArmed = false;
-    historyClearAllBtn.textContent = '내역 전체 비우기';
+    historyClearAllBtn.textContent = isTrash ? '휴지통 전체 비우기' : '내역 전체 비우기';
     if (!list.length) {
+      historyEmptyMsg.textContent = isTrash
+        ? '삭제된 보고서 내역이 없어요.'
+        : '아직 저장하거나 공유한 보고서 내역이 없어요.';
       historyEmptyMsg.style.display = 'block';
       historyClearAllBtn.style.display = 'none';
       return;
@@ -4143,6 +4603,11 @@
         const fallback = (f.note && f.note.trim()) ? f.note.trim().slice(0, 40) : (entry.summary || '입력된 차량 정보 없음');
         bodyHtml = `<div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(fallback)}</div>`;
       }
+      const actionBtnsHtml = isTrash
+        ? `<button type="button" class="tool-btn hist-view-btn" style="padding:4px 9px; font-size:11.5px;">👁️ 미리보기</button>
+           <button type="button" class="tool-btn hist-restore-btn" style="padding:4px 9px; font-size:11.5px; background:#0F766E; color:#fff; border-color:#0F766E;">♻️ 복원</button>`
+        : `<button type="button" class="tool-btn hist-view-btn" style="padding:4px 9px; font-size:11.5px;">👁️ 미리보기</button>
+           <button type="button" class="tool-btn hist-load-btn" style="padding:4px 9px; font-size:11.5px; background:var(--navy); color:#fff; border-color:var(--navy);">📥 불러오기</button>`;
       card.innerHTML = `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11.5px; color:var(--text-muted);">
           <div style="display:flex; align-items:center; gap:6px;">
@@ -4150,24 +4615,46 @@
             <span style="font-weight:700; color:var(--text); font-size:12px;">${escapeHtml(formatHistoryTime(entry.savedAt))}</span>
           </div>
           <div style="display:flex; gap:5px;">
-            <button type="button" class="tool-btn hist-view-btn" style="padding:4px 9px; font-size:11.5px;">👁️ 미리보기</button>
-            <button type="button" class="tool-btn hist-load-btn" style="padding:4px 9px; font-size:11.5px; background:var(--navy); color:#fff; border-color:var(--navy);">📥 불러오기</button>
+            ${actionBtnsHtml}
           </div>
         </div>
         <div style="display:flex; flex-direction:column; gap:3px; padding-top:2px;">${bodyHtml}</div>
       `;
-      card.querySelector('.hist-view-btn').addEventListener('click', () => openHistoryDetail(entry));
-      card.querySelector('.hist-load-btn').addEventListener('click', () => {
-        if (entry.payload && applyImportedPayload(entry.payload)) {
-          menuModal.classList.remove('open');
-          showImportNotice('최근 저장 내역을 불러왔어요!', false);
-        }
-      });
+      card.querySelector('.hist-view-btn').addEventListener('click', () => openHistoryDetail(entry, isTrash));
+      if (isTrash) {
+        card.querySelector('.hist-restore-btn').addEventListener('click', () => {
+          if (restoreItemFromTrash(entry.id)) {
+            renderHistoryList();
+            showImportNotice('♻️ 삭제된 내역을 복원했어요!', false);
+          }
+        });
+      } else {
+        card.querySelector('.hist-load-btn').addEventListener('click', () => {
+          if (entry.payload && applyImportedPayload(entry.payload)) {
+            menuModal.classList.remove('open');
+            showImportNotice('최근 저장 내역을 불러왔어요!', false);
+          }
+        });
+      }
       historyListEl.appendChild(card);
     });
   }
 
+  if (histTabSaved) {
+    histTabSaved.addEventListener('click', () => {
+      historyTabMode = 'saved';
+      renderHistoryList();
+    });
+  }
+  if (histTabTrash) {
+    histTabTrash.addEventListener('click', () => {
+      historyTabMode = 'trash';
+      renderHistoryList();
+    });
+  }
+
   menuBtn.addEventListener('click', () => {
+    historyTabMode = 'saved';
     renderHistoryList();
     menuModal.classList.add('open');
   });
@@ -4178,10 +4665,16 @@
   historyClearAllBtn.addEventListener('click', () => {
     if (!clearAllConfirmArmed) {
       clearAllConfirmArmed = true;
-      historyClearAllBtn.textContent = '한 번 더 누르면 전체 삭제';
+      historyClearAllBtn.textContent = historyTabMode === 'trash' ? '한 번 더 누르면 영구 삭제' : '한 번 더 누르면 삭제된 내역으로 이동';
       return;
     }
-    localStorage.removeItem(HISTORY_KEY);
+    if (historyTabMode === 'trash') {
+      localStorage.removeItem(TRASH_KEY);
+    } else {
+      const cur = loadHistoryList();
+      moveItemsToTrash(cur);
+      localStorage.removeItem(HISTORY_KEY);
+    }
     renderHistoryList();
   });
   historyDetailCloseBtn.addEventListener('click', () => historyDetailModal.classList.remove('open'));
@@ -4190,12 +4683,28 @@
   });
   historyDetailDeleteBtn.addEventListener('click', () => {
     if (!activeHistoryId) return;
-    const next = loadHistoryList().filter(it => it.id !== activeHistoryId);
-    writeHistoryList(next);
+    if (activeHistoryFromTrash) {
+      const nextTrash = loadTrashList().filter(it => it.id !== activeHistoryId);
+      writeTrashList(nextTrash);
+    } else {
+      const list = loadHistoryList();
+      const target = list.find(it => it.id === activeHistoryId);
+      if (target) moveItemsToTrash([target]);
+      writeHistoryList(list.filter(it => it.id !== activeHistoryId));
+    }
     historyDetailModal.classList.remove('open');
     renderHistoryList();
   });
   historyDetailLoadBtn.addEventListener('click', () => {
+    if (activeHistoryFromTrash) {
+      if (activeHistoryId && restoreItemFromTrash(activeHistoryId)) {
+        historyDetailModal.classList.remove('open');
+        historyTabMode = 'saved';
+        renderHistoryList();
+        showImportNotice('♻️ 삭제된 내역을 복원했어요!', false);
+      }
+      return;
+    }
     const item = loadHistoryList().find(it => it.id === activeHistoryId);
     if (item && item.payload && applyImportedPayload(item.payload)) {
       historyDetailModal.classList.remove('open');
@@ -4555,10 +5064,10 @@
     const cy = Math.round(ch / 2);
     const roadType = spec.roadType || 'cross4';
     const isOneWay = spec.oneWay === true || (spec.hasCenterLine === false && (roadType === 'straight_v' || roadType === 'straight_h'));
-    const lanesH = Math.max(2, Math.min(12, Number(spec.lanesH || 4)));
-    const lanesV = Math.max(2, Math.min(12, Number(spec.lanesV || 4)));
+    const lanesH = Math.max(isOneWay ? 1 : 2, Math.min(12, Number(spec.lanesH || 4)));
+    const lanesV = Math.max(isOneWay ? 1 : 2, Math.min(12, Number(spec.lanesV || 4)));
     const maxPerSideHV = isOneWay ? Math.max(lanesH, lanesV) : (Math.max(lanesH, lanesV) / 2);
-    const LANE = maxPerSideHV >= 4 ? 76 : (maxPerSideHV >= 3 ? 82 : 88);
+    const LANE = 100;
     const halfH = isOneWay ? (lanesH * LANE) / 2 : (lanesH / 2) * LANE;
     const halfV = isOneWay ? (lanesV * LANE) / 2 : (lanesV / 2) * LANE;
     const hasCenter = spec.hasCenterLine !== false;
@@ -4600,11 +5109,19 @@
         polyArmPerSide.push(Math.max(1, Math.min(6, ps)));
       }
       const maxPolyPs = Math.max(...polyArmPerSide);
-      LANE_POLY = maxPolyPs >= 3 ? 74 : 80;
+      LANE_POLY = 100;
     }
     if (!spec.skipRoads) {
     const drawHDividers = (x1, x2) => {
       if (x2 - x1 < 40) return;
+      if (isOneWay) {
+        const totalLanes = Math.max(1, Math.min(6, lanesH));
+        const topEdge = cy - (totalLanes * LANE) / 2;
+        for (let i = 1; i < totalLanes; i++) {
+          addLine([[x1, topEdge + i * LANE], [x2, topEdge + i * LANE]], '#181B20', true, true, 4);
+        }
+        return;
+      }
       if (hasCenter) addLine([[x1, cy], [x2, cy]], '#EAB308', false, true, 5);
       const perSide = Math.floor(lanesH / 2);
       for (let i = 1; i < perSide; i++) {
@@ -4614,8 +5131,8 @@
     };
     const drawVDividers = (y1, y2) => {
       if (y2 - y1 < 40) return;
-      if (isOneWay && (roadType === 'straight_v' || roadType === 'straight_h')) {
-        const totalLanes = Math.max(2, Math.min(6, lanesV));
+      if (isOneWay) {
+        const totalLanes = Math.max(1, Math.min(6, lanesV));
         const leftEdge = cx - (totalLanes * LANE) / 2;
         for (let i = 1; i < totalLanes; i++) {
           addLine([[leftEdge + i * LANE, y1], [leftEdge + i * LANE, y2]], '#181B20', true, true, 4);
@@ -5050,27 +5567,303 @@ ${description}
     } finally {
       if (aiTextSketchBtn) {
         aiTextSketchBtn.disabled = false;
-        aiTextSketchBtn.textContent = '✨ 설명으로 그리기';
+        aiTextSketchBtn.textContent = '🛣️ 도로 그리기';
       }
     }
   }
 
+  let selectedRoadMenuDir = 'twoway';
+  let selectedRoadMenuType = '';
+  let selectedRoadMenuLabel = '';
+  let selectedRoadMenuLanes = 2;
+  document.querySelectorAll('#roadMenuDir .chip[data-road-dir]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#roadMenuDir .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRoadMenuDir = btn.getAttribute('data-road-dir') || 'twoway';
+    });
+  });
+  document.querySelectorAll('#roadMenuType .chip[data-road-type]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const rt = btn.getAttribute('data-road-type') || '';
+      if (selectedRoadMenuType === rt) {
+        selectedRoadMenuType = '';
+        selectedRoadMenuLabel = '';
+        btn.classList.remove('active');
+      } else {
+        document.querySelectorAll('#roadMenuType .chip').forEach(b => b.classList.remove('active'));
+        selectedRoadMenuType = rt;
+        selectedRoadMenuLabel = btn.getAttribute('data-road-label') || '';
+        btn.classList.add('active');
+      }
+    });
+  });
+  document.querySelectorAll('#roadMenuLanes .chip[data-lanes]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#roadMenuLanes .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRoadMenuLanes = Number(btn.getAttribute('data-lanes') || 2);
+    });
+  });
+
   if (aiTextSketchRun) {
     aiTextSketchRun.addEventListener('click', () => {
       const desc = (aiTextSketchInput.value || '').trim();
+      const isOneWayDir = selectedRoadMenuDir === 'oneway';
+      const dirLabel = isOneWayDir ? '편도' : '왕복';
+      if (selectedRoadMenuType && !desc) {
+        const n = Math.max(1, Math.min(6, selectedRoadMenuLanes || 2));
+        const spec = {
+          roadType: selectedRoadMenuType,
+          oneWay: isOneWayDir,
+          hasCenterLine: !isOneWayDir,
+          lanesV: isOneWayDir ? n : n * 2,
+          lanesH: isOneWayDir ? n : n * 2,
+          vehicles: []
+        };
+        if (selectedRoadMenuType === 'cross5') spec.armLanesPerSide = [n, n, n, n, n];
+        else if (selectedRoadMenuType === 'cross6') spec.armLanesPerSide = [n, n, n, n, n, n];
+        else if (selectedRoadMenuType === 'roundabout') spec.armLanesPerSide = [n, n, n, n];
+        aiTextSketchModal.classList.remove('open');
+        pushHistory();
+        sceneItems = [];
+        buildStructuredRoadSketch(spec);
+        selectedCar = null;
+        renderSketch();
+        saveSketch();
+        showSketchToast(`🛣️ ${dirLabel} ${selectedRoadMenuLabel} ${n}차로 도로를 그렸어요!`);
+        return;
+      }
       if (!desc) {
+        setAiExampleStatus('도로 형태를 고르거나, 아래에 상황을 적어 주세요.', true);
         aiTextSketchInput.focus();
         return;
       }
+      const fullPrompt = selectedRoadMenuType
+        ? `${dirLabel} ${selectedRoadMenuLabel} ${selectedRoadMenuLanes}차로, ${desc}`
+        : `${dirLabel} ${selectedRoadMenuLanes}차로, ${desc}`;
       aiTextSketchModal.classList.remove('open');
       const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
       if (!apiKey) {
-        pendingAiTextPrompt = desc;
+        pendingAiTextPrompt = fullPrompt;
         geminiApiKeyInput.value = '';
         aiKeyModal.classList.add('open');
         return;
       }
-      runAiTextSketch(desc, apiKey);
+      runAiTextSketch(fullPrompt, apiKey);
+    });
+  }
+
+  // Saved Roads (Save / Load with Trash & Restore)
+  const SAVED_ROADS_KEY = PREFIX + 'saved_roads_v1';
+  const DELETED_ROADS_KEY = PREFIX + 'deleted_roads_v1';
+  const saveRoadBtn = document.getElementById('saveRoadBtn');
+  const loadRoadBtn = document.getElementById('loadRoadBtn');
+  const saveRoadModal = document.getElementById('saveRoadModal');
+  const saveRoadCloseBtn = document.getElementById('saveRoadCloseBtn');
+  const saveRoadCancelBtn = document.getElementById('saveRoadCancelBtn');
+  const saveRoadConfirmBtn = document.getElementById('saveRoadConfirmBtn');
+  const saveRoadNameInput = document.getElementById('saveRoadNameInput');
+  const loadRoadModal = document.getElementById('loadRoadModal');
+  const loadRoadCloseBtn = document.getElementById('loadRoadCloseBtn');
+  const roadTabSaved = document.getElementById('roadTabSaved');
+  const roadTabTrash = document.getElementById('roadTabTrash');
+  const roadTrashCount = document.getElementById('roadTrashCount');
+  const savedRoadListEl = document.getElementById('savedRoadList');
+  const savedRoadEmptyMsg = document.getElementById('savedRoadEmptyMsg');
+  let roadTabMode = 'saved';
+
+  function loadSavedRoads() {
+    try {
+      const raw = localStorage.getItem(SAVED_ROADS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeSavedRoads(list) {
+    const trimmed = list.slice(0, 30);
+    if (!trimmed.length) {
+      try { localStorage.removeItem(SAVED_ROADS_KEY); } catch (e) {}
+      return;
+    }
+    try { localStorage.setItem(SAVED_ROADS_KEY, JSON.stringify(trimmed)); } catch (e) {}
+  }
+
+  function loadDeletedRoads() {
+    try {
+      const raw = localStorage.getItem(DELETED_ROADS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeDeletedRoads(list) {
+    const trimmed = list.slice(0, 30);
+    if (!trimmed.length) {
+      try { localStorage.removeItem(DELETED_ROADS_KEY); } catch (e) {}
+      return;
+    }
+    try { localStorage.setItem(DELETED_ROADS_KEY, JSON.stringify(trimmed)); } catch (e) {}
+  }
+
+  function renderSavedRoadsUI() {
+    if (!savedRoadListEl || !savedRoadEmptyMsg) return;
+    const savedList = loadSavedRoads();
+    const trashList = loadDeletedRoads();
+    if (roadTrashCount) {
+      roadTrashCount.textContent = trashList.length ? `(${trashList.length})` : '';
+    }
+    if (roadTabSaved && roadTabTrash) {
+      roadTabSaved.classList.toggle('active', roadTabMode === 'saved');
+      roadTabTrash.classList.toggle('active', roadTabMode === 'trash');
+    }
+    const isTrash = roadTabMode === 'trash';
+    const list = isTrash ? trashList : savedList;
+    savedRoadListEl.innerHTML = '';
+    if (!list.length) {
+      savedRoadEmptyMsg.textContent = isTrash
+        ? '삭제된 내역이 없어요.'
+        : '아직 저장한 내역이 없어요. 약도를 그린 뒤 `💾 저장`을 눌러 저장해 보세요.';
+      savedRoadEmptyMsg.style.display = 'block';
+      return;
+    }
+    savedRoadEmptyMsg.style.display = 'none';
+    list.forEach(rd => {
+      const row = document.createElement('div');
+      row.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--surface-2); display:flex; align-items:center; justify-content:space-between; gap:8px;';
+      const itemCnt = (rd.items && rd.items.length) || 0;
+      const timeStr = rd.savedAt ? formatHistoryTime(rd.savedAt) : '';
+      const delStr = (isTrash && rd.deletedAt) ? ` · ${formatHistoryTime(rd.deletedAt)} 삭제` : '';
+      const btnsHtml = isTrash
+        ? `<button type="button" class="tool-btn road-perm-del-btn" style="padding:5px 9px; font-size:11.5px; color:var(--red); border-color:#FCA5A5;">영구삭제</button>
+           <button type="button" class="tool-btn road-restore-btn" style="padding:5px 10px; font-size:12px; background:#0F766E; color:#fff; border-color:#0F766E;">♻️ 복원</button>`
+        : `<button type="button" class="tool-btn road-del-btn" style="padding:5px 9px; font-size:11.5px; color:var(--red); border-color:#FCA5A5;">삭제</button>
+           <button type="button" class="tool-btn road-load-btn" style="padding:5px 10px; font-size:12px; background:var(--navy); color:#fff; border-color:var(--navy);">불러오기</button>`;
+      row.innerHTML = `
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:13.5px; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(rd.name || '이름 없음')}</div>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${escapeHtml(timeStr)} · 요소 ${itemCnt}개${escapeHtml(delStr)}</div>
+        </div>
+        <div style="display:flex; gap:5px; flex-shrink:0;">
+          ${btnsHtml}
+        </div>
+      `;
+      if (isTrash) {
+        row.querySelector('.road-restore-btn').addEventListener('click', () => {
+          const curTrash = loadDeletedRoads();
+          const target = curTrash.find(x => x.id === rd.id);
+          if (!target) return;
+          writeDeletedRoads(curTrash.filter(x => x.id !== rd.id));
+          const restored = Object.assign({}, target);
+          delete restored.deletedAt;
+          const curSaved = loadSavedRoads().filter(x => x.id !== rd.id);
+          curSaved.unshift(restored);
+          curSaved.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+          writeSavedRoads(curSaved);
+          renderSavedRoadsUI();
+          showSketchToast(`♻️ '${rd.name}' 항목을 복원했어요!`);
+        });
+        row.querySelector('.road-perm-del-btn').addEventListener('click', () => {
+          writeDeletedRoads(loadDeletedRoads().filter(x => x.id !== rd.id));
+          renderSavedRoadsUI();
+        });
+      } else {
+        row.querySelector('.road-load-btn').addEventListener('click', () => {
+          pushHistory();
+          sceneItems = Array.isArray(rd.items) ? JSON.parse(JSON.stringify(rd.items)) : [];
+          selectedCar = null;
+          renderSketch();
+          saveSketch();
+          loadRoadModal.classList.remove('open');
+          showSketchToast(`📂 '${rd.name}' 항목을 불러왔어요!`);
+        });
+        row.querySelector('.road-del-btn').addEventListener('click', () => {
+          const curSaved = loadSavedRoads();
+          const target = curSaved.find(x => x.id === rd.id);
+          if (target) {
+            const trashed = Object.assign({}, target, { deletedAt: Date.now() });
+            const curTrash = loadDeletedRoads().filter(x => x.id !== rd.id);
+            curTrash.unshift(trashed);
+            writeDeletedRoads(curTrash);
+          }
+          writeSavedRoads(curSaved.filter(x => x.id !== rd.id));
+          renderSavedRoadsUI();
+        });
+      }
+      savedRoadListEl.appendChild(row);
+    });
+  }
+
+  if (roadTabSaved) {
+    roadTabSaved.addEventListener('click', () => {
+      roadTabMode = 'saved';
+      renderSavedRoadsUI();
+    });
+  }
+  if (roadTabTrash) {
+    roadTabTrash.addEventListener('click', () => {
+      roadTabMode = 'trash';
+      renderSavedRoadsUI();
+    });
+  }
+
+  if (saveRoadBtn) {
+    saveRoadBtn.addEventListener('click', () => {
+      if (sketchLocked) return;
+      if (!sceneItems.length) {
+        showSketchToast('먼저 약도에 도로를 그려 주세요.');
+        return;
+      }
+      saveRoadNameInput.value = '';
+      saveRoadModal.classList.add('open');
+      setTimeout(() => saveRoadNameInput.focus(), 80);
+    });
+  }
+  if (saveRoadCloseBtn) saveRoadCloseBtn.addEventListener('click', () => saveRoadModal.classList.remove('open'));
+  if (saveRoadCancelBtn) saveRoadCancelBtn.addEventListener('click', () => saveRoadModal.classList.remove('open'));
+  if (saveRoadModal) {
+    saveRoadModal.addEventListener('click', (e) => {
+      if (e.target === saveRoadModal) saveRoadModal.classList.remove('open');
+    });
+  }
+  if (saveRoadConfirmBtn) {
+    saveRoadConfirmBtn.addEventListener('click', () => {
+      const name = (saveRoadNameInput.value || '').trim();
+      if (!name) {
+        saveRoadNameInput.focus();
+        return;
+      }
+      const packed = cloneSceneItemsForExample().items;
+      const list = loadSavedRoads().filter(x => x.name !== name);
+      list.unshift({
+        id: 'rd_' + Date.now(),
+        name,
+        savedAt: Date.now(),
+        items: packed
+      });
+      writeSavedRoads(list);
+      saveRoadModal.classList.remove('open');
+      showSketchToast(`💾 '${name}' 저장했어요!`);
+    });
+  }
+
+  if (loadRoadBtn) {
+    loadRoadBtn.addEventListener('click', () => {
+      if (sketchLocked) return;
+      roadTabMode = 'saved';
+      renderSavedRoadsUI();
+      loadRoadModal.classList.add('open');
+    });
+  }
+  if (loadRoadCloseBtn) loadRoadCloseBtn.addEventListener('click', () => loadRoadModal.classList.remove('open'));
+  if (loadRoadModal) {
+    loadRoadModal.addEventListener('click', (e) => {
+      if (e.target === loadRoadModal) loadRoadModal.classList.remove('open');
     });
   }
 
