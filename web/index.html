@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 약도 손글씨 자동 변환 텍스트 크기를 '크게(48)'로 확대 (펜 색상은 그대로 유지)&#10;• '대차'·'이륜차' 버튼 선택 시 6가지 색상 선택 팝오버 추가">
+<meta name="update-notes" content="• 약도 손글씨 자동 변환 대기 시간 단축(1.3초→0.65초) 및 전송 이미지·프롬프트 경량화&#10;• 약도 손글씨 자동 변환 후 펜 선택 자동 해제 및 텍스트 바로 이동 선택&#10;• 약도 손글씨 자동 변환 텍스트 크기를 '크게(48)'로 확대 (펜 색상은 그대로 유지)">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -3535,19 +3535,23 @@
     const bw = maxX - minX, bh = maxY - minY;
     if ((bw < 10 && bh < 10) || bw > 760 || bh > 340) return;
 
-    const pad = 26;
+    const pad = 20;
+    const rawW = Math.max(64, Math.ceil(bw + pad * 2));
+    const rawH = Math.max(64, Math.ceil(bh + pad * 2));
+    const scale = Math.min(1, 320 / Math.max(rawW, rawH));
     const oc = document.createElement('canvas');
-    oc.width = Math.max(64, Math.ceil(bw + pad * 2));
-    oc.height = Math.max(64, Math.ceil(bh + pad * 2));
+    oc.width = Math.max(48, Math.round(rawW * scale));
+    oc.height = Math.max(48, Math.round(rawH * scale));
     const octx = oc.getContext('2d');
     octx.fillStyle = '#FFFFFF';
     octx.fillRect(0, 0, oc.width, oc.height);
     octx.save();
+    octx.scale(scale, scale);
     octx.translate(-minX + pad, -minY + pad);
     alive.forEach(s => drawStrokePath(octx, s, false));
     octx.restore();
 
-    const b64 = oc.toDataURL('image/jpeg', 0.9).split(',')[1];
+    const b64 = oc.toDataURL('image/jpeg', 0.7).split(',')[1];
     try {
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
       const res = await fetch(url, {
@@ -3556,11 +3560,11 @@
         body: JSON.stringify({
           contents: [{
             parts: [
-              { text: '이 손글씨 이미지에 적힌 한국어·숫자·영문 글자만 정확히 한 줄 텍스트로 읽어 주세요. 설명이나 따옴표 없이 읽은 글자만 답하세요. 글자가 아니라 단순 선·화살표·동그라미·그림이면 반드시 NONE 이라고만 답하세요.' },
+              { text: '손글씨 이미지의 한국어·숫자·영문 글자만 한 줄로 답하세요. 글자가 아닌 선·그림이면 NONE만 답하세요.' },
               { inline_data: { mime_type: 'image/jpeg', data: b64 } }
             ]
           }],
-          generationConfig: { temperature: 0.05, maxOutputTokens: 32 }
+          generationConfig: { temperature: 0.05, maxOutputTokens: 20 }
         })
       });
       if (!res.ok) return;
@@ -3573,7 +3577,7 @@
       if (!stillAlive.length) return;
       pushHistory();
       sceneItems = sceneItems.filter(it => !stillAlive.includes(it));
-      sceneItems.push({
+      const newTextItem = {
         type: 'text',
         x: Math.round((minX + maxX) / 2),
         y: Math.round((minY + maxY) / 2),
@@ -3581,7 +3585,16 @@
         color: stillAlive[0].color || '#181B20',
         size: 48,
         border: false
-      });
+      };
+      sceneItems.push(newTextItem);
+      selectedCar = newTextItem;
+      tool = null;
+      dashedMode = false;
+      straightMode = false;
+      document.querySelectorAll('#sketchToolbar .tool-btn').forEach(b => b.classList.remove('active'));
+      if (typeof dashedBtn !== 'undefined' && dashedBtn) dashedBtn.classList.remove('active');
+      if (typeof straightBtn !== 'undefined' && straightBtn) straightBtn.classList.remove('active');
+      canvas.style.touchAction = 'pan-y';
       renderSketch();
       saveSketch();
       showSketchToast('✍️ "' + text + '" 변환');
@@ -3619,7 +3632,7 @@
       hwPendingBox = null;
       hwTimer = null;
       runHandwritingToText(batch);
-    }, 1300);
+    }, 650);
   }
 
   canvas.addEventListener('pointerdown', startDraw);
