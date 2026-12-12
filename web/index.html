@@ -1496,7 +1496,7 @@
             const k = it.kind || (it.isMy ? 'my' : 'ot');
             return k === 'my' || k === 'ot';
           }
-          if (it.type === 'stroke' && it.color) {
+          if ((it.type === 'stroke' || it.type === 'car-arrow') && it.color) {
             const c = String(it.color).toUpperCase();
             return c === '#DC2626' || c === '#2563EB';
           }
@@ -1515,7 +1515,7 @@
                 it.isMy = true;
                 delete it.customColor;
               }
-            } else if (it.type === 'stroke' && it.color) {
+            } else if ((it.type === 'stroke' || it.type === 'car-arrow') && it.color) {
               const c = String(it.color).toUpperCase();
               if (c === '#DC2626') it.color = '#2563EB';
               else if (c === '#2563EB') it.color = '#DC2626';
