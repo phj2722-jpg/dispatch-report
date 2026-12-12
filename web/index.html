@@ -909,6 +909,10 @@
         사진 넣기
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
       </label>
+      <label class="tool-btn sketch-edit-ctrl" data-tool-key="ai-cam" id="sketchAiCamBtn" style="display:inline-flex;align-items:center;padding:6px 10px;" title="약도 사진 찍어서 AI로 그리기">
+        📷 AI카메라
+        <input type="file" id="sketchAiCamInput" accept="image/*" capture="environment" style="display:none;">
+      </label>
       <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="road" id="aiTextSketchBtn" style="padding:6px 10px;" title="도로 그리기" aria-label="도로 그리기">🛣️ 도로</button>
       <button type="button" class="tool-btn sketch-edit-ctrl" id="saveRoadBtn" style="margin-left:auto; padding:6px 10px;" title="도로 저장" aria-label="도로 저장">💾</button>
       <button type="button" class="tool-btn sketch-edit-ctrl" id="loadRoadBtn" style="padding:6px 10px;" title="도로 불러오기" aria-label="도로 불러오기">📂</button>
@@ -1857,7 +1861,7 @@
       if (k.startsWith('pen-') || k === 'dashed' || k === 'straight') targetRow = penRow;
       else if (k.startsWith('sig-') || k === 'crosswalk') targetRow = sigRow;
       else if (k === 'eraser' || k === 'undo' || k === 'redo' || k === 'clear' || k === 'text' || k === 'hw-auto' || k === 'lock') targetRow = actRow;
-      else if (k === 'photo' || k === 'road') targetRow = bottomRow;
+      else if (k === 'photo' || k === 'ai-cam' || k === 'road') targetRow = bottomRow;
       targetRow.appendChild(btn);
       keepLockAtEnd();
       updateToolboxUI();
@@ -7479,8 +7483,9 @@ ${description}
         '3. 생년월일이나 주민등록번호(예: 600426-2)는 ssn에 적으세요.',
         '4. 특이사항과 동승자 등이 "없음"뿐이면 etc는 ""로 두고, 실제 내용(예: 동승자 1명, 파손부위 등)이 있을 때만 etc에 적으세요.',
         '5. 대차가 2대 이상이면 첫 번째 대차는 ot_*, 두 번째 이후 대차는 extras 배열에 {car,plate,ins,name,ssn,injury,dashcam,phone,repair,etc}로 넣으세요.',
+        '6. 이미지 안에 사고 약도/현장 그림/충돌 도면이 함께 있으면 has_sketch를 true로 하고, 그 약도 그림 영역만 딱 감싸는 정규화 좌표(0~1000)를 sketch_box: {"x1":0,"y1":0,"x2":1000,"y2":1000}에 적으세요. 약도 그림이 전혀 없으면 has_sketch: false, sketch_box: null로 적으세요.',
         'JSON 스키마:',
-        '{"my_car":"","my_plate":"","my_ins":"","my_name":"","my_ssn":"","my_injury":"","my_dashcam":"","my_phone":"","my_repair":"","my_etc":"","ot_car":"","ot_plate":"","ot_ins":"","ot_name":"","ot_ssn":"","ot_injury":"","ot_dashcam":"","ot_phone":"","ot_repair":"","ot_etc":"","extras":[]}'
+        '{"my_car":"","my_plate":"","my_ins":"","my_name":"","my_ssn":"","my_injury":"","my_dashcam":"","my_phone":"","my_repair":"","my_etc":"","ot_car":"","ot_plate":"","ot_ins":"","ot_name":"","ot_ssn":"","ot_injury":"","ot_dashcam":"","ot_phone":"","ot_repair":"","ot_etc":"","extras":[],"has_sketch":false,"sketch_box":null}'
       ].join('\n');
 
       const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
@@ -7524,11 +7529,20 @@ ${description}
       const parsed = JSON.parse(cleaned);
       const hasReportFields = ['my_car','my_plate','my_ins','my_name','my_phone','ot_car','ot_plate','ot_ins','ot_name','ot_phone']
         .some(k => String(parsed[k] || '').trim() !== '') || (Array.isArray(parsed.extras) && parsed.extras.length > 0);
+      const srcDataUrl = 'data:image/jpeg;base64,' + b64;
       if (!hasReportFields) {
-        await runAiSketchFromDataUrl('data:image/jpeg;base64,' + b64, apiKey);
+        await runAiSketchFromDataUrl(srcDataUrl, apiKey, false);
         return;
       }
       applyAiExtractedData(parsed);
+      if (parsed.has_sketch) {
+        let sketchDataUrl = srcDataUrl;
+        if (parsed.sketch_box && Number(parsed.sketch_box.x2) > Number(parsed.sketch_box.x1) + 50 && Number(parsed.sketch_box.y2) > Number(parsed.sketch_box.y1) + 50) {
+          sketchDataUrl = await cropDataUrlByBox(srcDataUrl, parsed.sketch_box);
+        }
+        await runAiSketchFromDataUrl(sketchDataUrl, apiKey, true);
+        return;
+      }
       showImportNotice('🤖 AI가 사진에서 보고서 정보를 불러왔어요!\n빠진 부분이나 오타가 없는지 한 번 확인해 주세요.', false);
     } catch (err) {
       showImportNotice('사진을 AI로 분석하는 중 오류가 났어요.\n네트워크 연결과 API 키를 확인해 주세요.', true);
@@ -7796,22 +7810,123 @@ ${description}
     return strokes;
   }
 
-  async function runAiSketchFromDataUrl(dataUrl, apiKey) {
-    showImportNotice('🤖 AI가 약도에서 차량과 선을 추출해 그리는 중이에요...\n(약 2~4초 정도 걸립니다)', false);
+  function cropDataUrlByBox(dataUrl, box) {
+    return new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const x1 = Math.max(0, Math.min(1000, Number(box.x1 || 0)));
+          const y1 = Math.max(0, Math.min(1000, Number(box.y1 || 0)));
+          const x2 = Math.max(0, Math.min(1000, Number(box.x2 || 1000)));
+          const y2 = Math.max(0, Math.min(1000, Number(box.y2 || 1000)));
+          const sx = Math.floor((x1 / 1000) * im.width);
+          const sy = Math.floor((y1 / 1000) * im.height);
+          const sw = Math.max(20, Math.ceil(((x2 - x1) / 1000) * im.width));
+          const sh = Math.max(20, Math.ceil(((y2 - y1) / 1000) * im.height));
+          const c = document.createElement('canvas');
+          c.width = sw;
+          c.height = sh;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, sw, sh);
+          ctx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+          resolve(c.toDataURL('image/jpeg', 0.92));
+        } catch (e) {
+          resolve(dataUrl);
+        }
+      };
+      im.onerror = () => resolve(dataUrl);
+      im.src = dataUrl;
+    });
+  }
+
+  function despeckleMask(bin, w, h, minPixels) {
+    const out = new Uint8Array(bin);
+    const vis = new Uint8Array(w * h);
+    const q = new Int32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      if (!out[i] || vis[i]) continue;
+      let head = 0, tail = 0;
+      q[tail++] = i;
+      vis[i] = 1;
+      while (head < tail) {
+        const cur = q[head++];
+        const x = cur % w, y = (cur / w) | 0;
+        if (x > 0 && out[cur - 1] && !vis[cur - 1]) { vis[cur - 1] = 1; q[tail++] = cur - 1; }
+        if (x + 1 < w && out[cur + 1] && !vis[cur + 1]) { vis[cur + 1] = 1; q[tail++] = cur + 1; }
+        if (y > 0 && out[cur - w] && !vis[cur - w]) { vis[cur - w] = 1; q[tail++] = cur - w; }
+        if (y + 1 < h && out[cur + w] && !vis[cur + w]) { vis[cur + w] = 1; q[tail++] = cur + w; }
+      }
+      if (tail < minPixels) {
+        for (let k = 0; k < tail; k++) out[q[k]] = 0;
+      }
+    }
+    return out;
+  }
+
+  function bridgeInkGaps(bin, w, h) {
+    const out = new Uint8Array(bin);
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const i = row + x;
+        if (bin[i]) continue;
+        if ((bin[i - 1] && bin[i + 1]) || (bin[i - w] && bin[i + w]) ||
+            (bin[i - w - 1] && bin[i + w + 1]) || (bin[i - w + 1] && bin[i + w - 1])) {
+          out[i] = 1;
+        }
+      }
+    }
+    return out;
+  }
+
+  function cleanHandDrawnStrokes(strokes) {
+    return strokes.map(st => {
+      let pts = rdpSimplify(st.points, 3.0);
+      if (pts.length === 2) {
+        const dx = pts[1].x - pts[0].x;
+        const dy = pts[1].y - pts[0].y;
+        if (Math.abs(dy) < Math.abs(dx) * 0.12) {
+          const my = Math.round((pts[0].y + pts[1].y) / 2);
+          pts = [{ x: pts[0].x, y: my }, { x: pts[1].x, y: my }];
+        } else if (Math.abs(dx) < Math.abs(dy) * 0.12) {
+          const mx = Math.round((pts[0].x + pts[1].x) / 2);
+          pts = [{ x: mx, y: pts[0].y }, { x: mx, y: pts[1].y }];
+        }
+      }
+      return { ...st, points: pts };
+    });
+  }
+
+  async function runAiSketchFromDataUrl(dataUrl, apiKey, fromReportImport) {
+    if (fromReportImport) {
+      showImportNotice('🤖 보고서 정보는 채웠고, 약도 그림도 AI로 그려 넣는 중이에요...\n(약 2~4초 정도 걸립니다)', false);
+    } else {
+      showImportNotice('📷 AI가 약도 그림에서 도로·차량·횡단보도를 읽어 그리는 중이에요...\n(약 2~4초 정도 걸립니다)', false);
+    }
     try {
       const b64 = dataUrl.split(',')[1];
       const prompt = [
-        '이 교통사고 약도 이미지에서 모든 차량(또는 보행자, 버스, 신호등)과 로고/워터마크의 위치와 각도를 JSON으로 추출하세요.',
-        '좌표는 0~1000 정규화 좌표입니다 (x=0 왼쪽, x=1000 오른쪽, y=0 위, y=1000 아래).',
+        '이 사진은 교통사고 현장 약도(볼펜·연필 손그림, 인쇄 도면, 또는 화면 캡처)입니다.',
+        '손으로 대충 그린 네모·동그라미·세모 차량과 화살표, 손글씨까지 정확히 해석해 약도 요소로 추출하세요.',
+        '사진 주변의 책상·바닥·손·보고서 표 글자는 제외하고, 실제 약도 그림이 있는 영역(sketch_box)과 약도 안의 차량·신호등·횡단보도·손글씨 라벨·워터마크를 JSON으로 추출하세요.',
+        '모든 좌표는 원본 이미지 기준 0~1000 정규화 좌표입니다 (x=0 왼쪽, x=1000 오른쪽, y=0 위, y=1000 아래).',
         '각 차량의 angleDeg는 차량 앞부분(보닛/진행방향)이 가리키는 각도입니다: 0=위쪽(12시), 90=오른쪽(3시), 180=아래쪽(6시), 270=왼쪽(9시).',
+        '손그림 차량에 화살표가 붙어 있거나 앞에 헤드라이트/앞유리 표시가 있으면 그 진행 방향을 angleDeg로 정확히 계산하세요.',
         'kind 규칙:',
-        '- "my": "자차" 글자가 있거나 주황/빨강 색으로 강조된 내 차량 (회전되어 있어도 자차/주황색이면 반드시 my)',
-        '- "ot": "대차" 또는 상대차, 주차된 회색/검정/흰색 일반 차량',
-        '- "bus": 버스',
-        '- "ped": 보행자',
-        '- "sig-3": 3색 신호등, "sig-4": 4색 신호등',
+        '- "my": "자차", "내차", "A", "1", 빨강/주황색으로 표시된 내 차량 또는 손그림 박스',
+        '- "ot": "대차", "상대", "B", "2", 파랑/회색/검정 일반 차량 또는 손그림 박스',
+        '- "porter": 1톤 트럭/포터/화물차("트럭", "포터", 적재함이 그려진 손그림 포함)',
+        '- "dump": 덤프트럭/대형화물차',
+        '- "moto": 이륜차/오토바이/스쿠터("오토바이", "이륜" 표시 포함)',
+        '- "bus": 버스("버스" 표시 포함)',
+        '- "ped": 보행자(사람/졸라맨/보행자 표시)',
+        '- "sig-3": 3색 신호등, "sig-4": 4색 신호등, "sig-left": 좌회전 신호등, "sig-ped-red": 보행자 적신호, "sig-ped-green": 보행자 녹신호',
+        'crosswalks: 약도에 그려진 횡단보도(평행 줄무늬/빗금)의 시작점(x1,y1)과 끝점(x2,y2) 배열.',
+        'labels: 약도 안에 손글씨로 적힌 짧은 도로/상황 메모(예: "중앙선", "정지선", "일방통행", "후진", "진행")만 추출. 차량 내부의 "자차"/"대차"/"A"/"B" 글자는 objects에 포함되므로 labels에서 제외하세요.',
+        'sketch_box: 약도 그림 영역만 감싸는 {"x1":0,"y1":0,"x2":1000,"y2":1000} (이미지 전체가 약도면 0,0,1000,1000).',
         '반드시 JSON만 반환하세요:',
-        '{"objects":[{"kind":"my","cx":500,"cy":780,"w":55,"h":85,"angleDeg":0}],"watermarks":[{"x1":20,"y1":900,"x2":180,"y2":980}]}'
+        '{"sketch_box":{"x1":0,"y1":0,"x2":1000,"y2":1000},"objects":[{"kind":"my","cx":500,"cy":780,"w":55,"h":85,"angleDeg":0}],"crosswalks":[{"x1":300,"y1":400,"x2":700,"y2":400}],"labels":[{"text":"정지선","cx":500,"cy":500,"w":70,"h":30}],"watermarks":[{"x1":20,"y1":900,"x2":180,"y2":980}]}'
       ].join('\n');
 
       const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
@@ -7834,20 +7949,31 @@ ${description}
           const errJson = await res.json();
           if (errJson && errJson.error && errJson.error.message) errText = errJson.error.message;
         } catch (_) {}
-        showImportNotice('AI 약도 인식에 실패했어요.\n(' + errText + ')', true);
+        if (fromReportImport) {
+          showImportNotice('🤖 보고서 정보는 불러왔어요!\n약도 인식 요청이 실패해 약도는 직접 그려 주세요. (' + errText + ')', false);
+        } else {
+          showImportNotice('AI 약도 인식에 실패했어요.\n(' + errText + ')', true);
+        }
         return;
       }
 
       const data = await res.json();
       const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
       if (!rawText) {
-        showImportNotice('AI가 약도 구조를 찾지 못했어요.', false);
+        if (fromReportImport) {
+          showImportNotice('🤖 보고서 정보는 불러왔어요!\n약도 그림은 선명하게 인식되지 않아 직접 그려 주세요.', false);
+        } else {
+          showImportNotice('AI가 약도 구조를 찾지 못했어요.', false);
+        }
         return;
       }
       const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleaned);
       const objects = Array.isArray(parsed.objects) ? parsed.objects : [];
+      const crosswalks = Array.isArray(parsed.crosswalks) ? parsed.crosswalks : [];
+      const labels = Array.isArray(parsed.labels) ? parsed.labels : [];
       const watermarks = Array.isArray(parsed.watermarks) ? parsed.watermarks : [];
+      const sbox = parsed.sketch_box;
 
       const img = await new Promise((resolve, reject) => {
         const im = new Image();
@@ -7855,6 +7981,17 @@ ${description}
         im.onerror = reject;
         im.src = dataUrl;
       });
+
+      const bx1 = (sbox && Number(sbox.x2) > Number(sbox.x1) + 80) ? Math.max(0, Math.min(1000, Number(sbox.x1 || 0))) : 0;
+      const by1 = (sbox && Number(sbox.y2) > Number(sbox.y1) + 80) ? Math.max(0, Math.min(1000, Number(sbox.y1 || 0))) : 0;
+      const bx2 = (sbox && Number(sbox.x2) > Number(sbox.x1) + 80) ? Math.max(0, Math.min(1000, Number(sbox.x2 || 1000))) : 1000;
+      const by2 = (sbox && Number(sbox.y2) > Number(sbox.y1) + 80) ? Math.max(0, Math.min(1000, Number(sbox.y2 || 1000))) : 1000;
+      const bwNorm = Math.max(1, bx2 - bx1);
+      const bhNorm = Math.max(1, by2 - by1);
+      const srcX = (bx1 / 1000) * img.width;
+      const srcY = (by1 / 1000) * img.height;
+      const srcW = (bwNorm / 1000) * img.width;
+      const srcH = (bhNorm / 1000) * img.height;
 
       const W = 528, H = 468;
       const off = document.createElement('canvas');
@@ -7864,29 +8001,52 @@ ${description}
       octx.fillStyle = '#FFFFFF';
       octx.fillRect(0, 0, W, H);
 
-      const fitScale = Math.min(W / img.width, H / img.height);
-      const dw = img.width * fitScale;
-      const dh = img.height * fitScale;
+      const fitScale = Math.min(W / srcW, H / srcH);
+      const dw = srcW * fitScale;
+      const dh = srcH * fitScale;
       const ox = (W - dw) / 2;
       const oy = (H - dh) / 2;
-      octx.drawImage(img, ox, oy, dw, dh);
+      octx.drawImage(img, srcX, srcY, srcW, srcH, ox, oy, dw, dh);
 
-      // Mask out watermarks and detected vehicles/signals before tracing pen lines
+      function toCropX(normX) { return ox + ((Number(normX) - bx1) / bwNorm) * dw; }
+      function toCropY(normY) { return oy + ((Number(normY) - by1) / bhNorm) * dh; }
+
+      // Mask out watermarks, labels, crosswalks, and detected vehicles/signals before tracing pen lines
       octx.fillStyle = '#FFFFFF';
       watermarks.forEach(wm => {
-        const x1 = ox + (Number(wm.x1) / 1000) * dw - 4;
-        const y1 = oy + (Number(wm.y1) / 1000) * dh - 4;
-        const x2 = ox + (Number(wm.x2) / 1000) * dw + 4;
-        const y2 = oy + (Number(wm.y2) / 1000) * dh + 4;
+        const x1 = toCropX(wm.x1) - 4;
+        const y1 = toCropY(wm.y1) - 4;
+        const x2 = toCropX(wm.x2) + 4;
+        const y2 = toCropY(wm.y2) + 4;
         octx.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+      });
+      labels.forEach(lb => {
+        const lx = toCropX(lb.cx || 0);
+        const ly = toCropY(lb.cy || 0);
+        const lw = Math.max(24, (Number(lb.w || 60) / bwNorm) * dw);
+        const lh = Math.max(14, (Number(lb.h || 26) / bhNorm) * dh);
+        octx.fillRect(lx - lw / 2 - 4, ly - lh / 2 - 4, lw + 8, lh + 8);
+      });
+      crosswalks.forEach(cw => {
+        const cx1 = toCropX(cw.x1), cy1 = toCropY(cw.y1);
+        const cx2 = toCropX(cw.x2), cy2 = toCropY(cw.y2);
+        octx.save();
+        octx.strokeStyle = '#FFFFFF';
+        octx.lineWidth = 36;
+        octx.lineCap = 'butt';
+        octx.beginPath();
+        octx.moveTo(cx1, cy1);
+        octx.lineTo(cx2, cy2);
+        octx.stroke();
+        octx.restore();
       });
       objects.forEach(ob => {
         const ocx = Number(ob.cx !== undefined ? ob.cx : (ob.x !== undefined ? ob.x : 0));
         const ocy = Number(ob.cy !== undefined ? ob.cy : (ob.y !== undefined ? ob.y : 0));
-        const cx = ox + (ocx / 1000) * dw;
-        const cy = oy + (ocy / 1000) * dh;
-        const bw = Math.max(12, (Number(ob.w || 55) / 1000) * dw);
-        const bh = Math.max(12, (Number(ob.h || 85) / 1000) * dh);
+        const cx = toCropX(ocx);
+        const cy = toCropY(ocy);
+        const bw = Math.max(12, (Number(ob.w || 55) / bwNorm) * dw);
+        const bh = Math.max(12, (Number(ob.h || 85) / bhNorm) * dh);
         const ang = (Number(ob.angleDeg || 0) * Math.PI) / 180;
         octx.save();
         octx.translate(cx, cy);
@@ -7897,52 +8057,141 @@ ${description}
 
       const imgData = octx.getImageData(0, 0, W, H).data;
       const len = W * H;
+      const lumArr = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        const p = i * 4;
+        lumArr[i] = (imgData[p] + imgData[p + 1] + imgData[p + 2]) / 3;
+      }
+      // Integral image for local adaptive thresholding (handles camera shadows/paper lighting)
+      const integ = new Float64Array((W + 1) * (H + 1));
+      for (let y = 0; y < H; y++) {
+        let rowSum = 0;
+        const rowOff = (y + 1) * (W + 1);
+        const prevOff = y * (W + 1);
+        for (let x = 0; x < W; x++) {
+          rowSum += lumArr[y * W + x];
+          integ[rowOff + x + 1] = integ[prevOff + x + 1] + rowSum;
+        }
+      }
+      const rad = 12;
       const maskBlack = new Uint8Array(len);
       const maskRed = new Uint8Array(len);
       const maskBlue = new Uint8Array(len);
       const maskGreen = new Uint8Array(len);
 
-      for (let i = 0; i < len; i++) {
-        const p = i * 4;
-        const r = imgData[p], g = imgData[p + 1], b = imgData[p + 2];
-        const lum = (r + g + b) / 3;
-        if (lum > 225 && Math.max(r, g, b) - Math.min(r, g, b) < 28) continue;
-        if (r - g > 40 && r - b > 40) maskRed[i] = 1;
-        else if (b - r > 30 && b > g + 10) maskBlue[i] = 1;
-        else if (g - r > 20 && g - b > 15) maskGreen[i] = 1;
-        else if (lum < 205) maskBlack[i] = 1;
+      for (let y = 0; y < H; y++) {
+        const y0 = Math.max(0, y - rad), y1 = Math.min(H - 1, y + rad);
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const p = i * 4;
+          const r = imgData[p], g = imgData[p + 1], b = imgData[p + 2];
+          const lum = lumArr[i];
+          const x0 = Math.max(0, x - rad), x1 = Math.min(W - 1, x + rad);
+          const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+          const localBg = (integ[(y1 + 1) * (W + 1) + (x1 + 1)] - integ[y0 * (W + 1) + (x1 + 1)] - integ[(y1 + 1) * (W + 1) + x0] + integ[y0 * (W + 1) + x0]) / area;
+          if (r - g > 38 && r - b > 38) maskRed[i] = 1;
+          else if (b - r > 28 && b > g + 8) maskBlue[i] = 1;
+          else if (g - r > 18 && g - b > 14) maskGreen[i] = 1;
+          else if ((localBg - lum > 22 && lum < 215) || lum < 95) maskBlack[i] = 1;
+        }
       }
 
       const sx = canvas.width / W;
       const sy = canvas.height / H;
       const newItems = [];
-      newItems.push(...traceMaskToStrokes(maskBlack, W, H, '#1E293B', 4, sx, sy));
-      newItems.push(...traceMaskToStrokes(maskRed, W, H, '#DC2626', 4, sx, sy));
-      newItems.push(...traceMaskToStrokes(maskBlue, W, H, '#2563EB', 4, sx, sy));
-      newItems.push(...traceMaskToStrokes(maskGreen, W, H, '#16A34A', 4, sx, sy));
+      newItems.push(...cleanHandDrawnStrokes(traceMaskToStrokes(bridgeInkGaps(despeckleMask(maskBlack, W, H, 6), W, H), W, H, '#1E293B', 4, sx, sy)));
+      newItems.push(...cleanHandDrawnStrokes(traceMaskToStrokes(bridgeInkGaps(despeckleMask(maskRed, W, H, 5), W, H), W, H, '#DC2626', 4, sx, sy)));
+      newItems.push(...cleanHandDrawnStrokes(traceMaskToStrokes(bridgeInkGaps(despeckleMask(maskBlue, W, H, 5), W, H), W, H, '#2563EB', 4, sx, sy)));
+      newItems.push(...cleanHandDrawnStrokes(traceMaskToStrokes(bridgeInkGaps(despeckleMask(maskGreen, W, H, 5), W, H), W, H, '#16A34A', 4, sx, sy)));
 
-      objects.forEach(ob => {
+      labels.forEach(lb => {
+        const txt = String(lb.text || '').trim();
+        if (!txt) return;
+        newItems.push({
+          type: 'text',
+          x: Math.round(toCropX(lb.cx || 0) * sx),
+          y: Math.round(toCropY(lb.cy || 0) * sy),
+          text: txt,
+          color: '#1E293B',
+          size: 16
+        });
+      });
+
+      crosswalks.forEach(cw => {
+        let x1 = Math.round(toCropX(cw.x1) * sx);
+        let y1 = Math.round(toCropY(cw.y1) * sy);
+        let x2 = Math.round(toCropX(cw.x2) * sx);
+        let y2 = Math.round(toCropY(cw.y2) * sy);
+        if (Math.hypot(x2 - x1, y2 - y1) >= 24) {
+          if (Math.abs(x2 - x1) >= Math.abs(y2 - y1)) {
+            const my = Math.round((y1 + y2) / 2); y1 = my; y2 = my;
+          } else {
+            const mx = Math.round((x1 + x2) / 2); x1 = mx; x2 = mx;
+          }
+          newItems.push({ type: 'crosswalk', x1, y1, x2, y2 });
+        }
+      });
+
+      const validKinds = ['my', 'ot', 'bus', 'ped', 'porter', 'dump', 'moto', 'sig-3', 'sig-4', 'sig-left', 'sig-ped-red', 'sig-ped-green'];
+      objects.forEach((ob, idx) => {
         const ocx = Number(ob.cx !== undefined ? ob.cx : (ob.x !== undefined ? ob.x : 0));
         const ocy = Number(ob.cy !== undefined ? ob.cy : (ob.y !== undefined ? ob.y : 0));
-        const kind = ['my', 'ot', 'bus', 'ped', 'sig-3', 'sig-4'].includes(ob.kind) ? ob.kind : 'ot';
+        const kind = validKinds.includes(ob.kind) ? ob.kind : 'ot';
         newItems.push({
           type: 'car',
-          x: Math.round((ox + (ocx / 1000) * dw) * sx),
-          y: Math.round((oy + (ocy / 1000) * dh) * sy),
+          uid: 'c_' + Date.now().toString(36) + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          x: Math.round(toCropX(ocx) * sx),
+          y: Math.round(toCropY(ocy) * sy),
           angleDeg: Math.round(Number(ob.angleDeg || 0)),
           kind
         });
       });
+
+      if (fromReportImport && newItems.length === 0) {
+        showImportNotice('🤖 보고서 정보는 불러왔어요!\n약도 그림은 선명하게 인식되지 않아 직접 그려 주세요.', false);
+        return;
+      }
 
       pushHistory();
       sceneItems = newItems;
       selectedCar = null;
       renderSketch();
       saveSketch();
-      showImportNotice('✨ 약도 선과 차량 ' + objects.length + '대를 약도 캔버스에 그렸어요!\n차량은 눌러서 옮기거나 지우개로 선을 다듬을 수 있어요.', false);
+      if (fromReportImport) {
+        showImportNotice('🤖 AI가 사진에서 보고서 정보와 약도(차량 ' + objects.length + '대)를 함께 불러왔어요!\n빠진 부분이나 오타, 차량 위치를 한 번 확인해 주세요.', false);
+      } else {
+        showImportNotice('✨ 약도 선과 차량 ' + objects.length + '대를 약도 캔버스에 그렸어요!\n차량은 눌러서 옮기거나 지우개로 선을 다듬을 수 있어요.', false);
+      }
     } catch (err) {
-      showImportNotice('약도를 그리는 중 오류가 났어요.\n네트워크 연결과 API 키를 확인해 주세요.', true);
+      if (fromReportImport) {
+        showImportNotice('🤖 보고서 정보는 불러왔어요!\n약도 처리 중 오류가 나 약도는 직접 그려 주세요.', false);
+      } else {
+        showImportNotice('약도를 그리는 중 오류가 났어요.\n네트워크 연결과 API 키를 확인해 주세요.', true);
+      }
     }
+  }
+
+  const sketchAiCamInput = document.getElementById('sketchAiCamInput');
+  if (sketchAiCamInput) {
+    sketchAiCamInput.addEventListener('change', async () => {
+      const file = sketchAiCamInput.files && sketchAiCamInput.files[0];
+      sketchAiCamInput.value = '';
+      if (!file || sketchLocked) return;
+      try {
+        const b64 = await fileToResizedJpegBase64(file);
+        const dataUrl = 'data:image/jpeg;base64,' + b64;
+        const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+        if (!apiKey) {
+          pendingAiSketchDataUrl = dataUrl;
+          geminiApiKeyInput.value = '';
+          aiKeyModal.classList.add('open');
+        } else {
+          runAiSketchFromDataUrl(dataUrl, apiKey, false);
+        }
+      } catch (err) {
+        showImportNotice('약도 사진을 불러오지 못했어요.', false);
+      }
+    });
   }
 
   importPngInput.addEventListener('change', (e) => {
