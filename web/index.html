@@ -282,29 +282,42 @@
   }
 
   .field > label {
-    min-height: 24px;
+    min-height: 26px;
     display: flex;
     align-items: center;
   }
   .field-head {
     display: flex;
     align-items: center;
-    gap: 2px 4px;
-    flex-wrap: wrap;
-    min-height: 24px;
+    gap: 4px;
+    flex-wrap: nowrap;
+    min-height: 26px;
+    width: 100%;
+    min-width: 0;
   }
   .field-head label {
     flex-shrink: 0;
+    white-space: nowrap;
+    font-size: clamp(11px, 3vw, 12px);
   }
   .field-head .chips {
+    flex: 1 1 0;
+    min-width: 0;
     margin-top: 0;
     gap: 2px;
     flex-wrap: nowrap;
+    align-items: center;
   }
   .field-head .chip {
-    padding: 2px 4px;
-    font-size: 9.5px;
-    line-height: 1.2;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 26px;
+    padding: 0 4px;
+    font-size: clamp(9.5px, 2.6vw, 11.5px);
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .chips {
     display: flex;
@@ -1211,7 +1224,7 @@
 
 <!-- Dispatch Users List Modal -->
 <div class="modal-backdrop" id="dispatchUsersModal">
-  <div class="modal-card" style="max-width:400px;">
+  <div class="modal-card" style="width:100%; max-width:min(400px, calc(100vw - 24px));">
     <div class="modal-head">
       <h3>👥 출동 보고서 사용자 목록</h3>
       <button type="button" class="btn-sub" id="dpUsersCloseBtn">닫기</button>
@@ -1376,6 +1389,32 @@
     });
   }
 
+  function fitFieldHeadChips(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll('.field-head .chips').forEach(chipsEl => {
+      const btns = Array.from(chipsEl.querySelectorAll('.chip'));
+      if (!btns.length) return;
+      btns.forEach(b => {
+        b.style.fontSize = '';
+        b.style.paddingLeft = '';
+        b.style.paddingRight = '';
+      });
+      if (!chipsEl.clientWidth) return;
+      if (chipsEl.scrollWidth <= chipsEl.clientWidth) return;
+      let fs = parseFloat(getComputedStyle(btns[0]).fontSize) || 10;
+      let pad = 3;
+      while (chipsEl.scrollWidth > chipsEl.clientWidth && (fs > 8 || pad > 1)) {
+        if (pad > 1) pad -= 1;
+        else fs = Math.max(8, fs - 0.5);
+        btns.forEach(b => {
+          b.style.fontSize = fs + 'px';
+          b.style.paddingLeft = pad + 'px';
+          b.style.paddingRight = pad + 'px';
+        });
+      }
+    });
+  }
+
   function bindChipsIn(root) {
     root.querySelectorAll('.chips').forEach(group => {
       const targetId = group.getAttribute('data-target');
@@ -1390,7 +1429,9 @@
       });
       syncChipsForField(targetId);
     });
+    fitFieldHeadChips(root);
   }
+  window.addEventListener('resize', () => fitFieldHeadChips(document));
 
   // Load saved fields (자차 + 대차)
   FIELDS.forEach(id => {
@@ -6766,37 +6807,40 @@ ${description}
     if (pending.length) {
       html += `<div style="margin-bottom:8px; padding:10px; border-radius:10px; background:#FEF3C7; border:1px solid rgba(180,83,9,0.25);">
         <div style="font-size:12.5px; font-weight:800; color:#B45309; margin-bottom:6px;">🔔 사용 승인 요청 (${pending.length}건)</div>`
-        + pending.map(u => `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px dashed rgba(0,0,0,0.1);">
-          <div><b>${escHtml(u.name)}</b> <span style="font-size:12px;">${escHtml(u.phone)}</span></div>
-          <div style="display:flex; gap:4px;">
-            <button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-dpuact="approved" data-dpuid="${escHtml(u.latestId)}">사용승인</button>
-            <button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px;" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">사용중지</button>
+        + pending.map(u => `<div style="display:flex; flex-direction:column; gap:6px; padding:8px 0; border-top:1px dashed rgba(0,0,0,0.1);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <b>${escHtml(u.name)}</b>
+            <span style="font-size:12.5px; font-weight:700; white-space:nowrap;">${escHtml(u.phone)}</span>
+          </div>
+          <div style="display:flex; gap:6px; width:100%;">
+            <button type="button" class="btn-primary" style="flex:1; padding:7px 9px; font-size:12.5px;" data-dpuact="approved" data-dpuid="${escHtml(u.latestId)}">사용승인</button>
+            <button type="button" class="btn-sub" style="flex:1; padding:7px 9px; font-size:12.5px;" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">사용중지</button>
           </div></div>`).join('')
         + `</div>`;
     }
     html += visible.map(u => {
       const tel = u.phone.replace(/[^0-9]/g, '');
       const stBadge = u.admin ? '' : (u.status === 'blocked'
-        ? '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEE2E2; color:#B91C1C;">사용중지</span>'
-        : (u.status === 'pending' ? '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309;">승인대기</span>' : '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#DCFCE7; color:#15803D;">사용중</span>'));
+        ? '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEE2E2; color:#B91C1C; white-space:nowrap;">사용중지</span>'
+        : (u.status === 'pending' ? '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309; white-space:nowrap;">승인대기</span>' : '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#DCFCE7; color:#15803D; white-space:nowrap;">사용중</span>'));
       const sessBadge = u.session === 'in'
-        ? '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#DBEAFE; color:#1D4ED8;">🟢 로그인</span>'
-        : '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#F1F5F9; color:#64748B;">⚪ 로그아웃</span>';
-      const badge = (u.admin ? '<span style="margin-left:6px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309;">👑 관리자</span>' : '') + sessBadge + stBadge;
+        ? '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#DBEAFE; color:#1D4ED8; white-space:nowrap;">🟢 로그인</span>'
+        : '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#F1F5F9; color:#64748B; white-space:nowrap;">⚪ 로그아웃</span>';
+      const badge = (u.admin ? '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309; white-space:nowrap;">👑 관리자</span>' : '') + sessBadge + stBadge;
       const toggleBtn = (amAdmin && !u.admin && u.latestId)
         ? (u.status === 'approved'
-          ? `<button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px; color:var(--red);" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">사용중지</button>`
-          : `<button type="button" class="btn-primary" style="padding:5px 9px; font-size:12px;" data-dpuact="approved" data-dpuid="${escHtml(u.latestId)}">사용승인</button>`)
+          ? `<button type="button" class="btn-sub" style="width:100%; padding:7px 10px; font-size:12.5px; font-weight:700; color:var(--red);" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">사용중지</button>`
+          : `<button type="button" class="btn-primary" style="width:100%; padding:7px 10px; font-size:12.5px; font-weight:700;" data-dpuact="approved" data-dpuid="${escHtml(u.latestId)}">사용승인</button>`)
         : '';
-      return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-sub, #f8fafc);">
-        <div>
-          <div style="font-weight:800; font-size:14px;">${escHtml(u.name)}${badge}</div>
-          <div style="font-size:11.5px; color:var(--muted);">${escHtml(formatDpKoreanDate(u.ts))}</div>
+      return `<div style="display:flex; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-sub, #f8fafc); min-width:0;">
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; min-width:0;">
+          <span style="font-weight:800; font-size:14px; margin-right:2px;">${escHtml(u.name)}</span>${badge}
         </div>
-        <div style="display:flex; align-items:center; gap:6px;">
-          ${tel ? `<a href="tel:${tel}" style="font-weight:700; font-size:13px; color:var(--accent); text-decoration:none; padding:5px 10px; border-radius:8px; background:rgba(37,99,235,0.1);">📞 ${escHtml(u.phone)}</a>` : `<span>${escHtml(u.phone)}</span>`}
-          ${toggleBtn}
+        <div style="font-size:11.5px; color:var(--muted);">${escHtml(formatDpKoreanDate(u.ts))}</div>
+        <div style="display:flex; align-items:center; width:100%;">
+          ${tel ? `<a href="tel:${tel}" style="display:inline-flex; align-items:center; justify-content:center; width:100%; font-weight:700; font-size:clamp(12px, 3.4vw, 13.5px); color:var(--accent); text-decoration:none; padding:7px 10px; border-radius:8px; background:rgba(37,99,235,0.1); white-space:nowrap;">📞 ${escHtml(u.phone)}</a>` : `<span style="font-size:13px;">${escHtml(u.phone)}</span>`}
         </div>
+        ${toggleBtn ? `<div>${toggleBtn}</div>` : ''}
       </div>`;
     }).join('');
     dpUsersBody.innerHTML = html;
