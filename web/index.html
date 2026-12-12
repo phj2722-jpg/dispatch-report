@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 📷 AI카메라를 누르면 선택창 없이 카메라가 바로 열립니다&#10;• 📥 불러오기·사진 넣기를 누르면 갤러리(사진 앨범)가 바로 열립니다&#10;• 약도 포터 모형을 실제 1톤 트럭 모습에 가깝게 다듬었습니다(캡·적재함이 이어진 차체, 진행 방향 표시는 캡 안쪽)&#10;• 승인 요청은 한 번만 보낼 수 있습니다(대기중에는 버튼이 잠깁니다)&#10;• 앱을 쓰지 않아도 새 승인 요청·승인 완료 알림이 옵니다">
+<meta name="update-notes" content="• 📷 AI카메라를 누르면 선택창 없이 카메라가 바로 열립니다&#10;• 📥 불러오기·사진 넣기를 누르면 갤러리(사진 앨범)가 바로 열립니다&#10;• 약도 포터 모형을 실제 1톤 트럭 모습에 가깝게 다듬었습니다(캡·적재함이 이어진 차체, 진행 방향 표시는 캡 안쪽)&#10;• 승인 요청은 한 번만 보낼 수 있습니다(대기중에는 버튼이 잠깁니다)&#10;• 앱을 쓰지 않아도 새 승인 요청·승인 완료 알림이 옵니다&#10;• 위쪽 시간·배터리 상태바가 앱 배경색으로 정상 표시됩니다&#10;• 알림창의 '출동 보고서 알림 대기 중' 상시 알림이 사라졌습니다&#10;• 승인 요청 알림을 누르면 바로 승인창이 열립니다&#10;• 관리자 화면 위쪽에 승인 요청한 사람이 작게 표시됩니다(눌러서 확인)">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -1257,7 +1257,7 @@
 <style>
   #dpReqApprovalBtn:active, #dpRecheckApprovalBtn:active { transform: scale(0.95); opacity: 0.8; }
 </style>
-<div id="dpAdminReqToast" style="display:none; position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:9998; background:#B45309; color:#fff; padding:10px 16px; border-radius:12px; font-size:13.5px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,0.25); cursor:pointer; max-width:92vw; text-align:center;"></div>
+<div id="dpAdminReqToast" style="display:none; position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:9998; padding:5px 12px; font-size:11.5px; font-weight:700; border-radius:999px; background:#FEF3C7; color:#B45309; border:1px solid rgba(180,83,9,0.28); box-shadow:0 3px 10px rgba(0,0,0,0.12); max-width:90vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; text-align:center;"></div>
 
 <script>
 (function() {
@@ -7191,25 +7191,52 @@ ${description}
   function showDpAdminBanner(names) {
     const el = document.getElementById('dpAdminReqToast');
     if (!el) return;
-    el.textContent = '🔔 ' + names.join(', ') + ' 님이 사용 승인을 요청했습니다! (눌러서 확인)';
+    el.textContent = '🔔 ' + names.join(', ') + ' 승인 요청 (눌러서 확인)';
     el.style.display = 'block';
     el.onclick = () => {
       el.style.display = 'none';
-      if (dpUsersModal) { dpUsersModal.classList.add('open'); loadDispatchUsers(false); }
+      openDispatchUsersModal();
     };
   }
+
+  function hideDpAdminBanner() {
+    const el = document.getElementById('dpAdminReqToast');
+    if (el) el.style.display = 'none';
+  }
+
+  /**
+   * 관리자 승인창(#dispatchUsersModal)을 열고 목록을 새로 받아 옵니다.
+   * 알림을 눌러 앱을 열었을 때와 위쪽 승인 요청 안내를 눌렀을 때 함께 씁니다.
+   */
+  function openDispatchUsersModal() {
+    if (!dpUsersModal) return;
+    dpUsersModal.classList.add('open');
+    loadDispatchUsers(false);
+  }
+
+  /** 설치한 앱(Android)이 알림을 눌러 승인창을 열어 달라고 부를 때 쓰는 연결점입니다. */
+  window.openDispatchUsersFromNotification = function () {
+    try {
+      if (isMeDpAdmin() && dpUsersModal) openDispatchUsersModal();
+    } catch (e) {}
+  };
 
   function updateDpUsersBadge() {
     const btn = document.getElementById('dispatchUsersBtn');
     if (!btn) return;
     if (!isMeDpAdmin()) {
       btn.textContent = '👤 내 정보';
-      const t = document.getElementById('dpAdminReqToast');
-      if (t) t.style.display = 'none';
+      hideDpAdminBanner();
       return;
     }
     const pending = dpUsersCache.filter(u => !u.admin && u.status === 'pending');
     btn.textContent = pending.length ? `👥 🔔${pending.length}` : '👥 사용자';
+    // 승인 요청이 남아 있는 동안 위쪽에 작은 안내를 띄워 둡니다(없으면 감춤).
+    if (pending.length) {
+      showDpAdminBanner(pending.map(u => u.name));
+    } else {
+      hideDpAdminBanner();
+    }
     const currKeys = new Set(pending.map(u => u.name + '|' + dpDigits(u.phone)));
     if (dpPendingInitialized) {
       const newReqs = pending.filter(u => !dpKnownPendingKeys.has(u.name + '|' + dpDigits(u.phone)));
