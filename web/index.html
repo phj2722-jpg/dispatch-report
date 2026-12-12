@@ -7010,6 +7010,66 @@ ${description}
     return me ? isDpAdmin(me.name, me.phone) : false;
   }
 
+  // ---- 알림 (설치한 앱에서는 알림음 + 앱 아이콘 배지 숫자, 브라우저에서는 짧은 소리만) ----
+  function dpBridge() {
+    try {
+      return (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null;
+    } catch (e) { return null; }
+  }
+  function clearDpNotifications() {
+    try {
+      const bridge = dpBridge();
+      if (bridge && typeof bridge.clearNotifications === 'function') bridge.clearNotifications();
+    } catch (e) {}
+  }
+  let dpBeepCtx = null;
+  function playDpBeep() {
+    // 브라우저(APK 밖)에서는 앱 알림음과 같은 '띵~똥~'(G5 784Hz → E5 659Hz)을 짧게 냅니다.
+    // 사용자 조작 없이는 소리가 막혀 조용히 넘어갈 수 있습니다.
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!dpBeepCtx) dpBeepCtx = new Ctx();
+      const ctx = dpBeepCtx;
+      if (ctx.state === 'suspended' && ctx.resume) { ctx.resume().catch(() => {}); }
+      const t0 = ctx.currentTime + 0.02;
+      [[784, 0.18], [659, 0.35]].forEach(([freq, dur]) => {
+        const start = freq === 784 ? t0 : t0 + 0.18;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      });
+    } catch (e) {}
+  }
+  function notifyDpAlert(title, body, badgeCount) {
+    let sent = false;
+    try {
+      const bridge = dpBridge();
+      if (bridge && typeof bridge.notifyAlert === 'function') {
+        bridge.notifyAlert(title, body, badgeCount || 1);
+        sent = true;
+      }
+    } catch (e) { sent = false; }
+    if (!sent) playDpBeep();
+  }
+  /** 앱을 한 번이라도 터치하면 알림·배지를 정리합니다. */
+  function clearDpNotificationsOnNextTap() {
+    try {
+      document.addEventListener('pointerdown', function onceDpTap() {
+        document.removeEventListener('pointerdown', onceDpTap, true);
+        clearDpNotifications();
+      }, true);
+    } catch (e) {}
+  }
+
   function formatDpKoreanDate(ts) {
     const s = String(ts || '').trim();
     if (!s) return '';
@@ -7091,10 +7151,16 @@ ${description}
     const currKeys = new Set(pending.map(u => u.name + '|' + dpDigits(u.phone)));
     if (dpPendingInitialized) {
       const newReqs = pending.filter(u => !dpKnownPendingKeys.has(u.name + '|' + dpDigits(u.phone)));
-      if (newReqs.length) showDpAdminBanner(newReqs.map(u => u.name));
+      if (newReqs.length) {
+        const names = newReqs.map(u => u.name);
+        showDpAdminBanner(names);
+        notifyDpAlert('🔔 사용 승인 요청', names.join(', ') + ' 님이 사용 승인을 요청했습니다.', pending.length);
+      }
     } else if (pending.length) {
       showDpAdminBanner(pending.map(u => u.name));
     }
+    // 승인 대기자가 모두 정리되면 알림·배지를 내립니다.
+    if (!pending.length) clearDpNotifications();
     dpKnownPendingKeys = currKeys;
     dpPendingInitialized = true;
   }
@@ -7106,7 +7172,22 @@ ${description}
     if (!me || isDpAdmin(me.name, me.phone)) { overlay.style.display = 'none'; return; }
     const myRow = dpUsersCache.find(u => u.name === String(me.name || '').trim() && dpDigits(u.phone) === dpDigits(me.phone));
     const st = myRow ? myRow.status : 'pending';
-    if (st === 'approved') { overlay.style.display = 'none'; return; }
+    if (st === 'approved') {
+      // 잠겨 있던 사람이 승인된 순간 한 번만 알립니다.
+      try {
+        if (myRow && localStorage.getItem(PREFIX + 'dp_was_locked') === '1') {
+          localStorage.setItem(PREFIX + 'dp_was_locked', '0');
+          notifyDpAlert('✅ 사용 승인 완료', '관리자가 출동 보고서 사용을 승인했습니다.', 1);
+          clearDpNotificationsOnNextTap();
+        }
+      } catch (e) {}
+      overlay.style.display = 'none';
+      return;
+    }
+    // 서버 목록에서 내 기록을 확인한 잠금 상태만 기억합니다(목록을 못 받았을 때의 추정과 섞이지 않게).
+    if (myRow) {
+      try { localStorage.setItem(PREFIX + 'dp_was_locked', '1'); } catch (e) {}
+    }
     overlay.style.display = 'flex';
     const icon = document.getElementById('dpLockIcon');
     const title = document.getElementById('dpLockTitle');
@@ -7317,6 +7398,7 @@ ${description}
       }
     }
     try { localStorage.removeItem(DP_PROF_KEY); } catch (e) {}
+    try { localStorage.removeItem(PREFIX + 'dp_was_locked'); } catch (e) {}
     const overlay = document.getElementById('dpAccessLockOverlay');
     if (overlay) overlay.style.display = 'none';
     if (dpUsersModal) dpUsersModal.classList.remove('open');
@@ -7376,6 +7458,7 @@ ${description}
   if (dpUsersBtn && dpUsersModal) {
     dpUsersBtn.addEventListener('click', () => {
       applyDpUsersModalHeader();
+      clearDpNotifications();
       dpUsersModal.classList.add('open');
       loadDispatchUsers();
     });
