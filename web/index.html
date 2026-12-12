@@ -7923,10 +7923,11 @@ ${description}
         '- "ped": 보행자(사람/졸라맨/보행자 표시)',
         '- "sig-3": 3색 신호등, "sig-4": 4색 신호등, "sig-left": 좌회전 신호등, "sig-ped-red": 보행자 적신호, "sig-ped-green": 보행자 녹신호',
         'crosswalks: 약도에 그려진 횡단보도(평행 줄무늬/빗금)의 시작점(x1,y1)과 끝점(x2,y2) 배열.',
-        'labels: 약도 안에 손글씨로 적힌 짧은 도로/상황 메모(예: "중앙선", "정지선", "일방통행", "후진", "진행")만 추출. 차량 내부의 "자차"/"대차"/"A"/"B" 글자는 objects에 포함되므로 labels에서 제외하세요.',
+        'connections: objects 배열에서 진행 방향 화살표로 이어진 두 차량이 있으면 {"fromIndex":0,"toIndex":1} 형태로 적으세요 (예: 뒤쪽 자차가 앞쪽 자차로 진행하는 화살표).',
+        'labels: 약도 안에 적힌 글자/메모(예: "애니카", "정지선", "중앙선", "일방통행" 등 초록/검정/파랑/빨강 글씨)와 중심 좌표, 색(color: "#16A34A" 등). 단, 차량 모형 바로 아래에 작게 붙은 "자차"/"대차"/"버스"/"포터" 라벨은 모형이 이미 그려주므로 labels에서 빼세요.',
         'sketch_box: 약도 그림 영역만 감싸는 {"x1":0,"y1":0,"x2":1000,"y2":1000} (이미지 전체가 약도면 0,0,1000,1000).',
         '반드시 JSON만 반환하세요:',
-        '{"sketch_box":{"x1":0,"y1":0,"x2":1000,"y2":1000},"objects":[{"kind":"my","cx":500,"cy":780,"w":55,"h":85,"angleDeg":0}],"crosswalks":[{"x1":300,"y1":400,"x2":700,"y2":400}],"labels":[{"text":"정지선","cx":500,"cy":500,"w":70,"h":30}],"watermarks":[{"x1":20,"y1":900,"x2":180,"y2":980}]}'
+        '{"sketch_box":{"x1":0,"y1":0,"x2":1000,"y2":1000},"objects":[{"kind":"my","cx":500,"cy":780,"w":55,"h":85,"angleDeg":0}],"connections":[{"fromIndex":0,"toIndex":1}],"crosswalks":[{"x1":300,"y1":400,"x2":700,"y2":400}],"labels":[{"text":"애니카","cx":700,"cy":300,"w":80,"h":32,"color":"#16A34A"}],"watermarks":[{"x1":20,"y1":900,"x2":180,"y2":980}]}'
       ].join('\n');
 
       const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
@@ -7970,6 +7971,7 @@ ${description}
       const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleaned);
       const objects = Array.isArray(parsed.objects) ? parsed.objects : [];
+      const connections = Array.isArray(parsed.connections) ? parsed.connections : [];
       const crosswalks = Array.isArray(parsed.crosswalks) ? parsed.crosswalks : [];
       const labels = Array.isArray(parsed.labels) ? parsed.labels : [];
       const watermarks = Array.isArray(parsed.watermarks) ? parsed.watermarks : [];
@@ -8040,6 +8042,24 @@ ${description}
         octx.stroke();
         octx.restore();
       });
+      connections.forEach(cn => {
+        const a = objects[Number(cn.fromIndex)];
+        const b = objects[Number(cn.toIndex)];
+        if (!a || !b) return;
+        const ax = toCropX(a.cx !== undefined ? a.cx : (a.x || 0));
+        const ay = toCropY(a.cy !== undefined ? a.cy : (a.y || 0));
+        const bx = toCropX(b.cx !== undefined ? b.cx : (b.x || 0));
+        const by = toCropY(b.cy !== undefined ? b.cy : (b.y || 0));
+        octx.save();
+        octx.strokeStyle = '#FFFFFF';
+        octx.lineWidth = 26;
+        octx.lineCap = 'round';
+        octx.beginPath();
+        octx.moveTo(ax, ay);
+        octx.lineTo(bx, by);
+        octx.stroke();
+        octx.restore();
+      });
       objects.forEach(ob => {
         const ocx = Number(ob.cx !== undefined ? ob.cx : (ob.x !== undefined ? ob.x : 0));
         const ocy = Number(ob.cy !== undefined ? ob.cy : (ob.y !== undefined ? ob.y : 0));
@@ -8047,12 +8067,16 @@ ${description}
         const cy = toCropY(ocy);
         const bw = Math.max(12, (Number(ob.w || 55) / bwNorm) * dw);
         const bh = Math.max(12, (Number(ob.h || 85) / bhNorm) * dh);
-        const ang = (Number(ob.angleDeg || 0) * Math.PI) / 180;
+        const isSigOb = String(ob.kind || '').startsWith('sig-');
+        const ang = isSigOb ? 0 : ((Number(ob.angleDeg || 0) - 90) * Math.PI) / 180;
         octx.save();
         octx.translate(cx, cy);
         octx.rotate(ang);
-        octx.fillRect(-bw / 2 - 4, -bh / 2 - 6, bw + 8, bh + 12);
+        octx.fillRect(-bw / 2 - 6, -bh / 2 - 8, bw + 12, bh + 16);
         octx.restore();
+        if (!isSigOb) {
+          octx.fillRect(cx - 22, cy + Math.max(bw, bh) * 0.35, 44, 22);
+        }
       });
 
       const imgData = octx.getImageData(0, 0, W, H).data;
@@ -8107,13 +8131,14 @@ ${description}
       labels.forEach(lb => {
         const txt = String(lb.text || '').trim();
         if (!txt) return;
+        const col = /^#[0-9A-Fa-f]{6}$/.test(String(lb.color || '').trim()) ? String(lb.color).trim() : '#1E293B';
         newItems.push({
           type: 'text',
           x: Math.round(toCropX(lb.cx || 0) * sx),
           y: Math.round(toCropY(lb.cy || 0) * sy),
           text: txt,
-          color: '#1E293B',
-          size: 16
+          color: col,
+          size: 18
         });
       });
 
@@ -8133,17 +8158,36 @@ ${description}
       });
 
       const validKinds = ['my', 'ot', 'bus', 'ped', 'porter', 'dump', 'moto', 'sig-3', 'sig-4', 'sig-left', 'sig-ped-red', 'sig-ped-green'];
+      const createdCars = [];
       objects.forEach((ob, idx) => {
         const ocx = Number(ob.cx !== undefined ? ob.cx : (ob.x !== undefined ? ob.x : 0));
         const ocy = Number(ob.cy !== undefined ? ob.cy : (ob.y !== undefined ? ob.y : 0));
         const kind = validKinds.includes(ob.kind) ? ob.kind : 'ot';
-        newItems.push({
+        const isSigOb = kind.startsWith('sig-');
+        const stampAngleDeg = isSigOb ? 0 : (Math.round(Number(ob.angleDeg || 0)) - 90);
+        const carItem = {
           type: 'car',
           uid: 'c_' + Date.now().toString(36) + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
           x: Math.round(toCropX(ocx) * sx),
           y: Math.round(toCropY(ocy) * sy),
-          angleDeg: Math.round(Number(ob.angleDeg || 0)),
+          angleDeg: stampAngleDeg,
           kind
+        };
+        createdCars.push(carItem);
+        newItems.push(carItem);
+      });
+
+      connections.forEach(cn => {
+        const carA = createdCars[Number(cn.fromIndex)];
+        const carB = createdCars[Number(cn.toIndex)];
+        if (!carA || !carB || carA === carB) return;
+        const kB = carB.kind || 'ot';
+        const autoArrowCol = carB.customColor || carA.customColor || (kB === 'moto' ? '#0F766E' : (kB === 'my' ? '#DC2626' : '#2563EB'));
+        newItems.push({
+          type: 'car-arrow',
+          fromUid: carA.uid,
+          toUid: carB.uid,
+          color: autoArrowCol
         });
       });
 
