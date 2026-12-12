@@ -8,7 +8,7 @@
 **[출동보고서 APK 내려받기 (최신 버전)](https://github.com/phj2722-jpg/dispatch-report/releases/latest/download/dispatch-report.apk)**
 
 - 파일 이름: `dispatch-report.apk` (설치하면 앱 이름은 **출동 보고서**)
-- 버전 1.2 · 안드로이드 7.0(API 24) 이상
+- 버전 1.4 · 안드로이드 7.0(API 24) 이상
 - 파일 크기 약 123 KB (125,592 바이트)
 - 버전별 파일: [v1.2 `dispatch-report-v1.2.apk`](https://github.com/phj2722-jpg/dispatch-report/releases/download/v1.2/dispatch-report-v1.2.apk) · [지난 버전 보기](https://github.com/phj2722-jpg/dispatch-report/releases)
 

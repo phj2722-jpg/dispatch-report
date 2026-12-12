@@ -674,6 +674,7 @@
     <div class="card vehicle-panel active" id="panelMy">
       <div class="panel-header">
         <h2><span class="dot-my"></span> 자차</h2>
+        <button type="button" class="tool-btn ai-cam-btn" data-cam-target="my" style="padding:5px 10px; font-size:12px;">📷 AI카메라</button>
       </div>
       <div class="form-grid">
         <div class="field">
@@ -749,6 +750,7 @@
     <div class="card vehicle-panel" id="panelOther">
       <div class="panel-header">
         <h2><span class="dot-other"></span> 대차</h2>
+        <button type="button" class="tool-btn ai-cam-btn" data-cam-target="ot" style="padding:5px 10px; font-size:12px;">📷 AI카메라</button>
       </div>
       <div class="form-grid">
         <div class="field">
@@ -1459,7 +1461,10 @@
     card.innerHTML = `
       <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
         <h2><span class="dot-other"></span> 대차 ${n}</h2>
-        <button type="button" class="tool-btn remove-ot-btn" data-num="${n}" style="color:var(--danger); border-color:var(--danger-border); padding:4px 10px; font-size:12px;">삭제</button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" class="tool-btn ai-cam-btn" data-cam-target="${p}" style="padding:4px 9px; font-size:12px;">📷 AI카메라</button>
+          <button type="button" class="tool-btn remove-ot-btn" data-num="${n}" style="color:var(--danger); border-color:var(--danger-border); padding:4px 10px; font-size:12px;">삭제</button>
+        </div>
       </div>
       <div class="form-grid">
         <div class="field">
@@ -5119,6 +5124,68 @@
   let pendingAiFile = null;
   let pendingAiSketchDataUrl = null;
   let pendingAiTextPrompt = null;
+  let pendingAiVehicleFile = null;
+  let pendingAiVehicleTarget = 'my';
+
+  // Preserve active input focus & soft keyboard when returning from another app or home screen
+  (function initKeyboardPreserve() {
+    let lastTypingEl = null;
+    let lastTypingBlurAt = 0;
+    let resumeTypingEl = null;
+    const isTypingField = el => !!(el && (
+      el.tagName === 'TEXTAREA' ||
+      (el.tagName === 'INPUT' && !['checkbox','radio','file','button','submit','range','color'].includes((el.type || 'text').toLowerCase()))
+    ) && !el.readOnly && !el.disabled);
+
+    document.addEventListener('focusin', (e) => {
+      if (isTypingField(e.target)) {
+        lastTypingEl = e.target;
+      }
+    });
+    document.addEventListener('focusout', (e) => {
+      if (isTypingField(e.target)) {
+        lastTypingBlurAt = Date.now();
+      }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!isTypingField(e.target) && !e.target.closest('button, a, label, .chip')) {
+        lastTypingEl = null;
+        resumeTypingEl = null;
+      }
+    }, true);
+
+    function saveTypingOnLeave() {
+      const ae = document.activeElement;
+      if (isTypingField(ae)) {
+        resumeTypingEl = ae;
+      } else if (lastTypingEl && (Date.now() - lastTypingBlurAt < 450)) {
+        resumeTypingEl = lastTypingEl;
+      }
+    }
+    function restoreTypingOnReturn() {
+      if (document.visibilityState === 'hidden') return;
+      const target = resumeTypingEl;
+      if (!target || !target.isConnected || target.offsetParent === null) return;
+      resumeTypingEl = null;
+      setTimeout(() => {
+        if (!target.isConnected || target.offsetParent === null) return;
+        try {
+          if (document.activeElement === target) target.blur();
+          target.focus({ preventScroll: true });
+          if (typeof target.setSelectionRange === 'function' && target.value) {
+            const len = target.value.length;
+            target.setSelectionRange(len, len);
+          }
+        } catch (_) {}
+      }, 100);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveTypingOnLeave();
+      else restoreTypingOnReturn();
+    });
+    window.addEventListener('blur', saveTypingOnLeave);
+    window.addEventListener('focus', restoreTypingOnReturn);
+  })();
 
   function showImportNotice(msg, showKeyBtn) {
     importNoticeMsg.textContent = msg;
@@ -5142,6 +5209,7 @@
     pendingAiFile = null;
     pendingAiSketchDataUrl = null;
     pendingAiTextPrompt = null;
+    pendingAiVehicleFile = null;
   });
   aiKeyModal.addEventListener('click', (e) => {
     if (e.target === aiKeyModal) {
@@ -5149,6 +5217,7 @@
       pendingAiFile = null;
       pendingAiSketchDataUrl = null;
       pendingAiTextPrompt = null;
+      pendingAiVehicleFile = null;
     }
   });
   document.getElementById('aiKeySave').addEventListener('click', () => {
@@ -5163,6 +5232,11 @@
       const f = pendingAiFile;
       pendingAiFile = null;
       runAiReportImport(f, k);
+    } else if (pendingAiVehicleFile) {
+      const f = pendingAiVehicleFile;
+      const tgt = pendingAiVehicleTarget || 'my';
+      pendingAiVehicleFile = null;
+      runAiVehicleCameraImport(f, tgt, k);
     } else if (pendingAiSketchDataUrl) {
       const u = pendingAiSketchDataUrl;
       pendingAiSketchDataUrl = null;
@@ -6275,6 +6349,123 @@ ${description}
     }
   }
 
+  // Per-vehicle AI Camera handwriting/memo recognition
+  const aiVehicleCamInput = document.createElement('input');
+  aiVehicleCamInput.type = 'file';
+  aiVehicleCamInput.accept = 'image/*';
+  aiVehicleCamInput.setAttribute('capture', 'environment');
+  aiVehicleCamInput.style.display = 'none';
+  document.body.appendChild(aiVehicleCamInput);
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.ai-cam-btn');
+    if (!btn) return;
+    pendingAiVehicleTarget = btn.getAttribute('data-cam-target') || 'my';
+    aiVehicleCamInput.value = '';
+    aiVehicleCamInput.click();
+  });
+
+  aiVehicleCamInput.addEventListener('change', () => {
+    const file = aiVehicleCamInput.files && aiVehicleCamInput.files[0];
+    aiVehicleCamInput.value = '';
+    if (!file) return;
+    const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+    if (!apiKey) {
+      pendingAiVehicleFile = file;
+      geminiApiKeyInput.value = '';
+      aiKeyModal.classList.add('open');
+    } else {
+      runAiVehicleCameraImport(file, pendingAiVehicleTarget || 'my', apiKey);
+    }
+  });
+
+  async function runAiVehicleCameraImport(file, targetPrefix, apiKey) {
+    const targetLabel = targetPrefix === 'my' ? '자차' : (targetPrefix === 'ot' ? '대차' : ('대차 ' + targetPrefix.replace('ot', '')));
+    showImportNotice(`📷 AI가 손글씨·메모 사진에서 ${targetLabel} 정보를 읽고 있어요...\n(약 2~4초 정도 걸립니다)`, false);
+    try {
+      const b64 = await fileToResizedJpegBase64(file);
+      const prompt = [
+        `이 사진은 교통사고 현장에서 손글씨로 적은 메모, 명함, 차량번호판 또는 대화 캡처입니다.`,
+        `사진에서 차량 1대(${targetLabel})의 정보를 최대한 정확하게 읽어 아래 JSON 형식으로만 답하세요.`,
+        '규칙:',
+        '1. 없는 항목은 반드시 빈 문자열 ""로 두고 추측하지 마세요.',
+        '2. ins(보험사)는 DB, KB, 삼성, 현대, 한화, 흥국, 롯데, 메리츠, 캐롯, 미접수 등 짧은 이름으로 적으세요.',
+        '3. injury(대인), dashcam(블박)은 O/있음/유/가입이면 "O", X/없음/무/미가입이면 "X", 모르면 ""로 적으세요.',
+        '4. ssn(주민번호/생년월일)은 숫자·하이픈 형태로 적으세요.',
+        '5. phone(연락처)는 010-0000-0000 형태로 적으세요.',
+        '6. 특이사항/동승자/파손부위 메모가 있으면 etc에 적으세요.',
+        'JSON 스키마:',
+        '{"car":"","plate":"","ins":"","name":"","ssn":"","injury":"","dashcam":"","phone":"","repair":"","etc":""}'
+      ].join('\n');
+
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1
+          }
+        })
+      });
+
+      if (!res.ok) {
+        let errText = 'HTTP ' + res.status;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.error && errJson.error.message) errText = errJson.error.message;
+        } catch (_) {}
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          showImportNotice('API 키가 올바르지 않거나 만료됐어요.\n(' + errText + ')', true);
+        } else {
+          showImportNotice('AI 인식 요청에 실패했어요.\n(' + errText + ')', true);
+        }
+        return;
+      }
+
+      const data = await res.json();
+      const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (!rawText) {
+        showImportNotice('AI가 사진에서 정보를 찾지 못했어요.\n글씨가 잘 보이게 다시 찍어 주세요.', false);
+        return;
+      }
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      const keys = ['car','plate','ins','name','ssn','injury','dashcam','phone','repair','etc'];
+      let filledCount = 0;
+      if (String(parsed.ssn || '').trim() && !showSsn) {
+        showSsn = true;
+        localStorage.setItem(PREFIX + 'show_ssn', '1');
+        applyShowSsnUI();
+      }
+      keys.forEach(k => {
+        const val = String(parsed[k] || '').trim();
+        if (!val) return;
+        const fieldId = targetPrefix + '_' + k;
+        const el = document.getElementById(fieldId);
+        if (el) {
+          el.value = val;
+          localStorage.setItem(PREFIX + fieldId, val);
+          syncChipsForField(fieldId);
+          filledCount++;
+        }
+      });
+      if (!filledCount) {
+        showImportNotice('AI가 사진에서 읽을 수 있는 차량 정보를 찾지 못했어요.\n글씨가 잘 보이게 다시 찍어 주세요.', false);
+        return;
+      }
+      showImportNotice(`📷 AI가 ${targetLabel} 정보 ${filledCount}개 항목을 채웠어요!\n빠진 부분이나 오타가 없는지 확인해 주세요.`, false);
+    } catch (err) {
+      showImportNotice('사진을 AI로 분석하는 중 오류가 났어요.\n네트워크 연결과 API 키를 확인해 주세요.', true);
+    }
+  }
+
   function zhangSuenThin(bin, w, h) {
     const cur = new Uint8Array(bin);
     let changed = true;
@@ -6733,7 +6924,7 @@ ${description}
     const btn = document.getElementById('dispatchUsersBtn');
     if (!btn) return;
     if (!isMeDpAdmin()) {
-      btn.textContent = '👥 사용자';
+      btn.textContent = '👤 내 정보';
       const t = document.getElementById('dpAdminReqToast');
       if (t) t.style.display = 'none';
       return;
@@ -6790,6 +6981,11 @@ ${description}
   function renderDpUsersBody() {
     if (!dpUsersBody) return;
     const amAdmin = isMeDpAdmin();
+    applyDpUsersModalHeader();
+    if (!amAdmin) {
+      renderDpMyInfoOnly();
+      return;
+    }
     const visible = dpUsersCache.filter(u => amAdmin ? true : (u.status === 'approved' || u.admin));
     const pending = amAdmin ? dpUsersCache.filter(u => !u.admin && u.status === 'pending') : [];
     const cntEl = document.getElementById('dpUsersCount');
@@ -6850,6 +7046,46 @@ ${description}
         if (target) setDpUserStatus(target, btn.dataset.dpuact);
       });
     });
+  }
+
+  function dpEscHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  /** 모달 제목과 인원 요약은 관리자에게만 보입니다. */
+  function applyDpUsersModalHeader() {
+    const amAdmin = isMeDpAdmin();
+    const titleEl = document.querySelector('#dispatchUsersModal .modal-head h3');
+    if (titleEl) titleEl.textContent = amAdmin ? '👥 출동 보고서 사용자 목록' : '👤 내 정보';
+    const cntEl = document.getElementById('dpUsersCount');
+    if (cntEl) cntEl.style.display = amAdmin ? '' : 'none';
+  }
+
+  /** 관리자가 아니면 사용자 목록 대신 내 정보만 보여 줍니다. */
+  function renderDpMyInfoOnly() {
+    if (!dpUsersBody) return;
+    const me = getMyDpProfile();
+    if (!me) {
+      dpUsersBody.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:16px 0;">로그인 정보가 없어요.<br>✏️ 내 정보 수정에서 이름과 전화번호를 등록해 주세요.</div>';
+      return;
+    }
+    const myRow = dpUsersCache.find(u => u.name === String(me.name || '').trim() && dpDigits(u.phone) === dpDigits(me.phone));
+    const st = myRow ? myRow.status : 'pending';
+    const stBadge = st === 'blocked'
+      ? '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEE2E2; color:#B91C1C; white-space:nowrap;">사용중지</span>'
+      : (st === 'pending'
+        ? '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309; white-space:nowrap;">승인대기</span>'
+        : '<span style="padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#DCFCE7; color:#15803D; white-space:nowrap;">사용중</span>');
+    const phoneText = formatDpPhone010(me.phone);
+    const tel = String(phoneText || '').replace(/[^0-9]/g, '');
+    dpUsersBody.innerHTML = `<div style="display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-sub, #f8fafc); min-width:0;">
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; min-width:0;">
+        <span style="font-weight:800; font-size:14px; margin-right:2px;">${dpEscHtml(me.name)}</span>${stBadge}
+      </div>
+      <div style="display:flex; align-items:center; width:100%;">
+        ${tel ? `<a href="tel:${tel}" style="display:inline-flex; align-items:center; justify-content:center; width:100%; font-weight:700; font-size:clamp(12px, 3.4vw, 13.5px); color:var(--accent); text-decoration:none; padding:7px 10px; border-radius:8px; background:rgba(37,99,235,0.1); white-space:nowrap;">📞 ${dpEscHtml(phoneText)}</a>` : `<span style="font-size:13px;">${dpEscHtml(phoneText)}</span>`}
+      </div>
+    </div>`;
   }
 
   async function loadDispatchUsers(showLoading) {
@@ -6982,6 +7218,7 @@ ${description}
   const dpUsersBtn = document.getElementById('dispatchUsersBtn');
   if (dpUsersBtn && dpUsersModal) {
     dpUsersBtn.addEventListener('click', () => {
+      applyDpUsersModalHeader();
       dpUsersModal.classList.add('open');
       loadDispatchUsers();
     });
@@ -7071,6 +7308,8 @@ ${description}
       }
     }
   } catch (e) {}
+  updateDpUsersBadge();
+  applyDpUsersModalHeader();
   loadDispatchUsers(false);
 })();
 </script>
