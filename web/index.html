@@ -890,13 +890,14 @@
         <button type="button" class="tool-btn" data-tool-key="lock" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:5px 9px;">완료</button>
       </div>
     </div>
-    <div id="stampColorPopover" style="display:none; position:fixed; z-index:45; background:#fff; border:1px solid #CBD5E1; border-radius:999px; padding:8px 12px; box-shadow:0 6px 18px rgba(15,23,42,0.18); align-items:center; gap:10px;">
+    <div id="stampColorPopover" style="display:none; position:fixed; z-index:45; background:#fff; border:1px solid #CBD5E1; border-radius:999px; padding:8px 12px; box-shadow:0 6px 18px rgba(15,23,42,0.18); align-items:center; gap:8px;">
       <button type="button" class="stamp-col-dot" data-stamp-color="#2563EB" aria-label="파랑" style="width:28px; height:28px; border-radius:50%; border:2px solid transparent; background:#2563EB; padding:0; cursor:pointer;"></button>
       <button type="button" class="stamp-col-dot" data-stamp-color="#16A34A" aria-label="초록" style="width:28px; height:28px; border-radius:50%; border:2px solid transparent; background:#16A34A; padding:0; cursor:pointer;"></button>
       <button type="button" class="stamp-col-dot" data-stamp-color="#EAB308" aria-label="노랑" style="width:28px; height:28px; border-radius:50%; border:2px solid transparent; background:#EAB308; padding:0; cursor:pointer;"></button>
       <button type="button" class="stamp-col-dot" data-stamp-color="#EA580C" aria-label="주황" style="width:28px; height:28px; border-radius:50%; border:2px solid transparent; background:#EA580C; padding:0; cursor:pointer;"></button>
       <button type="button" class="stamp-col-dot" data-stamp-color="#9333EA" aria-label="보라" style="width:28px; height:28px; border-radius:50%; border:2px solid transparent; background:#9333EA; padding:0; cursor:pointer;"></button>
       <button type="button" class="stamp-col-dot" data-stamp-color="#475569" aria-label="회색" style="width:28px; height:28px; border-radius:50%; border:2px solid transparent; background:#475569; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#181B20" aria-label="검정" style="width:28px; height:28px; border-radius:50%; border:2px solid transparent; background:#181B20; padding:0; cursor:pointer;"></button>
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
@@ -2166,7 +2167,7 @@
         if (!a || !b || a === b) return;
         const kindA = a.kind || (a.isMy ? 'my' : 'ot');
         const kind = b.kind || (b.isMy ? 'my' : 'ot');
-        const arrowCol = item.color || (kind === 'moto' ? '#0F766E' : (kind === 'my' ? '#DC2626' : '#2563EB'));
+        const arrowCol = b.customColor || a.customColor || (kind === 'moto' ? '#0F766E' : (kind === 'my' ? '#DC2626' : '#2563EB'));
         const halfA = (kindA === 'bus' || kindA === 'dump') ? 88 : (kindA === 'porter' ? 66 : (kindA === 'moto' ? 48 : (kindA === 'ped' ? 28 : 49)));
         const halfB = (kind === 'bus' || kind === 'dump') ? 88 : (kind === 'porter' ? 66 : (kind === 'moto' ? 48 : (kind === 'ped' ? 28 : 49)));
         const startTailA = halfA + 16;
@@ -2623,7 +2624,8 @@
       '#EAB308': { color: '#CA8A04', bodyFill: '#FDE047', roofFill: '#FEF9C3' },
       '#EA580C': { color: '#EA580C', bodyFill: '#FDBA74', roofFill: '#FFEDD5' },
       '#9333EA': { color: '#9333EA', bodyFill: '#D8B4FE', roofFill: '#F3E8FF' },
-      '#475569': { color: '#475569', bodyFill: '#CBD5E1', roofFill: '#F1F5F9' }
+      '#475569': { color: '#475569', bodyFill: '#CBD5E1', roofFill: '#F1F5F9' },
+      '#181B20': { color: '#181B20', bodyFill: '#64748B', roofFill: '#94A3B8' }
     };
     if (kind && kind.startsWith('sig-')) {
       const isLeft = kind === 'sig-left';
@@ -4254,14 +4256,14 @@
     let convertedToCarArrow = false;
     if (activeStroke && activeStroke.type === 'stroke' && activeStroke.points && activeStroke.points.length >= 2) {
       const col = (activeStroke.color || '').toUpperCase();
-      if (col && col !== '#181B20' && col !== '#FFFFFF') {
+      if (col && col !== '#FFFFFF') {
         const findVehicleNear = (pt) => {
           let best = null, bestD = Infinity;
           for (const it of sceneItems) {
             if (it.type !== 'car') continue;
             const k = it.kind || (it.isMy ? 'my' : 'ot');
             if (k.startsWith('sig-')) continue;
-            const hitR = k === 'bus' ? 96 : (k === 'ped' ? 46 : 64);
+            const hitR = (k === 'bus' || k === 'dump') ? 96 : (k === 'porter' ? 76 : (k === 'ped' ? 46 : 64));
             const d = Math.hypot(pt.x - it.x, pt.y - it.y);
             if (d <= hitR && d < bestD) { best = it; bestD = d; }
           }
@@ -4291,11 +4293,13 @@
             }
             return true;
           });
+          const kB = carB.kind || (carB.isMy ? 'my' : 'ot');
+          const autoArrowCol = carB.customColor || carA.customColor || (kB === 'moto' ? '#0F766E' : (kB === 'my' ? '#DC2626' : '#2563EB'));
           sceneItems.push({
             type: 'car-arrow',
             fromUid: carA.uid,
             toUid: carB.uid,
-            color: activeStroke.color
+            color: autoArrowCol
           });
           tool = null;
           dashedMode = false;
