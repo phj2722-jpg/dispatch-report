@@ -684,7 +684,10 @@
     <div class="card vehicle-panel active" id="panelMy">
       <div class="panel-header">
         <h2><span class="dot-my"></span> 자차</h2>
-        <button type="button" class="tool-btn ai-cam-btn" data-cam-target="my" style="padding:5px 10px; font-size:12px;">📷 AI카메라</button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" class="tool-btn" id="swapMyOtherBtn" style="padding:5px 9px; font-size:12px;">⇄ 대차와 바꾸기</button>
+          <button type="button" class="tool-btn ai-cam-btn" data-cam-target="my" style="padding:5px 10px; font-size:12px;">📷 AI카메라</button>
+        </div>
       </div>
       <div class="form-grid">
         <div class="field">
@@ -915,11 +918,11 @@
 <!-- Sticky Export Bar -->
 <div class="bottom-bar">
   <div class="bottom-inner">
-    <label for="importPngInput" class="btn-sub" id="openImportBtn" style="padding:13px 12px; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap;">📥 불러오기</label>
+    <label for="importPngInput" class="btn-sub" id="openImportBtn" style="padding:13px 12px; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>불러오기</span></label>
     <input type="file" id="importPngInput" accept="image/*" style="display:none;">
     <button type="button" class="btn-sub" id="previewBtn" style="padding:13px 12px; border-radius:12px; font-size:14px; font-weight:700; white-space:nowrap;">미리보기</button>
     <button type="button" id="exportBtn" class="btn-export">
-      <span>📥 보고서 저장</span>
+      <span style="display:inline-flex; align-items:center; justify-content:center; gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span>보고서 저장</span></span>
     </button>
   </div>
 </div>
@@ -1469,6 +1472,75 @@
     fitFieldHeadChips(root);
   }
   window.addEventListener('resize', () => fitFieldHeadChips(document));
+
+  const swapMyOtherBtn = document.getElementById('swapMyOtherBtn');
+  if (swapMyOtherBtn) {
+    let swapTimer = null;
+    swapMyOtherBtn.addEventListener('click', () => {
+      const keys = ['car','plate','ins','name','ssn','injury','dashcam','phone','repair','etc'];
+      keys.forEach(k => {
+        const myEl = document.getElementById('my_' + k);
+        const otEl = document.getElementById('ot_' + k);
+        if (!myEl || !otEl) return;
+        const tmp = myEl.value;
+        myEl.value = otEl.value;
+        otEl.value = tmp;
+        localStorage.setItem(PREFIX + 'my_' + k, myEl.value);
+        localStorage.setItem(PREFIX + 'ot_' + k, otEl.value);
+        syncChipsForField('my_' + k);
+        syncChipsForField('ot_' + k);
+      });
+      if (Array.isArray(sceneItems)) {
+        const hasMyOrOt = sceneItems.some(it => {
+          if (it.type !== 'car') return false;
+          const k = it.kind || (it.isMy ? 'my' : 'ot');
+          return k === 'my' || k === 'ot';
+        });
+        if (hasMyOrOt) {
+          if (typeof pushHistory === 'function') pushHistory();
+          sceneItems.forEach(it => {
+            if (it.type !== 'car') return;
+            const k = it.kind || (it.isMy ? 'my' : 'ot');
+            if (k === 'my') {
+              it.kind = 'ot';
+              it.isMy = false;
+            } else if (k === 'ot') {
+              it.kind = 'my';
+              it.isMy = true;
+              delete it.customColor;
+            }
+          });
+          if (typeof renderSketch === 'function') renderSketch();
+          if (typeof saveSketch === 'function') saveSketch();
+        }
+      }
+      swapMyOtherBtn.textContent = '✓ 바꿨어요!';
+      let swapToastEl = document.getElementById('swapInfoToast');
+      if (!swapToastEl) {
+        swapToastEl = document.createElement('div');
+        swapToastEl.id = 'swapInfoToast';
+        swapToastEl.style.cssText = 'position:fixed; z-index:9999; background:rgba(15,23,42,0.92); color:#fff; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; box-shadow:0 6px 18px rgba(15,23,42,0.22); pointer-events:none; white-space:nowrap; transition:opacity 0.2s;';
+        document.body.appendChild(swapToastEl);
+      }
+      swapToastEl.textContent = '⇄ 자차·대차 정보와 약도 모형이 함께 바뀌었어요';
+      swapToastEl.style.opacity = '1';
+      swapToastEl.style.display = 'block';
+      const br = swapMyOtherBtn.getBoundingClientRect();
+      const tw = swapToastEl.offsetWidth || 240;
+      const topPos = Math.min(window.innerHeight - 44, Math.max(8, br.bottom + 6));
+      const leftPos = Math.max(10, Math.min(window.innerWidth - tw - 10, br.left + br.width / 2 - tw / 2));
+      swapToastEl.style.top = topPos + 'px';
+      swapToastEl.style.left = leftPos + 'px';
+      clearTimeout(swapTimer);
+      swapTimer = setTimeout(() => {
+        swapMyOtherBtn.textContent = '⇄ 대차와 바꾸기';
+        if (swapToastEl) {
+          swapToastEl.style.opacity = '0';
+          setTimeout(() => { if (swapToastEl.style.opacity === '0') swapToastEl.style.display = 'none'; }, 200);
+        }
+      }, 2000);
+    });
+  }
 
   // Load saved fields (자차 + 대차)
   FIELDS.forEach(id => {
