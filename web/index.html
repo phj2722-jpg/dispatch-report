@@ -3051,11 +3051,11 @@
       c.arc(xBack + 3, bedHalf - 5, 2.2, 0, Math.PI * 2);
       c.fill();
 
-      // 진행 방향 화살표 — 캡 지붕 안쪽에 넣어 모형 밖으로 튀어나오지 않게 합니다.
+      // 진행 방향 화살표 — 캡 지붕 안쪽에 꽉 차게 배치합니다.
       c.beginPath();
-      c.moveTo(54, 0);
-      c.lineTo(38, -9);
-      c.lineTo(38, 9);
+      c.moveTo(xFront - 12, 0);
+      c.lineTo(xCabBack + 7, -cabHalf + 8);
+      c.lineTo(xCabBack + 7, cabHalf - 8);
       c.closePath();
       c.fillStyle = color;
       c.fill();
