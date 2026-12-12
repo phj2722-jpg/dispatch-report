@@ -850,6 +850,7 @@
         <button type="button" class="tool-btn" data-tool-key="car-moto" data-tool="car-moto" aria-label="이륜차" style="color:#0F766E; padding:5px 8px; font-size:14px;">🏍️</button>
         <button type="button" class="tool-btn" data-tool-key="car-ped" data-tool="car-ped" aria-label="보행자" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚶</button>
         <button type="button" class="tool-btn" data-tool-key="car-bus" data-tool="car-bus" aria-label="버스" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚌</button>
+        <button type="button" class="tool-btn" data-tool-key="car-porter" data-tool="car-porter" aria-label="포터" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚚</button>
       </div>
       <div id="sketchSigRow" data-row-key="sig" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
         <button type="button" class="tool-btn" data-tool-key="sig-red" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
@@ -2041,10 +2042,10 @@
         const kindA = a.kind || (a.isMy ? 'my' : 'ot');
         const kind = b.kind || (b.isMy ? 'my' : 'ot');
         const arrowCol = item.color || (kind === 'moto' ? '#0F766E' : (kind === 'my' ? '#DC2626' : '#2563EB'));
-        const halfA = kindA === 'bus' ? 88 : (kindA === 'moto' ? 48 : (kindA === 'ped' ? 28 : 49));
-        const halfB = kind === 'bus' ? 88 : (kind === 'moto' ? 48 : (kind === 'ped' ? 28 : 49));
+        const halfA = kindA === 'bus' ? 88 : (kindA === 'porter' ? 66 : (kindA === 'moto' ? 48 : (kindA === 'ped' ? 28 : 49)));
+        const halfB = kind === 'bus' ? 88 : (kind === 'porter' ? 66 : (kind === 'moto' ? 48 : (kind === 'ped' ? 28 : 49)));
         const startTailA = halfA + 16;
-        const frontReach = kind === 'bus' ? 128 : (kind === 'moto' ? 86 : (kind === 'ped' ? 52 : 88));
+        const frontReach = kind === 'bus' ? 128 : (kind === 'porter' ? 100 : (kind === 'moto' ? 86 : (kind === 'ped' ? 52 : 88)));
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy);
@@ -2276,7 +2277,7 @@
 
   const stampColorPopover = document.getElementById('stampColorPopover');
   let activeColorTargetKind = null;
-  const selectedStampColors = { ot: '#2563EB', moto: '#0F766E' };
+  const selectedStampColors = { ot: '#2563EB', moto: '#0F766E', porter: '#2563EB' };
 
   function hideStampColorPopover() {
     if (stampColorPopover) stampColorPopover.style.display = 'none';
@@ -2309,7 +2310,8 @@
         const c = dot.getAttribute('data-stamp-color') || '#2563EB';
         if (activeColorTargetKind) {
           selectedStampColors[activeColorTargetKind] = c;
-          const btnSel = activeColorTargetKind === 'moto' ? '[data-tool="car-moto"]' : '[data-tool="car-ot"]';
+          const btnSel = activeColorTargetKind === 'moto' ? '[data-tool="car-moto"]'
+            : (activeColorTargetKind === 'porter' ? '[data-tool="car-porter"]' : '[data-tool="car-ot"]');
           const targetBtn = document.querySelector(btnSel);
           if (targetBtn) targetBtn.style.color = c;
         }
@@ -2345,10 +2347,22 @@
       }, 0);
     });
   }
+  const porterBtnInit = document.querySelector('[data-tool="car-porter"]');
+  if (porterBtnInit) {
+    porterBtnInit.addEventListener('click', () => {
+      setTimeout(() => {
+        if (tool === 'car-porter') {
+          showStampColorPopover(porterBtnInit, 'porter');
+        } else {
+          hideStampColorPopover();
+        }
+      }, 0);
+    });
+  }
   document.addEventListener('pointerdown', (e) => {
     if (!stampColorPopover || stampColorPopover.style.display === 'none') return;
     if (stampColorPopover.contains(e.target)) return;
-    if (e.target && e.target.closest && (e.target.closest('[data-tool="car-ot"]') || e.target.closest('[data-tool="car-moto"]'))) return;
+    if (e.target && e.target.closest && (e.target.closest('[data-tool="car-ot"]') || e.target.closest('[data-tool="car-moto"]') || e.target.closest('[data-tool="car-porter"]'))) return;
     hideStampColorPopover();
   });
 
@@ -2487,13 +2501,14 @@
     const isMoto = kind === 'moto';
     const isPed = kind === 'ped';
     const isBus = kind === 'bus';
+    const isPorter = kind === 'porter';
     const isMy = kind === 'my';
     const pal = (!isMy && !isPed && !isBus && customColor && STAMP_COLOR_PALETTE[customColor]) ? STAMP_COLOR_PALETTE[customColor] : null;
     const color = pal ? pal.color : (isMoto ? '#0F766E' : (isMy ? '#DC2626' : '#2563EB'));
     const bodyFill = pal ? pal.bodyFill : (isMoto ? '#5EEAD4' : (isMy ? '#FCA5A5' : '#93C5FD'));
     const roofFill = pal ? pal.roofFill : (isMoto ? '#CCFBF1' : (isMy ? '#FEE2E2' : '#DBEAFE'));
     const glassFill = '#1E293B';
-    const label = customLabel || (isMoto ? '이륜차' : (isPed ? '보행자' : (isBus ? '버스' : (isMy ? '자차' : '대차'))));
+    const label = customLabel || (isMoto ? '이륜차' : (isPed ? '보행자' : (isBus ? '버스' : (isPorter ? '포터' : (isMy ? '자차' : '대차')))));
 
     if (isSelected) {
       c.save();
@@ -2501,7 +2516,7 @@
       c.lineWidth = 3;
       c.setLineDash([8, 6]);
       c.beginPath();
-      c.arc(cx, cy, isBus ? 96 : (isPed ? 44 : (isMoto ? 54 : 62)), 0, Math.PI * 2);
+      c.arc(cx, cy, isBus ? 96 : (isPorter ? 68 : (isPed ? 44 : (isMoto ? 54 : 62))), 0, Math.PI * 2);
       c.stroke();
       c.restore();
     }
@@ -2899,6 +2914,143 @@
       return;
     }
 
+    if (isPorter) {
+      // 위에서 본 1톤 포터 트럭 — 앞쪽(진행 방향)에 캡, 뒤쪽에 적재함
+      const len = 132;
+      const wid = 52;
+      const cabLen = 48;
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(angleRad);
+
+      // Ground shadow
+      c.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      c.beginPath();
+      c.roundRect(-len / 2 + 2, -wid / 2 + 4, len, wid, 8);
+      c.fill();
+
+      // 4 Tires (front axle under cab, rear axle under bed)
+      c.fillStyle = '#111827';
+      [
+        [len * 0.30, -wid / 2 - 3],
+        [len * 0.30, wid / 2 - 4],
+        [-len * 0.18, -wid / 2 - 3],
+        [-len * 0.18, wid / 2 - 4]
+      ].forEach(([wx, wy]) => {
+        c.beginPath();
+        c.roundRect(wx - 11, wy, 22, 7, 2.5);
+        c.fill();
+      });
+
+      // Load bed (rear part)
+      const bedLen = len - cabLen - 8;
+      const bedX = -len / 2;
+      c.fillStyle = bodyFill;
+      c.strokeStyle = color;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.roundRect(bedX, -wid / 2, bedLen, wid, 6);
+      c.fill();
+      c.stroke();
+
+      // Bed floor panel
+      c.fillStyle = roofFill;
+      c.beginPath();
+      c.roundRect(bedX + 7, -wid / 2 + 7, bedLen - 14, wid - 14, 4);
+      c.fill();
+
+      // Bed ribs (cross rails)
+      c.strokeStyle = color;
+      c.lineWidth = 1.5;
+      c.globalAlpha = 0.45;
+      for (let i = 1; i <= 4; i++) {
+        const bx = bedX + (bedLen * i) / 5;
+        c.beginPath();
+        c.moveTo(bx, -wid / 2 + 4);
+        c.lineTo(bx, wid / 2 - 4);
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+
+      // Bed side rails (dark trim)
+      c.fillStyle = color;
+      c.globalAlpha = 0.4;
+      c.fillRect(bedX + 4, -wid / 2 + 1.5, bedLen - 8, 3);
+      c.fillRect(bedX + 4, wid / 2 - 4.5, bedLen - 8, 3);
+      c.globalAlpha = 1;
+
+      // Cab (front part)
+      c.fillStyle = bodyFill;
+      c.strokeStyle = color;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.roundRect(len / 2 - cabLen, -wid / 2 + 1, cabLen, wid - 2, 8);
+      c.fill();
+      c.stroke();
+
+      // Cab roof
+      c.fillStyle = roofFill;
+      c.beginPath();
+      c.roundRect(len / 2 - cabLen + 8, -wid / 2 + 8, cabLen - 18, wid - 16, 5);
+      c.fill();
+
+      // Front windshield
+      c.fillStyle = glassFill;
+      c.beginPath();
+      c.roundRect(len / 2 - 12, -wid / 2 + 6, 9, wid - 12, 4);
+      c.fill();
+
+      // Rear cab window
+      c.beginPath();
+      c.roundRect(len / 2 - cabLen + 3, -wid / 2 + 8, 6, wid - 16, 3);
+      c.fill();
+
+      // Cab side mirrors
+      c.fillStyle = '#1E293B';
+      c.beginPath();
+      c.roundRect(len / 2 - 14, -wid / 2 - 7, 7, 7, 2);
+      c.roundRect(len / 2 - 14, wid / 2, 7, 7, 2);
+      c.fill();
+
+      // Direction triangle (front)
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(len / 2 + 16, 0);
+      c.lineTo(len / 2 - 8, -12);
+      c.lineTo(len / 2 - 8, 12);
+      c.closePath();
+      c.fill();
+
+      // Headlights & Taillights
+      c.fillStyle = '#FEF08A';
+      c.fillRect(len / 2 - 3, -wid / 2 + 6, 3, 8);
+      c.fillRect(len / 2 - 3, wid / 2 - 14, 3, 8);
+      c.fillStyle = '#EF4444';
+      c.fillRect(-len / 2, -wid / 2 + 6, 3, 8);
+      c.fillRect(-len / 2, wid / 2 - 14, 3, 8);
+
+      c.restore();
+
+      const maxYBody = Math.abs((len / 2) * Math.sin(angleRad)) + Math.abs((wid / 2) * Math.cos(angleRad));
+      const arrowTipY = (len / 2 + 16) * Math.sin(angleRad);
+      const bottomExtent = Math.max(maxYBody, arrowTipY > 0 ? arrowTipY : 0);
+      const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
+
+      c.save();
+      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      c.lineWidth = 5;
+      c.strokeText(label, cx, labelY);
+      c.fillStyle = color;
+      c.fillText(label, cx, labelY);
+      c.restore();
+      return;
+    }
+
     const len = 98;
     const wid = 48;
 
@@ -3215,8 +3367,12 @@
   function findCarAt(x, y) {
     for (let i = sceneItems.length - 1; i >= 0; i--) {
       const it = sceneItems[i];
-      if (it.type === 'car' && Math.hypot(x - it.x, y - it.y) <= 58) {
-        return it;
+      if (it.type === 'car') {
+        const kind = it.kind || (it.isMy ? 'my' : 'ot');
+        const reach = kind === 'bus' ? 92 : (kind === 'porter' ? 70 : 58);
+        if (Math.hypot(x - it.x, y - it.y) <= reach) {
+          return it;
+        }
       }
       if (it.type === 'text') {
         const size = Number(it.size || 28);
@@ -3293,10 +3449,11 @@
       dragStartPos = p;
       dragMoved = false;
       const isSig = tool.startsWith('sig-');
-      const kind = isSig ? tool : (tool === 'car-moto' ? 'moto' : (tool === 'car-ped' ? 'ped' : (tool === 'car-bus' ? 'bus' : (tool === 'car-my' ? 'my' : 'ot'))));
+      const kind = isSig ? tool : (tool === 'car-moto' ? 'moto' : (tool === 'car-ped' ? 'ped' : (tool === 'car-bus' ? 'bus' : (tool === 'car-porter' ? 'porter' : (tool === 'car-my' ? 'my' : 'ot')))));
       activeCar = { type: 'car', x: p.x, y: p.y, angleDeg: -90, kind, isNew: true };
       if ((kind === 'ot' && selectedStampColors.ot && selectedStampColors.ot !== '#2563EB') ||
-          (kind === 'moto' && selectedStampColors.moto && selectedStampColors.moto !== '#0F766E')) {
+          (kind === 'moto' && selectedStampColors.moto && selectedStampColors.moto !== '#0F766E') ||
+          (kind === 'porter' && selectedStampColors.porter && selectedStampColors.porter !== '#2563EB')) {
         activeCar.customColor = selectedStampColors[kind];
       }
       hideStampColorPopover();
@@ -5601,7 +5758,7 @@
     }
 
     // 2. Vehicles + Directional Arrows
-    const validKinds = new Set(['my', 'ot', 'bus', 'moto', 'ped']);
+    const validKinds = new Set(['my', 'ot', 'bus', 'moto', 'ped', 'porter']);
     if (Array.isArray(spec.vehicles)) {
       for (const v of spec.vehicles) {
         if (!v || !validKinds.has(v.kind)) continue;
