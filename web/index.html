@@ -1216,9 +1216,11 @@
       <h3>👥 출동 보고서 사용자 목록</h3>
       <button type="button" class="btn-sub" id="dpUsersCloseBtn">닫기</button>
     </div>
+    <div id="dpUsersCount" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></div>
     <div id="dpUsersListBody" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto;"></div>
-    <div class="modal-actions" style="margin-top:12px;">
+    <div class="modal-actions" style="margin-top:12px; gap:8px;">
       <button type="button" class="btn-sub" id="dpEditMyProfileBtn" style="flex:1;">✏️ 내 정보 수정</button>
+      <button type="button" class="btn-sub" id="dpLogoutBtn" style="flex:1; color:var(--red);">🚪 로그아웃</button>
     </div>
   </div>
 </div>
@@ -1232,6 +1234,7 @@
     <div style="display:flex; flex-direction:column; gap:8px;">
       <button type="button" class="btn-primary" id="dpReqApprovalBtn" style="transition:transform 0.1s ease, opacity 0.15s ease;">📩 관리자에게 승인 요청하기</button>
       <button type="button" class="btn-sub" id="dpRecheckApprovalBtn" style="transition:transform 0.1s ease, opacity 0.15s ease;">🔄 승인 여부 확인</button>
+      <button type="button" class="btn-sub" id="dpLockLogoutBtn" style="color:var(--red);">🚪 로그아웃</button>
     </div>
   </div>
 </div>
@@ -6560,6 +6563,7 @@ ${description}
   // Dispatch App User Registration & Directory (via existing Google Apps Script)
   const DP_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxhZaKdBe74JBO7z2Q0-em_TAHkVRQIejmO49GaCnF4yTi4f_MnQfG5vmvbBFB9VJV0/exec';
   const DP_SECRET = 'intake2026';
+  const DP_USER_ROOM = '__DISPATCH_USER__';
   const DP_PROF_KEY = PREFIX + 'dispatch_user_profile_v1';
   const dpProfileModal = document.getElementById('dispatchProfileModal');
   const dpUsersModal = document.getElementById('dispatchUsersModal');
@@ -6567,6 +6571,45 @@ ${description}
   let dpUsersCache = [];
 
   function dpDigits(v) { return String(v || '').replace(/[^0-9]/g, ''); }
+  function getDpTodayStr() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function dpTsToDateStr(ts) {
+    const s = String(ts || '').trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const d = new Date(s);
+    if (d && !isNaN(d.getTime())) {
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+    return '';
+  }
+  function parseDpUserStatus(rawStatus, ts, isAdmin) {
+    const raw = String(rawStatus || '').trim();
+    const today = getDpTodayStr();
+    let auth = 'pending';
+    let rawSess = 'in';
+    let loginDate = '';
+    if (raw.includes('|')) {
+      const parts = raw.split('|');
+      auth = parts[0] || 'pending';
+      rawSess = parts[1] || 'in';
+      loginDate = parts[2] || '';
+    } else {
+      auth = raw || 'pending';
+      rawSess = 'in';
+      loginDate = dpTsToDateStr(ts);
+    }
+    if (isAdmin) auth = 'approved';
+    const session = (rawSess === 'in' && loginDate === today) ? 'in' : 'out';
+    return { auth, session, loginDate };
+  }
+  function encodeDpUserStatus(auth, session, dateStr) {
+    return `${auth || 'pending'}|${session || 'in'}|${dateStr || getDpTodayStr()}`;
+  }
   function isDpAdmin(name, phone) {
     return String(name || '').trim() === '박희종' && dpDigits(phone) === '01034322829';
   }
@@ -6621,7 +6664,7 @@ ${description}
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           secret: DP_SECRET,
-          room: '__USER__',
+          room: DP_USER_ROOM,
           sender: name,
           text: phone,
           source: 'dispatch_app_user'
@@ -6696,7 +6739,8 @@ ${description}
   function setDpUserStatus(u, newStatus) {
     if (!u || !u.latestId) return;
     u.status = newStatus;
-    fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET) + '&action=updateStatus&id=' + encodeURIComponent(u.latestId) + '&status=' + encodeURIComponent(newStatus)).catch(() => {});
+    const encoded = encodeDpUserStatus(newStatus, u.session || 'in', u.loginDate || getDpTodayStr());
+    fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET) + '&action=updateStatus&id=' + encodeURIComponent(u.latestId) + '&status=' + encodeURIComponent(encoded), { cache: 'no-store' }).catch(() => {});
     renderDpUsersBody();
     updateDpUsersBadge();
     updateDpAccessLock();
@@ -6707,6 +6751,12 @@ ${description}
     const amAdmin = isMeDpAdmin();
     const visible = dpUsersCache.filter(u => amAdmin ? true : (u.status === 'approved' || u.admin));
     const pending = amAdmin ? dpUsersCache.filter(u => !u.admin && u.status === 'pending') : [];
+    const cntEl = document.getElementById('dpUsersCount');
+    if (cntEl) {
+      const loggedInCnt = visible.filter(u => u.session === 'in').length;
+      const activeCnt = visible.filter(u => u.status === 'approved' || u.admin).length;
+      cntEl.textContent = `로그인 ${loggedInCnt}명 · 사용 가능 ${activeCnt}명 · 전체 ${visible.length}명` + (pending.length ? ` · 승인 대기 ${pending.length}명` : '');
+    }
     if (!visible.length && !pending.length) {
       dpUsersBody.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:16px 0;">아직 등록된 사용자가 없어요.</div>';
       return;
@@ -6729,7 +6779,10 @@ ${description}
       const stBadge = u.admin ? '' : (u.status === 'blocked'
         ? '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEE2E2; color:#B91C1C;">사용중지</span>'
         : (u.status === 'pending' ? '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309;">승인대기</span>' : '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#DCFCE7; color:#15803D;">사용중</span>'));
-      const badge = (u.admin ? '<span style="margin-left:6px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309;">👑 관리자</span>' : '') + stBadge;
+      const sessBadge = u.session === 'in'
+        ? '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#DBEAFE; color:#1D4ED8;">🟢 로그인</span>'
+        : '<span style="margin-left:5px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#F1F5F9; color:#64748B;">⚪ 로그아웃</span>';
+      const badge = (u.admin ? '<span style="margin-left:6px; padding:2px 6px; border-radius:999px; font-size:10.5px; font-weight:700; background:#FEF3C7; color:#B45309;">👑 관리자</span>' : '') + sessBadge + stBadge;
       const toggleBtn = (amAdmin && !u.admin && u.latestId)
         ? (u.status === 'approved'
           ? `<button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px; color:var(--red);" data-dpuact="blocked" data-dpuid="${escHtml(u.latestId)}">사용중지</button>`
@@ -6760,22 +6813,24 @@ ${description}
       dpUsersBody.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:16px 0;">불러오는 중...</div>';
     }
     try {
-      const res = await fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET));
+      const res = await fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET) + '&_t=' + Date.now(), { cache: 'no-store' });
       const data = await res.json();
       const rows = (data && data.items) ? data.items : [];
       const map = new Map();
       for (const r of rows) {
         const rm = String(r.room || '').trim();
-        if (rm !== '__USER__' && rm !== '__DISPATCH_USER__') continue;
+        if (rm !== DP_USER_ROOM) continue;
         const n = String(r.sender || '').trim();
         const p = formatDpPhone010(r.rawText || '');
         if (!n || !p) continue;
         const k = n + '|' + dpDigits(p);
         const adm = isDpAdmin(n, p);
-        const rawSt = String(r.status || '').trim();
-        const st = adm ? 'approved' : (rawSt || 'pending');
+        const parsedSt = parseDpUserStatus(r.status, r.timestamp, adm);
         if (!map.has(k)) {
-          map.set(k, { name: n, phone: p, ts: String(r.timestamp || ''), latestId: String(r.id || ''), status: st, admin: adm });
+          map.set(k, {
+            name: n, phone: p, ts: String(r.timestamp || ''), latestId: String(r.id || ''),
+            status: parsedSt.auth, session: parsedSt.session, loginDate: parsedSt.loginDate, admin: adm
+          });
         }
       }
       dpUsersCache = Array.from(map.values());
@@ -6813,6 +6868,36 @@ ${description}
   if (dpNameEl) dpNameEl.addEventListener('input', toggleDpAdminPin);
   if (dpPhoneEl) dpPhoneEl.addEventListener('input', toggleDpAdminPin);
 
+  function logoutDpUser(reasonText) {
+    const me = getMyDpProfile();
+    if (me) {
+      const myRow = dpUsersCache.find(u => u.name === String(me.name || '').trim() && dpDigits(u.phone) === dpDigits(me.phone));
+      if (myRow && myRow.latestId) {
+        const auth = isDpAdmin(me.name, me.phone) ? 'approved' : (myRow.status || 'pending');
+        myRow.session = 'out';
+        const encoded = encodeDpUserStatus(auth, 'out', getDpTodayStr());
+        fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET) + '&action=updateStatus&id=' + encodeURIComponent(myRow.latestId) + '&status=' + encodeURIComponent(encoded), { cache: 'no-store' }).catch(() => {});
+      }
+    }
+    try { localStorage.removeItem(DP_PROF_KEY); } catch (e) {}
+    const overlay = document.getElementById('dpAccessLockOverlay');
+    if (overlay) overlay.style.display = 'none';
+    if (dpUsersModal) dpUsersModal.classList.remove('open');
+    updateDpUsersBadge();
+    if (dpProfileModal) {
+      if (me) {
+        if (dpNameEl) dpNameEl.value = me.name || '';
+        if (dpPhoneEl) dpPhoneEl.value = me.phone || '';
+      }
+      const pinEl = document.getElementById('dpProfAdminPin');
+      if (pinEl) pinEl.value = '';
+      toggleDpAdminPin();
+      const hint = document.getElementById('dpProfHint');
+      if (hint) hint.textContent = reasonText || '로그아웃되었습니다. 다시 로그인해 주세요.';
+      dpProfileModal.classList.add('open');
+    }
+  }
+
   const dpSaveBtn = document.getElementById('dpSaveProfileBtn');
   if (dpSaveBtn) {
     dpSaveBtn.addEventListener('click', () => {
@@ -6829,10 +6914,24 @@ ${description}
         }
       }
       if (hint) hint.textContent = '';
-      try { localStorage.setItem(DP_PROF_KEY, JSON.stringify({ name, phone })); } catch (e) {}
+      const todayStr = getDpTodayStr();
+      try { localStorage.setItem(DP_PROF_KEY, JSON.stringify({ name, phone, loginDate: todayStr })); } catch (e) {}
       applyDispatchProfileToReporter(name, phone);
-      registerDispatchUserToSheet(name, phone);
+      const existing = dpUsersCache.find(u => u.name === name && dpDigits(u.phone) === dpDigits(phone) && u.latestId);
+      if (existing) {
+        const auth = isDpAdmin(name, phone) ? 'approved' : (existing.status || 'pending');
+        existing.session = 'in';
+        existing.loginDate = todayStr;
+        const encoded = encodeDpUserStatus(auth, 'in', todayStr);
+        fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET) + '&action=updateStatus&id=' + encodeURIComponent(existing.latestId) + '&status=' + encodeURIComponent(encoded), { cache: 'no-store' })
+          .then(() => loadDispatchUsers(false))
+          .catch(() => loadDispatchUsers(false));
+      } else {
+        registerDispatchUserToSheet(name, phone);
+      }
       if (dpProfileModal) dpProfileModal.classList.remove('open');
+      updateDpUsersBadge();
+      updateDpAccessLock();
     });
   }
 
@@ -6858,10 +6957,19 @@ ${description}
         document.getElementById('dpProfName').value = saved.name || '';
         document.getElementById('dpProfPhone').value = saved.phone || '';
       } catch (e) {}
+      const pinEl = document.getElementById('dpProfAdminPin');
+      if (pinEl) pinEl.value = '';
+      toggleDpAdminPin();
+      const hint = document.getElementById('dpProfHint');
+      if (hint) hint.textContent = '';
       dpUsersModal.classList.remove('open');
       dpProfileModal.classList.add('open');
     });
   }
+  const dpLogoutBtn = document.getElementById('dpLogoutBtn');
+  if (dpLogoutBtn) dpLogoutBtn.addEventListener('click', () => logoutDpUser('로그아웃되었습니다. 다시 로그인해 주세요.'));
+  const dpLockLogoutBtn = document.getElementById('dpLockLogoutBtn');
+  if (dpLockLogoutBtn) dpLockLogoutBtn.addEventListener('click', () => logoutDpUser('로그아웃되었습니다. 다시 로그인해 주세요.'));
 
   const dpReqApprBtn = document.getElementById('dpReqApprovalBtn');
   if (dpReqApprBtn) {
@@ -6880,7 +6988,8 @@ ${description}
       const myRow = dpUsersCache.find(u => u.name === String(me.name || '').trim() && dpDigits(u.phone) === dpDigits(me.phone));
       if (myRow) {
         myRow.status = 'pending';
-        fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET) + '&action=updateStatus&id=' + encodeURIComponent(myRow.latestId) + '&status=pending').catch(() => {});
+        const encoded = encodeDpUserStatus('pending', 'in', getDpTodayStr());
+        fetch(DP_WEBHOOK_URL + '?secret=' + encodeURIComponent(DP_SECRET) + '&action=updateStatus&id=' + encodeURIComponent(myRow.latestId) + '&status=' + encodeURIComponent(encoded), { cache: 'no-store' }).catch(() => {});
       } else {
         registerDispatchUserToSheet(me.name, me.phone);
       }
@@ -6888,9 +6997,20 @@ ${description}
   }
   const dpRecheckBtn = document.getElementById('dpRecheckApprovalBtn');
   if (dpRecheckBtn) {
-    dpRecheckBtn.addEventListener('click', () => loadDispatchUsers(false));
+    dpRecheckBtn.addEventListener('click', async () => {
+      dpRecheckBtn.disabled = true;
+      dpRecheckBtn.textContent = '확인 중...';
+      await loadDispatchUsers(false);
+      dpRecheckBtn.disabled = false;
+      dpRecheckBtn.textContent = '🔄 승인 여부 확인';
+    });
   }
   setInterval(() => {
+    const me = getMyDpProfile();
+    if (me && me.loginDate && me.loginDate !== getDpTodayStr()) {
+      logoutDpUser('자정 12시가 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
+      return;
+    }
     if (!document.hidden) loadDispatchUsers(false);
   }, 10000);
 
@@ -6900,7 +7020,11 @@ ${description}
       dpProfileModal.classList.add('open');
     } else if (savedDpProf) {
       const p = JSON.parse(savedDpProf);
-      if (p && p.name && p.phone) applyDispatchProfileToReporter(p.name, p.phone);
+      if (p && p.loginDate !== getDpTodayStr()) {
+        logoutDpUser('자정 12시가 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
+      } else if (p && p.name && p.phone) {
+        applyDispatchProfileToReporter(p.name, p.phone);
+      }
     }
   } catch (e) {}
   loadDispatchUsers(false);

@@ -597,8 +597,9 @@
       </div>
       <div class="hint-txt" id="usersCount" style="margin-top:0;margin-bottom:8px;"></div>
       <div id="usersList"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn-sub" id="openProfileBtn" style="flex:1;">내 정보 수정</button>
+      <div class="modal-actions" style="gap:8px;">
+        <button type="button" class="btn-sub" id="openProfileBtn" style="flex:1;">✏️ 내 정보 수정</button>
+        <button type="button" class="btn-sub" id="logoutBtn" style="flex:1; color:var(--red-tx);">🚪 로그아웃</button>
       </div>
     </div>
   </div>
@@ -637,6 +638,7 @@
       <div style="display:flex; flex-direction:column; gap:8px;">
         <button type="button" class="btn-primary" id="requestApprovalBtn" style="transition:transform 0.1s ease, opacity 0.15s ease;">📩 관리자에게 승인 요청하기</button>
         <button type="button" class="btn-sub" id="recheckApprovalBtn" style="transition:transform 0.1s ease, opacity 0.15s ease;">🔄 승인 여부 확인</button>
+        <button type="button" class="btn-sub" id="lockLogoutBtn" style="color:var(--red-tx);">🚪 로그아웃</button>
       </div>
     </div>
   </div>
@@ -752,9 +754,40 @@ function saveProfileLocal(profile) {
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) {}
 }
 
+function getTodayDateStr() {
+  const d = new Date();
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function parseUserStatus(rawStatus, ts, isAdmin) {
+  const raw = String(rawStatus || '').trim();
+  const today = getTodayDateStr();
+  let auth = 'pending';
+  let rawSess = 'in';
+  let loginDate = '';
+  if (raw.indexOf('|') >= 0) {
+    const parts = raw.split('|');
+    auth = parts[0] || 'pending';
+    rawSess = parts[1] || 'in';
+    loginDate = parts[2] || '';
+  } else {
+    auth = raw || 'pending';
+    rawSess = 'in';
+    loginDate = String(ts || '').slice(0, 10);
+  }
+  if (isAdmin) auth = 'approved';
+  const session = (rawSess === 'in' && loginDate === today) ? 'in' : 'out';
+  return { auth: auth, session: session, loginDate: loginDate };
+}
+
+function encodeUserStatus(auth, session, dateStr) {
+  return (auth || 'pending') + '|' + (session || 'in') + '|' + (dateStr || getTodayDateStr());
+}
+
 function isUserRow(row) {
   const rm = String((row && row.room) || '').trim();
-  return rm === USER_ROOM || rm === '__DISPATCH_USER__';
+  return rm === USER_ROOM;
 }
 
 function userKey(name, phone) {
@@ -780,9 +813,8 @@ function collectAppUsers(rows) {
     if (!name && !phone) continue;
     const key = userKey(name, phone);
     const ts = normalizeTime(row.timestamp || '');
-    const rawSt = String(row.status || '').trim();
     const adm = isAdminUser(name, phone);
-    const st = adm ? 'approved' : (rawSt || 'pending');
+    const parsedSt = parseUserStatus(row.status, ts, adm);
     const rid = String(row.id || '').trim();
     if (!map.has(key)) {
       map.set(key, {
@@ -790,7 +822,9 @@ function collectAppUsers(rows) {
         phone: phone,
         createdAt: ts,
         latestId: rid,
-        status: st,
+        status: parsedSt.auth,
+        session: parsedSt.session,
+        loginDate: parsedSt.loginDate,
         admin: adm
       });
     } else {
@@ -824,7 +858,8 @@ function mergeMyProfile() {
     const adm = isAdminUser(me.name, me.phone);
     appUsers.push({
       name: me.name, phone: me.phone, createdAt: me.createdAt || '',
-      mine: true, admin: adm, status: adm ? 'approved' : 'pending', latestId: ''
+      mine: true, admin: adm, status: adm ? 'approved' : 'pending',
+      session: 'in', loginDate: me.loginDate || getTodayDateStr(), latestId: ''
     });
   }
   appUsers.sort(function (a, b) {
@@ -917,7 +952,7 @@ function updateAccessLock() {
 function setSheetUserStatus(userObj, newStatus) {
   if (!userObj || !userObj.latestId) return;
   userObj.status = newStatus;
-  pushStatus(userObj.latestId, newStatus);
+  pushStatus(userObj.latestId, encodeUserStatus(newStatus, userObj.session || 'in', userObj.loginDate || getTodayDateStr()));
   renderUsers();
   updateUsersBadge();
   updateAccessLock();
@@ -934,7 +969,8 @@ function renderUsers() {
   });
   const pendingUsers = amAdmin ? appUsers.filter(function (u) { return !u.admin && u.status === 'pending'; }) : [];
   const activeCount = visibleUsers.filter(u => u.status === 'approved' || u.admin).length;
-  if (count) count.textContent = '사용 가능 ' + activeCount + '명 · 전체 ' + visibleUsers.length + '명' + (pendingUsers.length ? ' · 승인 대기 ' + pendingUsers.length + '명' : '');
+  const loggedInCount = visibleUsers.filter(u => u.session === 'in').length;
+  if (count) count.textContent = '로그인 ' + loggedInCount + '명 · 사용 가능 ' + activeCount + '명 · 전체 ' + visibleUsers.length + '명' + (pendingUsers.length ? ' · 승인 대기 ' + pendingUsers.length + '명' : '');
 
   if (!visibleUsers.length) {
     list.innerHTML = '<div class="user-empty">아직 등록된 사용자가 없어요.<br>🔄 를 눌러 시트에서 다시 불러와 보세요.</div>';
@@ -963,8 +999,11 @@ function renderUsers() {
     const stBadge = u.admin ? '' : (u.status === 'blocked'
       ? '<span class="me-badge" style="background:#FEE2E2;color:#B91C1C;">사용중지</span>'
       : (u.status === 'pending' ? '<span class="me-badge" style="background:#FEF3C7;color:#B45309;">승인대기</span>' : '<span class="me-badge" style="background:#DCFCE7;color:#15803D;">사용중</span>'));
+    const sessBadge = u.session === 'in'
+      ? '<span class="me-badge" style="background:#DBEAFE;color:#1D4ED8;">🟢 로그인</span>'
+      : '<span class="me-badge" style="background:#F1F5F9;color:#64748B;">⚪ 로그아웃</span>';
     const badges = (u.admin ? '<span class="me-badge" style="background:#FEF3C7;color:#B45309;">👑 관리자</span>' : '')
-      + (u.mine ? '<span class="me-badge">나</span>' : '') + stBadge;
+      + (u.mine ? '<span class="me-badge">나</span>' : '') + sessBadge + stBadge;
     const toggleBtn = (amAdmin && !u.admin && u.latestId)
       ? (u.status === 'approved'
         ? '<button type="button" class="btn-sub" style="padding:5px 9px; font-size:12px; color:var(--red-tx);" data-uact="block" data-ukey="' + k + '">사용중지</button>'
@@ -1038,23 +1077,45 @@ async function postProfile(profile) {
   return { ok: false, error: 'network' };
 }
 
-function openProfileModal(first) {
+function openProfileModal(first, prefillUser, reasonText) {
   const modal = document.getElementById('profileModal');
   if (!modal) return;
-  const me = getProfile();
+  const me = prefillUser || getProfile();
   const nameEl = document.getElementById('profileName');
   const phoneEl = document.getElementById('profilePhone');
+  const pinEl = document.getElementById('profileAdminPin');
   if (nameEl) nameEl.value = me ? me.name : '';
   if (phoneEl) phoneEl.value = me ? me.phone : '';
+  if (pinEl) pinEl.value = '';
+  toggleAdminPinField();
   const closeBtn = document.getElementById('closeProfileBtn');
   if (closeBtn) closeBtn.style.display = first ? 'none' : 'inline-block';
   const saveBtn = document.getElementById('saveProfileBtn');
   if (saveBtn) saveBtn.textContent = first ? '저장하고 시작' : '저장하기';
   const hint = document.getElementById('profileHint');
-  if (hint) { hint.textContent = ''; hint.className = 'hint-txt'; }
+  if (hint) { hint.textContent = reasonText || ''; hint.className = 'hint-txt' + (reasonText ? ' err' : ''); }
   modal.classList.add('open');
   modal.dataset.firstRun = first ? '1' : '';
   setTimeout(function () { if (nameEl) nameEl.focus(); }, 50);
+}
+
+function logoutUser(reasonText) {
+  const me = getProfile();
+  if (me) {
+    const myRow = appUsers.find(function (u) { return userKey(u.name, u.phone) === userKey(me.name, me.phone); });
+    if (myRow && myRow.latestId) {
+      const auth = isAdminUser(me.name, me.phone) ? 'approved' : (myRow.status || 'pending');
+      myRow.session = 'out';
+      pushStatus(myRow.latestId, encodeUserStatus(auth, 'out', getTodayDateStr()));
+    }
+  }
+  try { localStorage.removeItem(PROFILE_KEY); } catch (e) {}
+  const overlay = document.getElementById('accessLockOverlay');
+  if (overlay) overlay.style.display = 'none';
+  const um = document.getElementById('usersModal');
+  if (um) um.classList.remove('open');
+  updateUsersBadge();
+  openProfileModal(true, me, reasonText || '로그아웃되었습니다. 다시 로그인해 주세요.');
 }
 
 function closeProfileModal() {
@@ -1105,10 +1166,12 @@ async function submitProfile() {
   }
 
   const prev = getProfile();
+  const todayStr = getTodayDateStr();
   const profile = {
     name: name,
     phone: phone,
     createdAt: (prev && prev.createdAt) ? prev.createdAt : nowStamp(),
+    loginDate: todayStr,
     previousPhones: (prev && Array.isArray(prev.previousPhones)) ? prev.previousPhones.slice() : [],
     synced: false
   };
@@ -1118,13 +1181,23 @@ async function submitProfile() {
   saveProfileLocal(profile);
   setHint('저장 중...');
 
-  const result = await postProfile(profile);
-  if (result.ok) {
+  const existing = appUsers.find(function (u) { return userKey(u.name, u.phone) === userKey(name, phone) && u.latestId; });
+  let result = { ok: true };
+  if (existing) {
+    const auth = isAdminUser(name, phone) ? 'approved' : (existing.status || 'pending');
+    existing.session = 'in';
+    existing.loginDate = todayStr;
+    pushStatus(existing.latestId, encodeUserStatus(auth, 'in', todayStr));
     profile.synced = true;
     saveProfileLocal(profile);
+  } else {
+    result = await postProfile(profile);
+    if (result.ok) {
+      profile.synced = true;
+      saveProfileLocal(profile);
+    }
+    appUsers = appUsers.filter(function (u) { return userKey(u.name, u.phone) !== userKey(profile.name, profile.phone); });
   }
-
-  appUsers = appUsers.filter(function (u) { return userKey(u.name, u.phone) !== userKey(profile.name, profile.phone); });
   mergeMyProfile();
   renderUsers();
 
@@ -1748,6 +1821,10 @@ document.getElementById('openProfileBtn').addEventListener('click', () => {
   usersModal.classList.remove('open');
   openProfileModal(false);
 });
+const logoutBtn = document.getElementById('logoutBtn');
+if (logoutBtn) logoutBtn.addEventListener('click', () => logoutUser('로그아웃되었습니다. 다시 로그인해 주세요.'));
+const lockLogoutBtn = document.getElementById('lockLogoutBtn');
+if (lockLogoutBtn) lockLogoutBtn.addEventListener('click', () => logoutUser('로그아웃되었습니다. 다시 로그인해 주세요.'));
 document.getElementById('closeProfileBtn').addEventListener('click', closeProfileModal);
 profileModalEl.addEventListener('click', (e) => { if (e.target === profileModalEl) closeProfileModal(); });
 document.getElementById('saveProfileBtn').addEventListener('click', () => { submitProfile(); });
@@ -1828,13 +1905,18 @@ if (reqApprBtn) {
     const myRow = appUsers.find(u => userKey(u.name, u.phone) === userKey(me.name, me.phone));
     if (myRow && myRow.latestId) {
       myRow.status = 'pending';
-      pushStatus(myRow.latestId, 'pending');
+      pushStatus(myRow.latestId, encodeUserStatus('pending', 'in', getTodayDateStr()));
     } else {
       postProfile(me).then(() => syncFromSheet(false));
     }
   });
 }
 setInterval(() => {
+  const me = getProfile();
+  if (me && me.loginDate && me.loginDate !== getTodayDateStr()) {
+    logoutUser('자정 12시가 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
+    return;
+  }
   if (!document.hidden) syncFromSheet(false);
 }, 10000);
 const recheckApprBtn = document.getElementById('recheckApprovalBtn');
@@ -1845,8 +1927,13 @@ if (recheckApprBtn) {
 loadTrash();
 loadItems();
 renderAll();
-// 처음 설치했을 때는 이름·연락처를 먼저 받습니다. (건너뛰기 없음)
-if (!getProfile()) openProfileModal(true);
+// 처음 설치했거나 자정이 지나 날짜가 바뀌었으면 다시 로그인하도록 합니다.
+const initProf = getProfile();
+if (!initProf) {
+  openProfileModal(true);
+} else if (initProf.loginDate !== getTodayDateStr()) {
+  logoutUser('자정 12시가 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
+}
 syncFromSheet(false);
 </script>
 </body>
