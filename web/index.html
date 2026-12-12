@@ -1491,23 +1491,34 @@
         syncChipsForField('ot_' + k);
       });
       if (Array.isArray(sceneItems)) {
-        const hasMyOrOt = sceneItems.some(it => {
-          if (it.type !== 'car') return false;
-          const k = it.kind || (it.isMy ? 'my' : 'ot');
-          return k === 'my' || k === 'ot';
+        const hasSwappableSketch = sceneItems.some(it => {
+          if (it.type === 'car') {
+            const k = it.kind || (it.isMy ? 'my' : 'ot');
+            return k === 'my' || k === 'ot';
+          }
+          if (it.type === 'stroke' && it.color) {
+            const c = String(it.color).toUpperCase();
+            return c === '#DC2626' || c === '#2563EB';
+          }
+          return false;
         });
-        if (hasMyOrOt) {
+        if (hasSwappableSketch) {
           if (typeof pushHistory === 'function') pushHistory();
           sceneItems.forEach(it => {
-            if (it.type !== 'car') return;
-            const k = it.kind || (it.isMy ? 'my' : 'ot');
-            if (k === 'my') {
-              it.kind = 'ot';
-              it.isMy = false;
-            } else if (k === 'ot') {
-              it.kind = 'my';
-              it.isMy = true;
-              delete it.customColor;
+            if (it.type === 'car') {
+              const k = it.kind || (it.isMy ? 'my' : 'ot');
+              if (k === 'my') {
+                it.kind = 'ot';
+                it.isMy = false;
+              } else if (k === 'ot') {
+                it.kind = 'my';
+                it.isMy = true;
+                delete it.customColor;
+              }
+            } else if (it.type === 'stroke' && it.color) {
+              const c = String(it.color).toUpperCase();
+              if (c === '#DC2626') it.color = '#2563EB';
+              else if (c === '#2563EB') it.color = '#DC2626';
             }
           });
           if (typeof renderSketch === 'function') renderSketch();
@@ -1522,7 +1533,7 @@
         swapToastEl.style.cssText = 'position:fixed; z-index:9999; background:rgba(15,23,42,0.92); color:#fff; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; box-shadow:0 6px 18px rgba(15,23,42,0.22); pointer-events:none; white-space:nowrap; transition:opacity 0.2s;';
         document.body.appendChild(swapToastEl);
       }
-      swapToastEl.textContent = '⇄ 자차·대차 정보와 약도 모형이 함께 바뀌었어요';
+      swapToastEl.textContent = '⇄ 자차·대차 정보와 약도 모형·진행선 색도 바뀌었어요';
       swapToastEl.style.opacity = '1';
       swapToastEl.style.display = 'block';
       const br = swapMyOtherBtn.getBoundingClientRect();
