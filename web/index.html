@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 자차 보험사가 KB·DB·삼성이면 그 보험사 양식·로고·이름(KB손해보험·DB손해보험·삼성화재)이 보고서에 자동으로 들어갑니다&#10;• 앱을 끄고 있어도 1분마다 확인해 승인 요청 알림이 옵니다(처음 한 번 배터리 최적화 예외를 여쭙습니다)&#10;• 폰을 다시 켜면 알림 감시가 자동으로 다시 시작됩니다&#10;• 잠금 화면의 '승인 여부 확인' 버튼을 없앴습니다 — 승인되면 자동으로 열립니다&#10;• 약도 버튼을 간단히 정리했습니다 — '🛣️ 도로', 저장·불러오기는 아이콘만(💾 · 📂)&#10;• 📷 AI카메라를 누르면 선택창 없이 카메라가 바로 열립니다&#10;• 📥 불러오기·사진 넣기를 누르면 갤러리(사진 앨범)가 바로 열립니다&#10;• 승인 요청은 한 번만 보낼 수 있습니다(대기중에는 버튼이 잠깁니다)&#10;• 알림창의 '출동 보고서 알림 대기 중' 상시 알림이 사라졌습니다&#10;• 승인 요청 알림을 누르면 바로 승인창이 열립니다&#10;• 🛣️ 도로 그리기 창에서 고른 방향·차로·도로 모양이 오른쪽 위 미리보기로 바로 보입니다">
+<meta name="update-notes" content="• 매일 자정 자동 로그아웃을 매월 1일 자정으로 바꾸고, 사용 승인은 최초 1회만 받도록 개선했습니다&#10;• 자차 보험사가 KB·DB·삼성이면 그 보험사 양식·로고·이름(KB손해보험·DB손해보험·삼성화재)이 보고서에 자동으로 들어갑니다&#10;• 앱을 끄고 있어도 1분마다 확인해 승인 요청 알림이 옵니다(처음 한 번 배터리 최적화 예외를 여쭙습니다)&#10;• 폰을 다시 켜면 알림 감시가 자동으로 다시 시작됩니다&#10;• 잠금 화면의 '승인 여부 확인' 버튼을 없앴습니다 — 승인되면 자동으로 열립니다&#10;• 약도 버튼을 간단히 정리했습니다 — '🛣️ 도로', 저장·불러오기는 아이콘만(💾 · 📂)&#10;• 📷 AI카메라를 누르면 선택창 없이 카메라가 바로 열립니다&#10;• 📥 불러오기·사진 넣기를 누르면 갤러리(사진 앨범)가 바로 열립니다&#10;• 승인 요청은 한 번만 보낼 수 있습니다(대기중에는 버튼이 잠깁니다)&#10;• 알림창의 '출동 보고서 알림 대기 중' 상시 알림이 사라졌습니다&#10;• 승인 요청 알림을 누르면 바로 승인창이 열립니다&#10;• 🛣️ 도로 그리기 창에서 고른 방향·차로·도로 모양이 오른쪽 위 미리보기로 바로 보입니다">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -8280,12 +8280,17 @@ ${description}
   const dpUsersModal = document.getElementById('dispatchUsersModal');
   const dpUsersBody = document.getElementById('dpUsersListBody');
   let dpUsersCache = [];
+  let dpUsersLoaded = false;
 
   function dpDigits(v) { return String(v || '').replace(/[^0-9]/g, ''); }
   function getDpTodayStr() {
     const d = new Date();
     const p = n => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function getDpMonthStr(dateStr) {
+    const s = String(dateStr || '').trim();
+    return /^\d{4}-\d{2}/.test(s) ? s.slice(0, 7) : '';
   }
   function dpTsToDateStr(ts) {
     const s = String(ts || '').trim();
@@ -8300,7 +8305,7 @@ ${description}
   }
   function parseDpUserStatus(rawStatus, ts, isAdmin) {
     const raw = String(rawStatus || '').trim();
-    const today = getDpTodayStr();
+    const currMonth = getDpTodayStr().slice(0, 7);
     let auth = 'pending';
     let rawSess = 'in';
     let loginDate = '';
@@ -8315,7 +8320,7 @@ ${description}
       loginDate = dpTsToDateStr(ts);
     }
     if (isAdmin) auth = 'approved';
-    const session = (rawSess === 'in' && loginDate === today) ? 'in' : 'out';
+    const session = (rawSess === 'in' && getDpMonthStr(loginDate) === currMonth) ? 'in' : 'out';
     return { auth, session, loginDate };
   }
   function encodeDpUserStatus(auth, session, dateStr) {
@@ -8557,9 +8562,19 @@ ${description}
     const me = getMyDpProfile();
     syncMonitorState();
     if (!me || isDpAdmin(me.name, me.phone)) { overlay.style.display = 'none'; return; }
+    const myKey = String(me.name || '').trim() + '|' + dpDigits(me.phone);
     const myRow = dpUsersCache.find(u => u.name === String(me.name || '').trim() && dpDigits(u.phone) === dpDigits(me.phone));
+    if (!myRow && !dpUsersLoaded) {
+      try {
+        if (localStorage.getItem(PREFIX + 'dp_approved_once') === myKey) {
+          overlay.style.display = 'none';
+          return;
+        }
+      } catch (e) {}
+    }
     const st = myRow ? myRow.status : 'pending';
     if (st === 'approved') {
+      try { localStorage.setItem(PREFIX + 'dp_approved_once', myKey); } catch (e) {}
       // 잠겨 있던 사람이 승인된 순간 한 번만 알립니다.
       try {
         if (myRow && localStorage.getItem(PREFIX + 'dp_was_locked') === '1') {
@@ -8573,7 +8588,10 @@ ${description}
     }
     // 서버 목록에서 내 기록을 확인한 잠금 상태만 기억합니다(목록을 못 받았을 때의 추정과 섞이지 않게).
     if (myRow) {
-      try { localStorage.setItem(PREFIX + 'dp_was_locked', '1'); } catch (e) {}
+      try {
+        localStorage.setItem(PREFIX + 'dp_was_locked', '1');
+        if (st === 'blocked') localStorage.removeItem(PREFIX + 'dp_approved_once');
+      } catch (e) {}
     }
     overlay.style.display = 'flex';
     const icon = document.getElementById('dpLockIcon');
@@ -8737,8 +8755,14 @@ ${description}
             name: n, phone: p, ts: String(r.timestamp || ''), latestId: String(r.id || ''),
             status: parsedSt.auth, session: parsedSt.session, loginDate: parsedSt.loginDate, admin: adm
           });
+        } else {
+          const prev = map.get(k);
+          if (prev.status === 'pending' && parsedSt.auth === 'approved') {
+            prev.status = 'approved';
+          }
         }
       }
+      dpUsersLoaded = true;
       dpUsersCache = Array.from(map.values());
       dpUsersCache.sort((a, b) => (a.admin === b.admin ? 0 : (a.admin ? -1 : 1)));
       renderDpUsersBody();
@@ -8808,7 +8832,7 @@ ${description}
 
   const dpSaveBtn = document.getElementById('dpSaveProfileBtn');
   if (dpSaveBtn) {
-    dpSaveBtn.addEventListener('click', () => {
+    dpSaveBtn.addEventListener('click', async () => {
       const name = (document.getElementById('dpProfName').value || '').trim();
       const phone = formatDpPhone010((document.getElementById('dpProfPhone').value || '').trim());
       const hint = document.getElementById('dpProfHint');
@@ -8822,6 +8846,13 @@ ${description}
         }
       }
       if (hint) hint.textContent = '';
+      if (!dpUsersLoaded) {
+        dpSaveBtn.disabled = true;
+        dpSaveBtn.textContent = '확인 중...';
+        try { await loadDispatchUsers(false); } catch (e) {}
+        dpSaveBtn.disabled = false;
+        dpSaveBtn.textContent = '저장하고 시작하기';
+      }
       const todayStr = getDpTodayStr();
       try { localStorage.setItem(DP_PROF_KEY, JSON.stringify({ name, phone, loginDate: todayStr })); } catch (e) {}
       applyDispatchProfileToReporter(name, phone);
@@ -8916,8 +8947,8 @@ ${description}
   }
   setInterval(() => {
     const me = getMyDpProfile();
-    if (me && me.loginDate && me.loginDate !== getDpTodayStr()) {
-      logoutDpUser('자정 12시가 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
+    if (me && me.loginDate && getDpMonthStr(me.loginDate) !== getDpTodayStr().slice(0, 7)) {
+      logoutDpUser('매월 1일 자정이 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
       return;
     }
     if (!document.hidden) loadDispatchUsers(false);
@@ -8929,8 +8960,8 @@ ${description}
       dpProfileModal.classList.add('open');
     } else if (savedDpProf) {
       const p = JSON.parse(savedDpProf);
-      if (p && p.loginDate !== getDpTodayStr()) {
-        logoutDpUser('자정 12시가 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
+      if (p && getDpMonthStr(p.loginDate) !== getDpTodayStr().slice(0, 7)) {
+        logoutDpUser('매월 1일 자정이 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
       } else if (p && p.name && p.phone) {
         applyDispatchProfileToReporter(p.name, p.phone);
       }
