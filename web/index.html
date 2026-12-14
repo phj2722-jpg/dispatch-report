@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 입력 칸 예시(placeholder) 글자색을 더 연하게 바꿨습니다">
+<meta name="update-notes" content="• 보험사별 보고서 양식 아래쪽 '〇〇 스타일 보고서 양식' 문구를 뺐습니다">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -4898,17 +4898,17 @@
     kb: {
       key: 'kb', accent: '#FFBC00', headerBg: '#2B2623', metaBg: '#3D3632',
       labelBg: '#FAF7F0', subText: '#FDE68A', grid: '#D6D3CD',
-      logoW: 214, brandText: '손해보험', badgeText: 'KB', footer: 'KB손해보험 스타일 보고서 양식'
+      logoW: 214, brandText: '손해보험', badgeText: 'KB', footer: ''
     },
     db: {
       key: 'db', accent: '#008B4B', headerBg: '#0F2942', metaBg: '#1A3B5C',
       labelBg: '#F2F9F5', subText: '#6EE7B7', grid: '#CBD5E1',
-      logoW: 210, brandText: '손해보험', badgeText: 'DB', footer: 'DB손해보험 스타일 보고서 양식'
+      logoW: 210, brandText: '손해보험', badgeText: 'DB', footer: ''
     },
     samsung: {
       key: 'samsung', accent: '#1D4ED8', headerBg: '#1428A0', metaBg: '#1E3A8A',
       labelBg: '#F2F6FC', subText: '#93C5FD', grid: '#CBD5E1',
-      logoW: 220, brandText: '삼성화재', badgeText: '삼성', footer: '삼성화재 스타일 보고서 양식'
+      logoW: 220, brandText: '삼성화재', badgeText: '삼성', footer: ''
     }
   };
 
@@ -5261,10 +5261,12 @@
     c.font = '500 17px ' + REPORT_FONT;
     c.textAlign = 'left';
     c.fillText('※ 본 출동 보고서는 현장 확인 사실 및 당사자 진술을 바탕으로 작성되었습니다.', mx, H - 42);
-    c.textAlign = 'right';
-    c.fillStyle = theme.headerBg;
-    c.font = '700 17px ' + REPORT_FONT;
-    c.fillText(theme.footer, W - mx, H - 42);
+    if (theme.footer) {
+      c.textAlign = 'right';
+      c.fillStyle = theme.headerBg;
+      c.font = '700 17px ' + REPORT_FONT;
+      c.fillText(theme.footer, W - mx, H - 42);
+    }
 
     c.fillStyle = theme.accent;
     c.fillRect(0, H - 12, W, 12);
