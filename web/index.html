@@ -6443,13 +6443,6 @@
   if (topbarMenuBtn && topbarMenuDropdown) {
     topbarMenuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!isMeDpAdmin()) {
-        closeTopbarMenu();
-        if (typeof showImportNotice === 'function') {
-          showImportNotice('관리자만 이용할 수 있는 메뉴입니다.', true);
-        }
-        return;
-      }
       const willOpen = !topbarMenuDropdown.classList.contains('open');
       topbarMenuDropdown.classList.toggle('open', willOpen);
       topbarMenuDropdown.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
@@ -10341,17 +10334,17 @@ ${description}
 
   function updateDpUsersBadge() {
     const btn = document.getElementById('dispatchUsersBtn');
+    const settleBtn = document.getElementById('settlementMenuBtn');
     const topBtn = document.getElementById('topbarMenuBtn');
+    if (topBtn) topBtn.style.display = '';
     if (!isMeDpAdmin()) {
-      if (btn) btn.textContent = '👤 내 정보';
-      if (topBtn) {
-        topBtn.style.display = 'none';
-        closeTopbarMenu();
-      }
+      if (btn) btn.style.display = 'none';
+      if (settleBtn) settleBtn.style.display = 'none';
       hideDpAdminBanner();
       return;
     }
-    if (topBtn) topBtn.style.display = '';
+    if (btn) btn.style.display = '';
+    if (settleBtn) settleBtn.style.display = '';
     const pending = dpUsersCache.filter(u => !u.admin && u.status === 'pending');
     if (btn) btn.textContent = pending.length ? `👥 🔔${pending.length}` : '👥 사용자';
     if (topBtn) topBtn.textContent = pending.length ? `☰ 메뉴 🔔${pending.length}` : '☰ 메뉴';
