@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 보험사별 보고서 양식 아래쪽 '〇〇 스타일 보고서 양식' 문구를 뺐습니다">
+<meta name="update-notes" content="• 건당 금액을 '총 수입금액 ÷ 본인 출동 건수(김동욱 제외)'로 수정했습니다">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -118,6 +118,237 @@
     cursor: pointer;
   }
   .btn-ghost:active { transform: scale(0.98); }
+
+  .topbar-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 172px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(24, 27, 32, 0.16);
+    padding: 6px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 120;
+  }
+  .topbar-dropdown.open {
+    display: flex;
+  }
+  .topbar-dropdown-item {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar-dropdown-item:hover,
+  .topbar-dropdown-item:active {
+    background: var(--surface-2);
+  }
+
+  /* Settlement Modal */
+  .settle-month-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .settle-month-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .settle-month-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .settle-month-label {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    min-width: 96px;
+    text-align: center;
+  }
+  .settle-summary {
+    background: var(--navy);
+    color: #FFFFFF;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .settle-summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .settle-summary-total span { font-size: 12.5px; opacity: 0.85; font-weight: 600; }
+  .settle-summary-total strong { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .settle-summary-subs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .settle-sub-pill {
+    background: rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .settle-sub-pill b { display: block; font-size: 12.5px; margin-top: 1px; }
+  .settle-sec {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .settle-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .settle-sec-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .settle-sec-meta {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-left: auto;
+    margin-right: 4px;
+  }
+  .settle-row {
+    display: grid;
+    grid-template-columns: minmax(64px, 1.15fr) 54px minmax(88px, 1.25fr) auto;
+    gap: 5px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .settle-row:last-child { margin-bottom: 0; }
+  .settle-deposit-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .settle-deposit-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .settle-deposit-lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-dim);
+    text-align: center;
+  }
+  .settle-deposit-alerts {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .settle-deposit-alert {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #DC2626;
+    background: rgba(220, 38, 38, 0.08);
+    border: 1px solid rgba(220, 38, 38, 0.28);
+    border-radius: 7px;
+    padding: 5px 8px;
+    line-height: 1.35;
+  }
+  .settle-deposit-ok {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #16A34A;
+    background: rgba(22, 163, 74, 0.08);
+    border: 1px solid rgba(22, 163, 74, 0.25);
+    border-radius: 7px;
+    padding: 5px 8px;
+  }
+  .settle-inp {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    box-sizing: border-box;
+  }
+  .settle-inp.num { text-align: right; }
+  .settle-unit-wrap {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+  }
+  .settle-unit {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .settle-del-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 15px;
+    padding: 4px 6px;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .settle-del-btn:active { background: var(--border); }
+  .settle-note-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 2px;
+    margin-top: -2px;
+    margin-bottom: 4px;
+  }
+  .settle-note-inp {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 11.5px;
+  }
 
   /* Card */
   .card {
@@ -632,7 +863,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="topbar">
+  <div class="topbar" style="flex-direction:column; align-items:flex-start; gap:8px;">
     <div class="brand">
       <h1>출동 보고서</h1>
       <button type="button" class="reporter-pill" id="reporterBtn">
@@ -641,10 +872,20 @@
         <span style="color:var(--accent); font-weight:700;">수정</span>
       </button>
     </div>
-    <div class="topbar-actions" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-      <button type="button" class="btn-ghost" id="dispatchUsersBtn">👥 사용자</button>
-      <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
-      <button type="button" class="btn-ghost" id="menuBtn" aria-label="최근 저장 내역">📋 최근 저장 내역</button>
+    <div class="topbar-actions" style="width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; position:relative;">
+      <div style="display:flex; gap:6px; align-items:center; position:relative;">
+        <button type="button" class="btn-ghost" id="topbarMenuBtn" aria-expanded="false" aria-haspopup="true">☰ 메뉴</button>
+        <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
+        <div class="topbar-dropdown" id="topbarMenuDropdown" role="menu" aria-hidden="true">
+          <button type="button" class="topbar-dropdown-item" id="dispatchUsersBtn" role="menuitem">👥 사용자</button>
+          <button type="button" class="topbar-dropdown-item" id="menuBtn" role="menuitem" aria-label="최근 저장 내역">📋 최근 저장 내역</button>
+          <button type="button" class="topbar-dropdown-item" id="settlementMenuBtn" role="menuitem">💰 출동 정산</button>
+        </div>
+      </div>
+      <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--sub); cursor:pointer; user-select:none; white-space:nowrap; margin-left:auto;">
+        <input type="checkbox" id="showSsnToggle" style="width:16px; height:16px; accent-color:var(--accent);">
+        주민번호 입력·표시
+      </label>
     </div>
   </div>
 
@@ -679,12 +920,6 @@
   </div>
 
   <!-- Vehicle Forms -->
-  <div style="display:flex; justify-content:flex-end; margin:0 0 8px;">
-    <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--sub); cursor:pointer; user-select:none;">
-      <input type="checkbox" id="showSsnToggle" style="width:16px; height:16px; accent-color:var(--accent);">
-      주민번호 입력·표시
-    </label>
-  </div>
   <div class="vehicles-grid">
     <!-- 자차 -->
     <div class="card vehicle-panel active" id="panelMy">
@@ -935,6 +1170,78 @@
     <button type="button" id="exportBtn" class="btn-export">
       <span style="display:inline-flex; align-items:center; justify-content:center; gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span>보고서 저장</span></span>
     </button>
+  </div>
+</div>
+
+<!-- Settlement Modal -->
+<div class="modal-backdrop" id="settlementModal">
+  <div class="modal-card" style="max-width:480px; max-height:88vh; display:flex; flex-direction:column;">
+    <div class="modal-head" style="flex-shrink:0;">
+      <h3>💰 출동 정산</h3>
+      <button type="button" class="btn-sub" id="settlementCloseBtn">닫기</button>
+    </div>
+    <div style="overflow-y:auto; -webkit-overflow-scrolling:touch; padding-right:2px;">
+      <div class="settle-month-bar">
+        <div class="settle-month-nav">
+          <button type="button" class="settle-month-btn" id="settlePrevMonthBtn" aria-label="이전 달">◀</button>
+          <span class="settle-month-label" id="settleMonthLabel">2026년 12월</span>
+          <button type="button" class="settle-month-btn" id="settleNextMonthBtn" aria-label="다음 달">▶</button>
+        </div>
+        <button type="button" class="btn-sub" id="settleCopyBtn" style="padding:6px 10px; font-size:12px; font-weight:700;">📋 내역 복사</button>
+      </div>
+
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <label class="btn-sub" style="flex:1; padding:8px 10px; font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:5px; cursor:pointer; border-radius:10px;">
+          <span>📷 AI카메라</span>
+          <input type="file" id="settleAiCamInput" accept="image/*" capture="environment" style="display:none;">
+        </label>
+        <label class="btn-sub" style="flex:1; padding:8px 10px; font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:5px; cursor:pointer; border-radius:10px;">
+          <span>🖼️ 사진 불러오기</span>
+          <input type="file" id="settleAiPhotoInput" accept="image/*" style="display:none;">
+        </label>
+      </div>
+      <div id="settleAiStatus" style="display:none; font-size:12.5px; font-weight:600; padding:8px 10px; border-radius:8px; margin-bottom:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--text);"></div>
+
+      <div class="settle-summary">
+        <div class="settle-summary-total" style="margin-bottom:6px;">
+          <span>이번 달 총 정산 <small id="settlePrevPeriodLabel" style="font-weight:600; opacity:0.85;"></small></span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+          <div style="background:rgba(255,255,255,0.14); border-radius:9px; padding:7px 10px;">
+            <div style="font-size:11px; opacity:0.88;">총 수입금액</div>
+            <strong id="settleGrandTotal" style="font-size:16px; display:block; margin-top:2px;">0원</strong>
+          </div>
+          <div style="background:rgba(255,255,255,0.14); border-radius:9px; padding:7px 10px;">
+            <div style="font-size:11px; opacity:0.88;">건당 금액</div>
+            <strong id="settlePerCaseTotal" style="font-size:16px; display:block; margin-top:2px;">0원</strong>
+          </div>
+        </div>
+        <div class="settle-summary-subs">
+          <div class="settle-sub-pill">출동 · 입고<b id="settleSubFeeIntake">0원</b></div>
+          <div class="settle-sub-pill">렌트<b id="settleSubRent">0원</b></div>
+          <div class="settle-sub-pill">타사입고<b id="settleSubOtherIntake">0원</b></div>
+        </div>
+      </div>
+
+      <div id="settleSectionsContainer"></div>
+
+      <div class="modal-actions" style="margin-top:8px; gap:8px;">
+        <button type="button" class="btn-sub" id="settleResetMonthBtn" style="flex:1; color:#DC2626;">이번 달 비우기</button>
+        <button type="button" class="btn-primary" id="settleDoneBtn" style="flex:1;">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settlement Row Delete Confirm Modal -->
+<div class="modal-backdrop" id="settleDeleteConfirmModal" style="z-index:1100;">
+  <div class="modal-card" style="max-width:320px; text-align:center; padding:18px 16px;">
+    <h3 style="margin:0 0 8px; font-size:16px;">항목 삭제</h3>
+    <div id="settleDeleteConfirmMsg" style="font-size:13.5px; color:var(--text-muted); margin-bottom:14px; line-height:1.45;">이 항목을 삭제할까요?</div>
+    <div class="modal-actions" style="gap:8px;">
+      <button type="button" class="btn-sub" id="settleDeleteCancelBtn" style="flex:1;">취소</button>
+      <button type="button" class="btn-primary" id="settleDeleteDoBtn" style="flex:1; background:#DC2626;">삭제</button>
+    </div>
   </div>
 </div>
 
@@ -6092,11 +6399,1075 @@
     });
   }
 
+  const topbarMenuBtn = document.getElementById('topbarMenuBtn');
+  const topbarMenuDropdown = document.getElementById('topbarMenuDropdown');
+  function closeTopbarMenu() {
+    if (!topbarMenuDropdown) return;
+    topbarMenuDropdown.classList.remove('open');
+    topbarMenuDropdown.setAttribute('aria-hidden', 'true');
+    if (topbarMenuBtn) topbarMenuBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (topbarMenuBtn && topbarMenuDropdown) {
+    topbarMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isMeDpAdmin()) {
+        closeTopbarMenu();
+        if (typeof showImportNotice === 'function') {
+          showImportNotice('관리자만 이용할 수 있는 메뉴입니다.', true);
+        }
+        return;
+      }
+      const willOpen = !topbarMenuDropdown.classList.contains('open');
+      topbarMenuDropdown.classList.toggle('open', willOpen);
+      topbarMenuDropdown.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+      topbarMenuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      if (!topbarMenuDropdown.contains(e.target) && e.target !== topbarMenuBtn) {
+        closeTopbarMenu();
+      }
+    });
+  }
+
   menuBtn.addEventListener('click', () => {
+    closeTopbarMenu();
     historyTabMode = 'saved';
     renderHistoryList();
     menuModal.classList.add('open');
   });
+  const settlementMenuBtn = document.getElementById('settlementMenuBtn');
+  const settlementModal = document.getElementById('settlementModal');
+  const settlementCloseBtn = document.getElementById('settlementCloseBtn');
+  const settleDoneBtn = document.getElementById('settleDoneBtn');
+  const settlePrevMonthBtn = document.getElementById('settlePrevMonthBtn');
+  const settleNextMonthBtn = document.getElementById('settleNextMonthBtn');
+  const settleMonthLabel = document.getElementById('settleMonthLabel');
+  const settleGrandTotalEl = document.getElementById('settleGrandTotal');
+  const settleSubFeeIntakeEl = document.getElementById('settleSubFeeIntake');
+  const settleSubRentEl = document.getElementById('settleSubRent');
+  const settleSubOtherIntakeEl = document.getElementById('settleSubOtherIntake');
+  const settleSectionsContainer = document.getElementById('settleSectionsContainer');
+  const settleCopyBtn = document.getElementById('settleCopyBtn');
+  const settleResetMonthBtn = document.getElementById('settleResetMonthBtn');
+  const settleDeleteConfirmModal = document.getElementById('settleDeleteConfirmModal');
+  const settleDeleteConfirmMsg = document.getElementById('settleDeleteConfirmMsg');
+  const settleDeleteCancelBtn = document.getElementById('settleDeleteCancelBtn');
+  const settleDeleteDoBtn = document.getElementById('settleDeleteDoBtn');
+  let pendingSettleDelete = null;
+
+  function openSettleDeleteConfirm(secKey, idx, itemName) {
+    pendingSettleDelete = { secKey, idx };
+    if (settleDeleteConfirmMsg) {
+      settleDeleteConfirmMsg.textContent = `「${itemName}」 항목을 삭제할까요?`;
+    }
+    if (settleDeleteConfirmModal) {
+      settleDeleteConfirmModal.classList.add('open');
+    }
+  }
+  if (settleDeleteCancelBtn && settleDeleteConfirmModal) {
+    settleDeleteCancelBtn.addEventListener('click', () => {
+      pendingSettleDelete = null;
+      settleDeleteConfirmModal.classList.remove('open');
+    });
+    settleDeleteConfirmModal.addEventListener('click', (e) => {
+      if (e.target === settleDeleteConfirmModal) {
+        pendingSettleDelete = null;
+        settleDeleteConfirmModal.classList.remove('open');
+      }
+    });
+  }
+  if (settleDeleteDoBtn && settleDeleteConfirmModal) {
+    settleDeleteDoBtn.addEventListener('click', () => {
+      if (pendingSettleDelete) {
+        const cur = getSettlementMonthData(settleCurrentMonth);
+        if (cur[pendingSettleDelete.secKey]) {
+          cur[pendingSettleDelete.secKey].splice(pendingSettleDelete.idx, 1);
+          saveSettlementMonthData(settleCurrentMonth, cur);
+          renderSettlementModal();
+        }
+      }
+      pendingSettleDelete = null;
+      settleDeleteConfirmModal.classList.remove('open');
+    });
+  }
+  const settleAiCamInput = document.getElementById('settleAiCamInput');
+  const settleAiPhotoInput = document.getElementById('settleAiPhotoInput');
+  const settleAiStatus = document.getElementById('settleAiStatus');
+
+  const SETTLE_STORAGE_KEY = 'dispatch_settlement_v1';
+  const SETTLE_SECTION_META = [
+    { key: 'feeIntake', title: '출동 수수료 · 입고', defaultUnit: '건' },
+    { key: 'rent', title: '렌트', defaultUnit: '대' },
+    { key: 'otherIntake', title: '타사입고', defaultUnit: '대' },
+  ];
+
+  function createDefaultSettlementMonth() {
+    return {
+      deposit: { db: '', bukpohang: '', shindonga: '' },
+      feeIntake: [
+        { name: 'DB', count: '', unit: '개', amount: '', note: '' },
+        { name: '북포항', count: '', unit: '개', amount: '', note: '' },
+        { name: '입고', role: 'intake_북포항', count: '', unit: '대', amount: '', note: '', showNote: true, notePlaceholder: '괄호 메모 ()' },
+        { name: '김동욱', count: '', unit: '개', amount: '', note: '' },
+        { name: '입고', role: 'intake_김동욱', count: '', unit: '대', amount: '', note: '', showNote: true, notePlaceholder: '괄호 메모 ()' },
+        { name: '신동아', count: '', unit: '개', amount: '', note: '' },
+        { name: '입고', role: 'intake_신동아', count: '', unit: '대', amount: '', note: '', showNote: true, notePlaceholder: '괄호 메모 ()' },
+      ],
+      rent: [
+        { name: '한진', count: '', unit: '대', amount: '', note: '' },
+        { name: '동욱', count: '', unit: '대', amount: '', note: '' },
+        { name: '수', count: '', unit: '명', amount: '', note: '통입', showNote: true, notePlaceholder: '통입 / 메모' },
+      ],
+      otherIntake: [
+        { name: '덕우', count: '', unit: '대', amount: '', note: '' },
+        { name: '르노', count: '', unit: '대', amount: '', note: '' },
+        { name: '쌍용', count: '', unit: '대', amount: '', note: '' },
+        { name: '대우', count: '', unit: '대', amount: '', note: '' },
+      ],
+    };
+  }
+
+  let settleCurrentMonth = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  })();
+  let settleResetArmed = false;
+
+  function loadAllSettlementData() {
+    try {
+      return JSON.parse(localStorage.getItem(SETTLE_STORAGE_KEY) || '{}') || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function getSettlementMonthData(monthKey) {
+    const all = loadAllSettlementData();
+    if (!all[monthKey]) {
+      return createDefaultSettlementMonth();
+    }
+    const base = createDefaultSettlementMonth();
+    const cur = all[monthKey];
+    const rentRows = (Array.isArray(cur.rent) ? cur.rent : base.rent).map(r => {
+      if (r && String(r.name || '').trim() === '수') {
+        return Object.assign({}, r, { unit: '명', showNote: true, notePlaceholder: r.notePlaceholder || '통입 / 메모' });
+      }
+      return r;
+    });
+    if (Array.isArray(cur.feeIntake) || Array.isArray(cur.otherIntake)) {
+      let fi = Array.isArray(cur.feeIntake) ? cur.feeIntake : base.feeIntake;
+      if (fi.some(r => r && (String(r.name || '').includes('(출동)') || String(r.name || '').includes('(입고)')))) {
+        const findOld = (kw) => fi.find(r => r && String(r.name || '').replace(/\s+/g, '').includes(kw));
+        const pick = (defRow, kw) => {
+          const m = findOld(kw);
+          return m ? Object.assign({}, defRow, { count: m.count || '', amount: m.amount || '', note: m.note || '' }) : defRow;
+        };
+        fi = [
+          pick(base.feeIntake[0], 'DB(출동)'),
+          pick(base.feeIntake[1], '북포항(출동)'),
+          pick(base.feeIntake[2], '북포항(입고)'),
+          pick(base.feeIntake[3], '동욱(출동)'),
+          pick(base.feeIntake[4], '동욱(입고)'),
+          pick(base.feeIntake[5], '신동아(출동)'),
+          pick(base.feeIntake[6], '신동아(입고)'),
+        ];
+      }
+      // 이전 지원금 자동 삽입 행 정리 및 신동아 입고 메모란 활성화
+      fi = fi.filter(r => !(r && (String(r.name || '').replace(/\s+/g, '') === '북포항지원금' || String(r.name || '').replace(/\s+/g, '') === '신동아지원금')));
+      fi = fi.map(r => (r && r.role === 'intake_신동아') ? Object.assign({}, r, { showNote: true, notePlaceholder: r.notePlaceholder || '괄호 메모 ()' }) : r);
+      return {
+        deposit: (cur.deposit && typeof cur.deposit === 'object') ? Object.assign({ db: '', bukpohang: '', shindonga: '' }, cur.deposit) : { db: '', bukpohang: '', shindonga: '' },
+        feeIntake: fi,
+        rent: rentRows,
+        otherIntake: Array.isArray(cur.otherIntake) ? cur.otherIntake : base.otherIntake,
+      };
+    }
+    // 기존 3섹션(fee, rent, intake) 데이터 자동 이관
+    const otherNames = ['덕우', '르노', '쌍용', '대우'];
+    const oldFee = Array.isArray(cur.fee) ? cur.fee : [];
+    const oldIntake = Array.isArray(cur.intake) ? cur.intake : [];
+    const findIn = (arr, kws) => arr.find(r => {
+      const n = String(r && r.name || '').replace(/\s+/g, '');
+      return kws.some(k => n === k);
+    });
+    const pickRow = (defRow, arr, kws) => {
+      const m = findIn(arr, kws);
+      return m ? Object.assign({}, defRow, { count: m.count || '', amount: m.amount || '', note: m.note || '' }) : defRow;
+    };
+    const migratedFi = [
+      pickRow(base.feeIntake[0], oldFee, ['DB']),
+      pickRow(base.feeIntake[1], oldFee, ['북포항']),
+      pickRow(base.feeIntake[2], oldIntake, ['북포항']),
+      pickRow(base.feeIntake[3], oldFee, ['김동욱', '동욱']),
+      pickRow(base.feeIntake[4], oldIntake, ['김동욱', '동욱']),
+      pickRow(base.feeIntake[5], oldFee, ['신동아']),
+      pickRow(base.feeIntake[6], oldIntake, ['신동아']),
+    ];
+    oldFee.forEach(r => {
+      const n = String(r && r.name || '').replace(/\s+/g, '');
+      if (n && !['DB', '북포항', '김동욱', '동욱', '신동아'].includes(n)) migratedFi.push(r);
+    });
+    const otherPart = [];
+    oldIntake.forEach(r => {
+      const n = String(r && r.name || '').replace(/\s+/g, '');
+      if (otherNames.includes(n)) {
+        otherPart.push(r);
+      } else if (n && !['북포항', '김동욱', '동욱', '신동아'].includes(n)) {
+        migratedFi.push(r);
+      }
+    });
+    return {
+      deposit: (cur.deposit && typeof cur.deposit === 'object') ? Object.assign({ db: '', bukpohang: '', shindonga: '' }, cur.deposit) : { db: '', bukpohang: '', shindonga: '' },
+      feeIntake: (oldFee.length || oldIntake.length) ? migratedFi : base.feeIntake,
+      rent: rentRows,
+      otherIntake: otherPart.length ? otherPart : base.otherIntake,
+    };
+  }
+  function saveSettlementMonthData(monthKey, data) {
+    try {
+      const all = loadAllSettlementData();
+      all[monthKey] = data;
+      localStorage.setItem(SETTLE_STORAGE_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+  function parseSettleNum(val) {
+    const n = Number(String(val || '').replace(/[^0-9-]/g, ''));
+    return Number.isFinite(n) ? n : 0;
+  }
+  function fmtWon(num) {
+    return (Number(num) || 0).toLocaleString('ko-KR') + '원';
+  }
+  function fmtComma(val) {
+    const digits = String(val || '').replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    return Number(digits).toLocaleString('ko-KR');
+  }
+  function getSettleAutoUnitPrice(secKey, name, prevName, rowRole) {
+    const norm = String(name || '').replace(/\s+/g, '').toLowerCase();
+    const prevNorm = String(prevName || '').replace(/\s+/g, '').toLowerCase();
+    if (secKey === 'feeIntake') {
+      if (norm === '김동욱' || norm === '동욱' || norm === '신동아') return 20000;
+      if (norm === '입고' && (rowRole === 'intake_김동욱' || prevNorm === '김동욱' || prevNorm === '동욱')) return 30000;
+      if (norm.includes('출동') && (norm.includes('동욱') || norm.includes('신동아'))) return 20000;
+      if (norm.includes('입고') && norm.includes('동욱')) return 30000;
+    } else if (secKey === 'otherIntake') {
+      if (norm === '덕우' || norm.includes('덕우')) return 50000;
+    }
+    return 0;
+  }
+
+  const SETTLE_BP_SUPPORT = 500000;
+  const SETTLE_SD_SUPPORT = 900000;
+
+  function getFeeIntakeRefs(data) {
+    const fi = (data && Array.isArray(data.feeIntake)) ? data.feeIntake : [];
+    const byName = (kws) => fi.find(r => r && kws.some(k => String(r.name || '').replace(/\s+/g, '') === k));
+    const findIntakeAfter = (parentKws, roleKey) => {
+      const byRole = fi.find(r => r && r.role === roleKey);
+      if (byRole) return byRole;
+      const pIdx = fi.findIndex(r => r && parentKws.some(k => String(r.name || '').replace(/\s+/g, '') === k));
+      if (pIdx >= 0 && fi[pIdx + 1] && String(fi[pIdx + 1].name || '').trim() === '입고') return fi[pIdx + 1];
+      return null;
+    };
+    return {
+      db: byName(['DB', 'db']),
+      bpFee: byName(['북포항']),
+      bpIn: findIntakeAfter(['북포항'], 'intake_북포항'),
+      kdFee: byName(['김동욱', '동욱']),
+      kdIn: findIntakeAfter(['김동욱', '동욱'], 'intake_김동욱'),
+      sdFee: byName(['신동아']),
+      sdIn: findIntakeAfter(['신동아'], 'intake_신동아'),
+    };
+  }
+
+  function autoFillDepositBlanks(data) {
+    if (!data) return false;
+    if (!data.deposit || typeof data.deposit !== 'object') data.deposit = { db: '', bukpohang: '', shindonga: '' };
+    const refs = getFeeIntakeRefs(data);
+    const has = (v) => String(v || '').replace(/[^0-9]/g, '') !== '';
+    let changed = false;
+
+    // 입금액은 절대 자동으로 바꾸지 않고, 입금액 기준으로 출동/입고 빈칸만 채움
+    // 1. DB
+    if (refs.db && has(data.deposit.db) && !has(refs.db.amount)) {
+      refs.db.amount = String(parseSettleNum(data.deposit.db));
+      changed = true;
+    }
+
+    // 2. 북포항
+    if (refs.bpFee && has(data.deposit.bukpohang)) {
+      const bpInAmt = refs.bpIn ? parseSettleNum(refs.bpIn.amount) : 0;
+      const kdSum = (refs.kdFee ? parseSettleNum(refs.kdFee.amount) : 0) + (refs.kdIn ? parseSettleNum(refs.kdIn.amount) : 0);
+      const bpFeeHas = has(refs.bpFee.amount);
+      const bpInHas = !!(refs.bpIn && has(refs.bpIn.amount));
+      const netBp = parseSettleNum(data.deposit.bukpohang) - SETTLE_BP_SUPPORT;
+      if (!bpFeeHas && bpInHas) {
+        const calcFee = netBp - kdSum - bpInAmt;
+        if (calcFee >= 0) {
+          refs.bpFee.amount = String(calcFee);
+          changed = true;
+        }
+      } else if (bpFeeHas && refs.bpIn && !bpInHas) {
+        const calcIn = netBp - kdSum - parseSettleNum(refs.bpFee.amount);
+        if (calcIn >= 0) {
+          refs.bpIn.amount = String(calcIn);
+          changed = true;
+        }
+      }
+    }
+
+    // 3. 신동아
+    if (refs.sdFee && has(data.deposit.shindonga)) {
+      const sdInAmt = refs.sdIn ? parseSettleNum(refs.sdIn.amount) : 0;
+      const sdFeeHas = has(refs.sdFee.amount);
+      const sdInHas = !!(refs.sdIn && has(refs.sdIn.amount));
+      const netSd = parseSettleNum(data.deposit.shindonga) - SETTLE_SD_SUPPORT;
+      if (!sdFeeHas && sdInHas) {
+        const calcFee = netSd - sdInAmt;
+        if (calcFee >= 0) {
+          refs.sdFee.amount = String(calcFee);
+          changed = true;
+        }
+      } else if (sdFeeHas && refs.sdIn && !sdInHas) {
+        const calcIn = netSd - parseSettleNum(refs.sdFee.amount);
+        if (calcIn >= 0) {
+          refs.sdIn.amount = String(calcIn);
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  function rebalanceFromEdit(data, editedRow) {
+    if (!data || !editedRow) return false;
+    const refs = getFeeIntakeRefs(data);
+    const has = (v) => String(v || '').replace(/[^0-9]/g, '') !== '';
+    const dep = (data.deposit && typeof data.deposit === 'object') ? data.deposit : {};
+    let changed = false;
+
+    // 북포항 그룹: 입금액 고정 상태에서 출동↔입고 유동 조정
+    if (has(dep.bukpohang)) {
+      const netBp = parseSettleNum(dep.bukpohang) - SETTLE_BP_SUPPORT;
+      const kdSum = (refs.kdFee ? parseSettleNum(refs.kdFee.amount) : 0) + (refs.kdIn ? parseSettleNum(refs.kdIn.amount) : 0);
+      if (editedRow === refs.bpFee && refs.bpIn) {
+        const val = netBp - kdSum - parseSettleNum(refs.bpFee.amount);
+        if (val >= 0) {
+          refs.bpIn.amount = String(val);
+          changed = true;
+        }
+      } else if (editedRow === refs.bpIn && refs.bpFee) {
+        const val = netBp - kdSum - parseSettleNum(refs.bpIn.amount);
+        if (val >= 0) {
+          refs.bpFee.amount = String(val);
+          changed = true;
+        }
+      } else if ((editedRow === refs.kdFee || editedRow === refs.kdIn) && refs.bpFee) {
+        const bpInAmt = refs.bpIn ? parseSettleNum(refs.bpIn.amount) : 0;
+        const val = netBp - kdSum - bpInAmt;
+        if (val >= 0) {
+          refs.bpFee.amount = String(val);
+          changed = true;
+        }
+      }
+    }
+
+    // 신동아 그룹: 입금액 고정 상태에서 출동↔입고 유동 조정
+    if (has(dep.shindonga)) {
+      const netSd = parseSettleNum(dep.shindonga) - SETTLE_SD_SUPPORT;
+      if (editedRow === refs.sdFee && refs.sdIn) {
+        const val = netSd - parseSettleNum(refs.sdFee.amount);
+        if (val >= 0) {
+          refs.sdIn.amount = String(val);
+          changed = true;
+        }
+      } else if (editedRow === refs.sdIn && refs.sdFee) {
+        const val = netSd - parseSettleNum(refs.sdIn.amount);
+        if (val >= 0) {
+          refs.sdFee.amount = String(val);
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  function evaluateDepositAlerts(data) {
+    const dep = (data && data.deposit && typeof data.deposit === 'object') ? data.deposit : {};
+    const refs = getFeeIntakeRefs(data);
+    const has = (v) => String(v || '').replace(/[^0-9]/g, '') !== '';
+
+    const checks = [
+      {
+        key: 'db',
+        label: 'DB',
+        support: 0,
+        depVal: dep.db,
+        expected: refs.db ? parseSettleNum(refs.db.amount) : 0,
+        hasTarget: !!(refs.db && has(refs.db.amount)),
+      },
+      {
+        key: 'bukpohang',
+        label: '북포항',
+        support: SETTLE_BP_SUPPORT,
+        depVal: dep.bukpohang,
+        expected: (refs.bpFee ? parseSettleNum(refs.bpFee.amount) : 0) + (refs.bpIn ? parseSettleNum(refs.bpIn.amount) : 0) + ((refs.kdFee ? parseSettleNum(refs.kdFee.amount) : 0) + (refs.kdIn ? parseSettleNum(refs.kdIn.amount) : 0)),
+        hasTarget: !!((refs.bpFee && has(refs.bpFee.amount)) || (refs.bpIn && has(refs.bpIn.amount)) || (refs.kdFee && has(refs.kdFee.amount)) || (refs.kdIn && has(refs.kdIn.amount))),
+      },
+      {
+        key: 'shindonga',
+        label: '신동아',
+        support: SETTLE_SD_SUPPORT,
+        depVal: dep.shindonga,
+        expected: (refs.sdFee ? parseSettleNum(refs.sdFee.amount) : 0) + (refs.sdIn ? parseSettleNum(refs.sdIn.amount) : 0),
+        hasTarget: !!((refs.sdFee && has(refs.sdFee.amount)) || (refs.sdIn && has(refs.sdIn.amount))),
+      },
+    ];
+
+    const alertsBox = document.getElementById('settleDepositAlerts');
+    if (alertsBox) alertsBox.innerHTML = '';
+
+    let allCheckedCount = 0;
+    let mismatchCount = 0;
+
+    checks.forEach(c => {
+      const inpEl = document.getElementById('settleDepInp_' + c.key);
+      const depHas = has(c.depVal);
+      const actualNet = parseSettleNum(c.depVal) - c.support;
+      if (depHas && c.hasTarget) {
+        allCheckedCount++;
+        if (actualNet !== c.expected) {
+          mismatchCount++;
+          if (inpEl) {
+            inpEl.style.borderColor = '#DC2626';
+            inpEl.style.background = 'rgba(220, 38, 38, 0.06)';
+          }
+          if (alertsBox) {
+            const diff = actualNet - c.expected;
+            const supNote = c.support ? `(지원금 ${Math.round(c.support / 10000)}만 제외) ` : '';
+            const div = document.createElement('div');
+            div.className = 'settle-deposit-alert';
+            div.textContent = `⚠️ ${c.label} 입금 불일치: ${supNote}${fmtWon(actualNet)} ≠ 정산 ${fmtWon(c.expected)} (차이 ${diff > 0 ? '+' : ''}${fmtWon(diff)})`;
+            alertsBox.appendChild(div);
+          }
+        } else {
+          if (inpEl) {
+            inpEl.style.borderColor = '#16A34A';
+            inpEl.style.background = '';
+          }
+        }
+      } else {
+        if (inpEl) {
+          inpEl.style.borderColor = '';
+          inpEl.style.background = '';
+        }
+      }
+    });
+
+    if (alertsBox && allCheckedCount > 0 && mismatchCount === 0) {
+      const okDiv = document.createElement('div');
+      okDiv.className = 'settle-deposit-ok';
+      okDiv.textContent = '✅ 입력한 입금액이 정산 금액과 모두 일치해요.';
+      alertsBox.appendChild(okDiv);
+    }
+  }
+
+  function syncDepositAndFeeInputsToDom(cur) {
+    if (!cur) return;
+    ['db', 'bukpohang', 'shindonga'].forEach(k => {
+      const el = document.getElementById('settleDepInp_' + k);
+      if (el && cur.deposit && document.activeElement !== el) {
+        el.value = fmtComma(cur.deposit[k] || '');
+      }
+    });
+    if (Array.isArray(cur.feeIntake)) {
+      cur.feeIntake.forEach((r, i) => {
+        const el = document.querySelector(`[data-settle-fi-amt="${i}"]`);
+        if (el && document.activeElement !== el) {
+          el.value = fmtComma(r.amount || '');
+        }
+      });
+    }
+  }
+
+  function updateSettlementTotals(data) {
+    let grand = 0;
+    const dep = (data && data.deposit && typeof data.deposit === 'object') ? data.deposit : {};
+    const depSum = parseSettleNum(dep.db) + parseSettleNum(dep.bukpohang) + parseSettleNum(dep.shindonga);
+    const depMetaEl = document.getElementById('settleMeta_deposit');
+    if (depMetaEl) depMetaEl.textContent = fmtWon(depSum);
+    evaluateDepositAlerts(data);
+
+    const subMap = { feeIntake: 0, rent: 0, otherIntake: 0 };
+    const cntMap = { feeIntake: 0, rent: 0, otherIntake: 0 };
+    SETTLE_SECTION_META.forEach(sec => {
+      const rows = data[sec.key] || [];
+      let sum = 0;
+      let cnt = 0;
+      rows.forEach(r => {
+        sum += parseSettleNum(r.amount);
+        cnt += parseSettleNum(r.count);
+      });
+      subMap[sec.key] = sum;
+      cntMap[sec.key] = cnt;
+      grand += sum;
+      const metaEl = document.getElementById('settleMeta_' + sec.key);
+      if (metaEl) metaEl.textContent = `${cnt.toLocaleString('ko-KR')}${sec.defaultUnit} · ${fmtWon(sum)}`;
+    });
+    const refs = getFeeIntakeRefs(data);
+    const kdSum = (refs.kdFee ? parseSettleNum(refs.kdFee.amount) : 0) + (refs.kdIn ? parseSettleNum(refs.kdIn.amount) : 0);
+    const totalIncome = depSum + subMap.rent + subMap.otherIntake - kdSum;
+    const myDispatchCount = (data.feeIntake || []).reduce((acc, r) => {
+      if (!r) return acc;
+      const nm = String(r.name || '').replace(/\s+/g, '');
+      if (nm === '입고' || nm === '김동욱' || nm === '동욱') return acc;
+      return acc + parseSettleNum(r.count);
+    }, 0);
+    const perCaseAmt = myDispatchCount > 0 ? Math.round(totalIncome / myDispatchCount) : 0;
+    if (settleGrandTotalEl) settleGrandTotalEl.textContent = fmtWon(totalIncome);
+    const settlePerCaseEl = document.getElementById('settlePerCaseTotal');
+    if (settlePerCaseEl) settlePerCaseEl.textContent = fmtWon(perCaseAmt);
+    if (settleSubFeeIntakeEl) settleSubFeeIntakeEl.textContent = fmtWon(subMap.feeIntake);
+    if (settleSubRentEl) settleSubRentEl.textContent = fmtWon(subMap.rent);
+    if (settleSubOtherIntakeEl) settleSubOtherIntakeEl.textContent = fmtWon(subMap.otherIntake);
+  }
+
+  function renderSettlementModal() {
+    if (!settleSectionsContainer) return;
+    const [y, m] = settleCurrentMonth.split('-');
+    if (settleMonthLabel) settleMonthLabel.textContent = `${y}년 ${Number(m)}월`;
+    const prevPeriodEl = document.getElementById('settlePrevPeriodLabel');
+    if (prevPeriodEl) {
+      const prevEnd = new Date(Number(y), Number(m) - 1, 0);
+      const pm = prevEnd.getMonth() + 1;
+      const plast = prevEnd.getDate();
+      prevPeriodEl.textContent = `(${pm}/1~${pm}/${plast})`;
+    }
+    settleResetArmed = false;
+    if (settleResetMonthBtn) settleResetMonthBtn.textContent = '이번 달 비우기';
+
+    const data = getSettlementMonthData(settleCurrentMonth);
+    if (autoFillDepositBlanks(data)) {
+      saveSettlementMonthData(settleCurrentMonth, data);
+    }
+    settleSectionsContainer.innerHTML = '';
+
+    // 입금 섹션 (출동 수수료·입고 위)
+    const depBox = document.createElement('div');
+    depBox.className = 'settle-sec';
+    const depHead = document.createElement('div');
+    depHead.className = 'settle-sec-head';
+    depHead.innerHTML = `<span class="settle-sec-title">입금</span><span class="settle-sec-meta" id="settleMeta_deposit">0원</span>`;
+    const depAutoBtn = document.createElement('button');
+    depAutoBtn.type = 'button';
+    depAutoBtn.className = 'btn-sub';
+    depAutoBtn.style.cssText = 'padding:3px 8px; font-size:11.5px; font-weight:700;';
+    depAutoBtn.textContent = '⚡ 빈칸 계산';
+    depAutoBtn.addEventListener('click', () => {
+      const cur = getSettlementMonthData(settleCurrentMonth);
+      if (autoFillDepositBlanks(cur)) {
+        saveSettlementMonthData(settleCurrentMonth, cur);
+        renderSettlementModal();
+      } else {
+        evaluateDepositAlerts(cur);
+      }
+    });
+    depHead.appendChild(depAutoBtn);
+    depBox.appendChild(depHead);
+    const depGrid = document.createElement('div');
+    depGrid.className = 'settle-deposit-grid';
+    [
+      { key: 'db', label: 'DB' },
+      { key: 'bukpohang', label: '북포항' },
+      { key: 'shindonga', label: '신동아' },
+    ].forEach(col => {
+      const colEl = document.createElement('div');
+      colEl.className = 'settle-deposit-col';
+      const lbl = document.createElement('div');
+      lbl.className = 'settle-deposit-lbl';
+      lbl.textContent = col.label;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'numeric';
+      inp.id = 'settleDepInp_' + col.key;
+      inp.className = 'settle-inp num';
+      inp.placeholder = '금액';
+      inp.style.textAlign = 'center';
+      inp.value = fmtComma((data.deposit && data.deposit[col.key]) || '');
+      inp.addEventListener('input', () => {
+        const raw = inp.value.replace(/[^0-9]/g, '');
+        inp.value = fmtComma(raw);
+        const cur = getSettlementMonthData(settleCurrentMonth);
+        if (!cur.deposit || typeof cur.deposit !== 'object') cur.deposit = { db: '', bukpohang: '', shindonga: '' };
+        cur.deposit[col.key] = raw;
+        if (col.key === 'db') {
+          const refs = getFeeIntakeRefs(cur);
+          if (refs.db) refs.db.amount = raw;
+          const dbAmtEl = document.querySelector('[data-settle-db-amt="1"]');
+          if (dbAmtEl) dbAmtEl.value = fmtComma(raw);
+        }
+        saveSettlementMonthData(settleCurrentMonth, cur);
+        updateSettlementTotals(cur);
+      });
+      inp.addEventListener('blur', () => {
+        const cur = getSettlementMonthData(settleCurrentMonth);
+        if (autoFillDepositBlanks(cur)) {
+          saveSettlementMonthData(settleCurrentMonth, cur);
+          renderSettlementModal();
+        }
+      });
+      colEl.appendChild(lbl);
+      colEl.appendChild(inp);
+      depGrid.appendChild(colEl);
+    });
+    depBox.appendChild(depGrid);
+    const depHint = document.createElement('div');
+    depHint.style.cssText = 'font-size:11px; color:var(--text-dim); margin-top:6px;';
+    depHint.textContent = '※ 북포항 지원금 50만·신동아 지원금 90만 원은 입금액에서 빼고 계산돼요.';
+    depBox.appendChild(depHint);
+    const depAlertsBox = document.createElement('div');
+    depAlertsBox.id = 'settleDepositAlerts';
+    depAlertsBox.className = 'settle-deposit-alerts';
+    depBox.appendChild(depAlertsBox);
+    settleSectionsContainer.appendChild(depBox);
+
+    SETTLE_SECTION_META.forEach(sec => {
+      const box = document.createElement('div');
+      box.className = 'settle-sec';
+
+      const head = document.createElement('div');
+      head.className = 'settle-sec-head';
+      head.innerHTML = `<span class="settle-sec-title">${sec.title}</span><span class="settle-sec-meta" id="settleMeta_${sec.key}"></span>`;
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn-sub';
+      addBtn.style.cssText = 'padding:3px 8px; font-size:11.5px; font-weight:700;';
+      addBtn.textContent = '+ 추가';
+      addBtn.addEventListener('click', () => {
+        const cur = getSettlementMonthData(settleCurrentMonth);
+        cur[sec.key].push({ name: '', count: '', unit: sec.defaultUnit, amount: '', note: '' });
+        saveSettlementMonthData(settleCurrentMonth, cur);
+        renderSettlementModal();
+      });
+      head.appendChild(addBtn);
+      box.appendChild(head);
+
+      const rows = data[sec.key] || [];
+      rows.forEach((row, idx) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'settle-row';
+        if (sec.key === 'feeIntake' && String(row.name || '').trim() === '입고') {
+          rowEl.style.paddingLeft = '12px';
+          rowEl.style.borderLeft = '2px solid var(--border)';
+        }
+
+        const nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.className = 'settle-inp';
+        nameInp.placeholder = '업체명';
+        nameInp.value = row.name || '';
+        nameInp.addEventListener('input', () => {
+          const cur = getSettlementMonthData(settleCurrentMonth);
+          if (cur[sec.key][idx]) {
+            cur[sec.key][idx].name = nameInp.value;
+            if (sec.key === 'rent' && nameInp.value.trim() === '수') {
+              cur[sec.key][idx].unit = '명';
+              cur[sec.key][idx].showNote = true;
+              unitSpan.textContent = '명';
+            }
+          }
+          saveSettlementMonthData(settleCurrentMonth, cur);
+        });
+
+        const cntWrap = document.createElement('div');
+        cntWrap.className = 'settle-unit-wrap';
+        const cntInp = document.createElement('input');
+        cntInp.type = 'text';
+        cntInp.inputMode = 'numeric';
+        cntInp.className = 'settle-inp num';
+        cntInp.placeholder = '0';
+        cntInp.value = row.count || '';
+        cntInp.addEventListener('input', () => {
+          const cur = getSettlementMonthData(settleCurrentMonth);
+          const item = cur[sec.key][idx];
+          if (item) {
+            item.count = cntInp.value.replace(/[^0-9]/g, '');
+            cntInp.value = item.count;
+            const prevName = idx > 0 && cur[sec.key][idx - 1] ? cur[sec.key][idx - 1].name : '';
+            const unitPrice = getSettleAutoUnitPrice(sec.key, item.name, prevName, item.role);
+            if (unitPrice > 0) {
+              item.amount = item.count ? String(Number(item.count) * unitPrice) : '';
+              amtInp.value = fmtComma(item.amount);
+              if (sec.key === 'feeIntake') {
+                rebalanceFromEdit(cur, item);
+                syncDepositAndFeeInputsToDom(cur);
+              }
+            }
+          }
+          saveSettlementMonthData(settleCurrentMonth, cur);
+          updateSettlementTotals(cur);
+        });
+        cntInp.addEventListener('blur', () => {
+          if (sec.key !== 'feeIntake') return;
+          const cur = getSettlementMonthData(settleCurrentMonth);
+          if (autoFillDepositBlanks(cur)) {
+            saveSettlementMonthData(settleCurrentMonth, cur);
+            syncDepositAndFeeInputsToDom(cur);
+            updateSettlementTotals(cur);
+          }
+        });
+        const unitSpan = document.createElement('span');
+        unitSpan.className = 'settle-unit';
+        unitSpan.textContent = row.unit || sec.defaultUnit;
+        cntWrap.appendChild(cntInp);
+        cntWrap.appendChild(unitSpan);
+
+        const amtWrap = document.createElement('div');
+        amtWrap.className = 'settle-unit-wrap';
+        const amtInp = document.createElement('input');
+        amtInp.type = 'text';
+        amtInp.inputMode = 'numeric';
+        amtInp.className = 'settle-inp num';
+        amtInp.placeholder = '0';
+        amtInp.value = fmtComma(row.amount);
+        if (sec.key === 'feeIntake') {
+          amtInp.setAttribute('data-settle-fi-amt', String(idx));
+        }
+        if (sec.key === 'feeIntake' && String(row.name || '').replace(/\s+/g, '').toUpperCase() === 'DB') {
+          amtInp.setAttribute('data-settle-db-amt', '1');
+        }
+        amtInp.addEventListener('input', () => {
+          const raw = amtInp.value.replace(/[^0-9]/g, '');
+          amtInp.value = fmtComma(raw);
+          const cur = getSettlementMonthData(settleCurrentMonth);
+          if (cur[sec.key][idx]) {
+            cur[sec.key][idx].amount = raw;
+            if (sec.key === 'feeIntake') {
+              rebalanceFromEdit(cur, cur[sec.key][idx]);
+              syncDepositAndFeeInputsToDom(cur);
+            }
+          }
+          saveSettlementMonthData(settleCurrentMonth, cur);
+          updateSettlementTotals(cur);
+        });
+        amtInp.addEventListener('blur', () => {
+          if (sec.key !== 'feeIntake') return;
+          const cur = getSettlementMonthData(settleCurrentMonth);
+          if (autoFillDepositBlanks(cur)) {
+            saveSettlementMonthData(settleCurrentMonth, cur);
+            syncDepositAndFeeInputsToDom(cur);
+            updateSettlementTotals(cur);
+          }
+        });
+        const wonSpan = document.createElement('span');
+        wonSpan.className = 'settle-unit';
+        wonSpan.textContent = '원';
+        amtWrap.appendChild(amtInp);
+        amtWrap.appendChild(wonSpan);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'settle-del-btn';
+        delBtn.title = '항목 삭제';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', () => {
+          const cur = getSettlementMonthData(settleCurrentMonth);
+          const itemName = (cur[sec.key][idx] && cur[sec.key][idx].name) ? cur[sec.key][idx].name : '이 항목';
+          openSettleDeleteConfirm(sec.key, idx, itemName);
+        });
+
+        rowEl.appendChild(nameInp);
+        rowEl.appendChild(cntWrap);
+        rowEl.appendChild(amtWrap);
+        rowEl.appendChild(delBtn);
+
+        if (sec.key === 'feeIntake' && String(row.name || '').trim() === '입고') {
+          const supRow = document.createElement('div');
+          supRow.className = 'settle-note-row';
+          supRow.style.cssText = 'display:flex; align-items:center; gap:6px; margin-top:4px;';
+          const supLbl = document.createElement('span');
+          supLbl.style.cssText = 'font-size:12px; font-weight:700; color:var(--text-dim);';
+          supLbl.textContent = '총입고지원';
+          const supInp = document.createElement('input');
+          supInp.type = 'text';
+          supInp.inputMode = 'numeric';
+          supInp.className = 'settle-inp num';
+          supInp.placeholder = '0';
+          supInp.style.cssText = 'width:62px; padding:4px 7px; font-size:12.5px;';
+          const initialSup = row.supportCount !== undefined ? String(row.supportCount) : String(row.note || '').replace(/[^0-9]/g, '');
+          supInp.value = initialSup;
+          supInp.addEventListener('input', () => {
+            const digits = supInp.value.replace(/[^0-9]/g, '');
+            supInp.value = digits;
+            const cur = getSettlementMonthData(settleCurrentMonth);
+            if (cur[sec.key][idx]) {
+              cur[sec.key][idx].supportCount = digits;
+              cur[sec.key][idx].note = digits ? `총입고지원 ${digits}대` : '';
+            }
+            saveSettlementMonthData(settleCurrentMonth, cur);
+          });
+          const supUnit = document.createElement('span');
+          supUnit.className = 'settle-unit';
+          supUnit.textContent = '대';
+          supRow.appendChild(supLbl);
+          supRow.appendChild(supInp);
+          supRow.appendChild(supUnit);
+          rowEl.appendChild(supRow);
+        } else if (row.showNote || row.note || (sec.key === 'rent' && String(row.name || '').trim() === '수')) {
+          const noteRow = document.createElement('div');
+          noteRow.className = 'settle-note-row';
+          const noteInp = document.createElement('input');
+          noteInp.type = 'text';
+          noteInp.className = 'settle-note-inp';
+          noteInp.placeholder = row.notePlaceholder || (sec.key === 'rent' && String(row.name || '').trim() === '수' ? '통입 / 메모' : '비고 (예: 통입, 괄호 메모)');
+          noteInp.value = row.note || '';
+          noteInp.addEventListener('input', () => {
+            const cur = getSettlementMonthData(settleCurrentMonth);
+            if (cur[sec.key][idx]) cur[sec.key][idx].note = noteInp.value;
+            saveSettlementMonthData(settleCurrentMonth, cur);
+          });
+          noteRow.appendChild(noteInp);
+          rowEl.appendChild(noteRow);
+        }
+
+        box.appendChild(rowEl);
+      });
+
+      settleSectionsContainer.appendChild(box);
+    });
+
+    updateSettlementTotals(data);
+  }
+
+  function shiftSettleMonth(delta) {
+    const [y, m] = settleCurrentMonth.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    settleCurrentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    renderSettlementModal();
+  }
+
+  if (settlePrevMonthBtn) settlePrevMonthBtn.addEventListener('click', () => shiftSettleMonth(-1));
+  if (settleNextMonthBtn) settleNextMonthBtn.addEventListener('click', () => shiftSettleMonth(1));
+
+  if (settleCopyBtn) {
+    settleCopyBtn.addEventListener('click', async () => {
+      const data = getSettlementMonthData(settleCurrentMonth);
+      const [y, m] = settleCurrentMonth.split('-');
+      const lines = [`[${y}년 ${Number(m)}월 출동 정산]`];
+      const dep = (data && data.deposit && typeof data.deposit === 'object') ? data.deposit : {};
+      const depDb = parseSettleNum(dep.db);
+      const depBp = parseSettleNum(dep.bukpohang);
+      const depSd = parseSettleNum(dep.shindonga);
+      if (depDb || depBp || depSd) {
+        lines.push('');
+        lines.push('■ 입금');
+        lines.push(`- DB: ${depDb.toLocaleString('ko-KR')}원 / 북포항: ${depBp.toLocaleString('ko-KR')}원 / 신동아: ${depSd.toLocaleString('ko-KR')}원`);
+        lines.push(`입금 합계: ${(depDb + depBp + depSd).toLocaleString('ko-KR')}원`);
+      }
+      let grand = 0;
+      SETTLE_SECTION_META.forEach(sec => {
+        lines.push('');
+        lines.push(`■ ${sec.title}`);
+        let sub = 0;
+        (data[sec.key] || []).forEach(r => {
+          const cnt = parseSettleNum(r.count);
+          const amt = parseSettleNum(r.amount);
+          sub += amt;
+          const noteTxt = r.note ? ` (${r.note})` : '';
+          lines.push(`- ${r.name || '미지정'}: ${cnt}${r.unit || sec.defaultUnit} / ${amt.toLocaleString('ko-KR')}원${noteTxt}`);
+        });
+        lines.push(`소계: ${sub.toLocaleString('ko-KR')}원`);
+        grand += sub;
+      });
+      lines.push('');
+      lines.push(`총 합계: ${grand.toLocaleString('ko-KR')}원`);
+      const text = lines.join('\n');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        if (typeof showImportNotice === 'function') showImportNotice('출동 정산 내역을 복사했어요!', false);
+      } catch (e) {}
+    });
+  }
+
+  if (settleResetMonthBtn) {
+    settleResetMonthBtn.addEventListener('click', () => {
+      if (!settleResetArmed) {
+        settleResetArmed = true;
+        settleResetMonthBtn.textContent = '한 번 더 누르면 초기화';
+        return;
+      }
+      saveSettlementMonthData(settleCurrentMonth, createDefaultSettlementMonth());
+      renderSettlementModal();
+    });
+  }
+
+  if (settlementMenuBtn && settlementModal) {
+    settlementMenuBtn.addEventListener('click', () => {
+      closeTopbarMenu();
+      if (!isMeDpAdmin()) {
+        if (typeof showImportNotice === 'function') {
+          showImportNotice('관리자만 이용할 수 있는 메뉴입니다.', true);
+        }
+        return;
+      }
+      if (settleAiStatus) settleAiStatus.style.display = 'none';
+      renderSettlementModal();
+      settlementModal.classList.add('open');
+    });
+  }
+
+  let pendingAiSettlementFile = null;
+  function setSettleAiStatus(msg, isErr) {
+    if (!settleAiStatus) return;
+    if (!msg) {
+      settleAiStatus.style.display = 'none';
+      return;
+    }
+    settleAiStatus.style.display = 'block';
+    settleAiStatus.textContent = msg;
+    settleAiStatus.style.color = isErr ? '#DC2626' : 'var(--text)';
+  }
+
+  async function runAiSettlementImport(file, apiKey) {
+    setSettleAiStatus('🤖 AI가 사진에서 정산 내역을 읽고 있어요...', false);
+    try {
+      const b64 = await fileToResizedJpegBase64(file);
+      const prompt = [
+        '이 이미지는 자동차 출동·렌트·입고·타사입고 정산 메모, 엑셀 표, 또는 카톡 캡처입니다.',
+        '이미지에서 "출동 수수료·입고(feeIntake)", "렌트(rent)", "타사입고(otherIntake: 덕우·르노·쌍용·대우)" 항목을 읽어 아래 JSON 형식으로만 답하세요.',
+        '규칙:',
+        '1. count는 숫자만(예: "17", "0", 없으면 ""), amount는 콤마 없는 숫자만(예: "2234000", "500000", 없으면 "") 적으세요.',
+        '2. feeIntake 안에서 출동 수수료 항목은 이름 뒤에 "(출동)", 입고 항목은 이름 뒤에 "(입고)"를 붙이세요(예: "동욱 (출동)", "동욱 (입고)").',
+        '3. unit은 단위가 보이면 "개", "대", "명" 등으로 적고 없으면 기본값(출동:"개", 렌트/입고/타사입고:"대", 수:"명")을 쓰세요.',
+        '4. "통입"이나 괄호 안 메모 등 부가 설명이 있으면 note에 적으세요.',
+        '5. 이미지에 없는 섹션은 빈 배열 []로 두세요.',
+        'JSON 스키마:',
+        '{"feeIntake":[{"name":"","count":"","unit":"개","amount":"","note":""}],"rent":[{"name":"","count":"","unit":"대","amount":"","note":""}],"otherIntake":[{"name":"","count":"","unit":"대","amount":"","note":""}]}'
+      ].join('\n');
+
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1
+          }
+        })
+      });
+
+      if (!res.ok) {
+        let errText = 'HTTP ' + res.status;
+        try {
+          const ej = await res.json();
+          if (ej && ej.error && ej.error.message) errText = ej.error.message;
+        } catch (e) {}
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          localStorage.removeItem(PREFIX + 'gemini_api_key');
+        }
+        setSettleAiStatus('❌ 인식 실패: ' + errText, true);
+        return;
+      }
+
+      const data = await res.json();
+      const rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
+      const cleaned = rawText.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+
+      const cur = getSettlementMonthData(settleCurrentMonth);
+      let appliedCount = 0;
+      SETTLE_SECTION_META.forEach(sec => {
+        const incoming = Array.isArray(parsed[sec.key]) ? parsed[sec.key] : [];
+        incoming.forEach(item => {
+          const nm = String(item && item.name || '').trim();
+          if (!nm) return;
+          const cnt = String(item.count || '').replace(/[^0-9]/g, '');
+          const amt = String(item.amount || '').replace(/[^0-9]/g, '');
+          const unit = String(item.unit || sec.defaultUnit).trim() || sec.defaultUnit;
+          const note = String(item.note || '').trim();
+          const norm = nm.replace(/\s+/g, '').toLowerCase();
+          const target = cur[sec.key].find(r => String(r.name || '').replace(/\s+/g, '').toLowerCase() === norm);
+          if (target) {
+            if (cnt !== '') target.count = cnt;
+            const unitPrice = getSettleAutoUnitPrice(sec.key, target.name);
+            if (unitPrice > 0 && cnt !== '' && (amt === '' || amt === '0')) {
+              target.amount = String(Number(cnt) * unitPrice);
+            } else if (amt !== '') {
+              target.amount = amt;
+            }
+            if (unit) target.unit = unit;
+            if (note) { target.note = note; target.showNote = true; }
+          } else {
+            const unitPrice = getSettleAutoUnitPrice(sec.key, nm);
+            const finalAmt = (unitPrice > 0 && cnt !== '' && (amt === '' || amt === '0')) ? String(Number(cnt) * unitPrice) : amt;
+            cur[sec.key].push({ name: nm, count: cnt, unit, amount: finalAmt, note, showNote: !!note });
+          }
+          appliedCount++;
+        });
+      });
+
+      if (!appliedCount) {
+        setSettleAiStatus('⚠️ 사진에서 정산 항목을 찾지 못했어요. 더 또렷한 사진으로 다시 시도해 주세요.', true);
+        return;
+      }
+
+      saveSettlementMonthData(settleCurrentMonth, cur);
+      renderSettlementModal();
+      setSettleAiStatus(`✅ 사진에서 ${appliedCount}개 항목을 읽어 자동으로 채웠어요!`, false);
+    } catch (err) {
+      setSettleAiStatus('❌ 사진 처리 중 오류가 났어요: ' + (err && err.message ? err.message : '알 수 없음'), true);
+    }
+  }
+
+  function handleSettleAiFile(file) {
+    if (!file) return;
+    const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+    if (!apiKey) {
+      pendingAiSettlementFile = file;
+      geminiApiKeyInput.value = '';
+      aiKeyModal.classList.add('open');
+    } else {
+      runAiSettlementImport(file, apiKey);
+    }
+  }
+
+  if (settleAiCamInput) {
+    settleAiCamInput.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      handleSettleAiFile(f);
+    });
+  }
+  if (settleAiPhotoInput) {
+    settleAiPhotoInput.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      handleSettleAiFile(f);
+    });
+  }
+  if (settlementCloseBtn && settlementModal) {
+    settlementCloseBtn.addEventListener('click', () => settlementModal.classList.remove('open'));
+    settlementModal.addEventListener('click', (e) => {
+      if (e.target === settlementModal) settlementModal.classList.remove('open');
+    });
+  }
+  if (settleDoneBtn && settlementModal) {
+    settleDoneBtn.addEventListener('click', () => settlementModal.classList.remove('open'));
+  }
   menuCloseBtn.addEventListener('click', () => menuModal.classList.remove('open'));
   menuModal.addEventListener('click', (e) => {
     if (e.target === menuModal) menuModal.classList.remove('open');
@@ -6387,6 +7758,7 @@
       pendingAiSketchDataUrl = null;
       pendingAiTextPrompt = null;
       pendingAiVehicleFile = null;
+      pendingAiSettlementFile = null;
     }
   });
   document.getElementById('aiKeySave').addEventListener('click', () => {
@@ -6406,6 +7778,10 @@
       const tgt = pendingAiVehicleTarget || 'my';
       pendingAiVehicleFile = null;
       runAiVehicleCameraImport(f, tgt, k);
+    } else if (pendingAiSettlementFile) {
+      const f = pendingAiSettlementFile;
+      pendingAiSettlementFile = null;
+      runAiSettlementImport(f, k);
     } else if (pendingAiSketchDataUrl) {
       const u = pendingAiSketchDataUrl;
       pendingAiSketchDataUrl = null;
@@ -8619,14 +9995,20 @@ ${description}
 
   function updateDpUsersBadge() {
     const btn = document.getElementById('dispatchUsersBtn');
-    if (!btn) return;
+    const topBtn = document.getElementById('topbarMenuBtn');
     if (!isMeDpAdmin()) {
-      btn.textContent = '👤 내 정보';
+      if (btn) btn.textContent = '👤 내 정보';
+      if (topBtn) {
+        topBtn.style.display = 'none';
+        closeTopbarMenu();
+      }
       hideDpAdminBanner();
       return;
     }
+    if (topBtn) topBtn.style.display = '';
     const pending = dpUsersCache.filter(u => !u.admin && u.status === 'pending');
-    btn.textContent = pending.length ? `👥 🔔${pending.length}` : '👥 사용자';
+    if (btn) btn.textContent = pending.length ? `👥 🔔${pending.length}` : '👥 사용자';
+    if (topBtn) topBtn.textContent = pending.length ? `☰ 메뉴 🔔${pending.length}` : '☰ 메뉴';
     // 승인 요청이 남아 있는 동안 위쪽에 작은 안내를 띄워 둡니다(없으면 감춤).
     if (pending.length) {
       showDpAdminBanner(pending.map(u => u.name));
@@ -8971,6 +10353,7 @@ ${description}
   const dpUsersBtn = document.getElementById('dispatchUsersBtn');
   if (dpUsersBtn && dpUsersModal) {
     dpUsersBtn.addEventListener('click', () => {
+      if (typeof closeTopbarMenu === 'function') closeTopbarMenu();
       applyDpUsersModalHeader();
       clearDpNotifications();
       dpUsersModal.classList.add('open');
