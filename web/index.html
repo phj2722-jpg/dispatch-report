@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 건당 금액을 '총 수입금액 ÷ 본인 출동 건수(김동욱 제외)'로 수정했습니다">
+<meta name="update-notes" content="• 월별 총 수입금액과 건당 금액을 한눈에 보는 '📊 월별 요약' 버튼을 추가했습니다">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -1187,7 +1187,10 @@
           <span class="settle-month-label" id="settleMonthLabel">2026년 12월</span>
           <button type="button" class="settle-month-btn" id="settleNextMonthBtn" aria-label="다음 달">▶</button>
         </div>
-        <button type="button" class="btn-sub" id="settleCopyBtn" style="padding:6px 10px; font-size:12px; font-weight:700;">📋 내역 복사</button>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <button type="button" class="btn-sub" id="settleMonthlySummaryBtn" style="padding:6px 9px; font-size:12px; font-weight:700;">📊 월별 요약</button>
+          <button type="button" class="btn-sub" id="settleCopyBtn" style="padding:6px 9px; font-size:12px; font-weight:700;">📋 복사</button>
+        </div>
       </div>
 
       <div style="display:flex; gap:6px; margin-bottom:10px;">
@@ -1242,6 +1245,18 @@
       <button type="button" class="btn-sub" id="settleDeleteCancelBtn" style="flex:1;">취소</button>
       <button type="button" class="btn-primary" id="settleDeleteDoBtn" style="flex:1; background:#DC2626;">삭제</button>
     </div>
+  </div>
+</div>
+
+<!-- Settlement Monthly Summary Modal -->
+<div class="modal-backdrop" id="settleMonthlySummaryModal" style="z-index:1100;">
+  <div class="modal-card" style="max-width:460px; max-height:84vh; display:flex; flex-direction:column;">
+    <div class="modal-head" style="flex-shrink:0;">
+      <h3>📊 월별 정산 요약</h3>
+      <button type="button" class="btn-sub" id="settleMonthlySummaryCloseBtn">닫기</button>
+    </div>
+    <div id="settleMonthlySummaryTotals" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px; flex-shrink:0;"></div>
+    <div id="settleMonthlySummaryList" style="overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:6px; padding-right:2px;"></div>
   </div>
 </div>
 
@@ -6889,18 +6904,13 @@
     }
   }
 
-  function updateSettlementTotals(data) {
-    let grand = 0;
+  function computeSettlementMetrics(data) {
     const dep = (data && data.deposit && typeof data.deposit === 'object') ? data.deposit : {};
     const depSum = parseSettleNum(dep.db) + parseSettleNum(dep.bukpohang) + parseSettleNum(dep.shindonga);
-    const depMetaEl = document.getElementById('settleMeta_deposit');
-    if (depMetaEl) depMetaEl.textContent = fmtWon(depSum);
-    evaluateDepositAlerts(data);
-
     const subMap = { feeIntake: 0, rent: 0, otherIntake: 0 };
     const cntMap = { feeIntake: 0, rent: 0, otherIntake: 0 };
     SETTLE_SECTION_META.forEach(sec => {
-      const rows = data[sec.key] || [];
+      const rows = (data && data[sec.key]) || [];
       let sum = 0;
       let cnt = 0;
       rows.forEach(r => {
@@ -6909,26 +6919,113 @@
       });
       subMap[sec.key] = sum;
       cntMap[sec.key] = cnt;
-      grand += sum;
-      const metaEl = document.getElementById('settleMeta_' + sec.key);
-      if (metaEl) metaEl.textContent = `${cnt.toLocaleString('ko-KR')}${sec.defaultUnit} · ${fmtWon(sum)}`;
     });
     const refs = getFeeIntakeRefs(data);
     const kdSum = (refs.kdFee ? parseSettleNum(refs.kdFee.amount) : 0) + (refs.kdIn ? parseSettleNum(refs.kdIn.amount) : 0);
     const totalIncome = depSum + subMap.rent + subMap.otherIntake - kdSum;
-    const myDispatchCount = (data.feeIntake || []).reduce((acc, r) => {
+    const myDispatchCount = ((data && data.feeIntake) || []).reduce((acc, r) => {
       if (!r) return acc;
       const nm = String(r.name || '').replace(/\s+/g, '');
       if (nm === '입고' || nm === '김동욱' || nm === '동욱') return acc;
       return acc + parseSettleNum(r.count);
     }, 0);
     const perCaseAmt = myDispatchCount > 0 ? Math.round(totalIncome / myDispatchCount) : 0;
-    if (settleGrandTotalEl) settleGrandTotalEl.textContent = fmtWon(totalIncome);
+    return { depSum, subMap, cntMap, kdSum, totalIncome, myDispatchCount, perCaseAmt };
+  }
+
+  function updateSettlementTotals(data) {
+    const m = computeSettlementMetrics(data);
+    const depMetaEl = document.getElementById('settleMeta_deposit');
+    if (depMetaEl) depMetaEl.textContent = fmtWon(m.depSum);
+    evaluateDepositAlerts(data);
+
+    SETTLE_SECTION_META.forEach(sec => {
+      const metaEl = document.getElementById('settleMeta_' + sec.key);
+      if (metaEl) metaEl.textContent = `${m.cntMap[sec.key].toLocaleString('ko-KR')}${sec.defaultUnit} · ${fmtWon(m.subMap[sec.key])}`;
+    });
+    if (settleGrandTotalEl) settleGrandTotalEl.textContent = fmtWon(m.totalIncome);
     const settlePerCaseEl = document.getElementById('settlePerCaseTotal');
-    if (settlePerCaseEl) settlePerCaseEl.textContent = fmtWon(perCaseAmt);
-    if (settleSubFeeIntakeEl) settleSubFeeIntakeEl.textContent = fmtWon(subMap.feeIntake);
-    if (settleSubRentEl) settleSubRentEl.textContent = fmtWon(subMap.rent);
-    if (settleSubOtherIntakeEl) settleSubOtherIntakeEl.textContent = fmtWon(subMap.otherIntake);
+    if (settlePerCaseEl) settlePerCaseEl.textContent = fmtWon(m.perCaseAmt);
+    if (settleSubFeeIntakeEl) settleSubFeeIntakeEl.textContent = fmtWon(m.subMap.feeIntake);
+    if (settleSubRentEl) settleSubRentEl.textContent = fmtWon(m.subMap.rent);
+    if (settleSubOtherIntakeEl) settleSubOtherIntakeEl.textContent = fmtWon(m.subMap.otherIntake);
+  }
+
+  function openSettleMonthlySummary() {
+    const modal = document.getElementById('settleMonthlySummaryModal');
+    const totalsEl = document.getElementById('settleMonthlySummaryTotals');
+    const listEl = document.getElementById('settleMonthlySummaryList');
+    if (!modal || !listEl) return;
+
+    const all = loadAllSettlementData();
+    const monthKeys = Object.keys(all);
+    if (!monthKeys.includes(settleCurrentMonth)) monthKeys.push(settleCurrentMonth);
+    monthKeys.sort((a, b) => b.localeCompare(a));
+
+    let sumAllIncome = 0;
+    let sumAllDispatch = 0;
+    listEl.innerHTML = '';
+
+    monthKeys.forEach(mk => {
+      const mData = getSettlementMonthData(mk);
+      const mt = computeSettlementMetrics(mData);
+      const [yy, mm] = mk.split('-');
+      const prevEnd = new Date(Number(yy), Number(mm) - 1, 0);
+      const pm = prevEnd.getMonth() + 1;
+      const plast = prevEnd.getDate();
+
+      if (mt.totalIncome !== 0 || mt.myDispatchCount > 0) {
+        sumAllIncome += mt.totalIncome;
+        sumAllDispatch += mt.myDispatchCount;
+      }
+
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'btn-sub';
+      row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:10px; text-align:left; width:100%;' + (mk === settleCurrentMonth ? ' border-color:var(--accent); background:rgba(37,99,235,0.06);' : '');
+      row.innerHTML = `
+        <div>
+          <div style="font-size:13.5px; font-weight:800; color:var(--text);">${yy}년 ${Number(mm)}월</div>
+          <div style="font-size:11px; color:var(--text-dim); margin-top:1px;">${pm}/1~${pm}/${plast} · 출동 ${mt.myDispatchCount}건</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:13.5px; font-weight:800; color:var(--accent);">${fmtWon(mt.totalIncome)}</div>
+          <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-top:1px;">건당 ${fmtWon(mt.perCaseAmt)}</div>
+        </div>
+      `;
+      row.addEventListener('click', () => {
+        settleCurrentMonth = mk;
+        modal.classList.remove('open');
+        renderSettlementModal();
+      });
+      listEl.appendChild(row);
+    });
+
+    if (totalsEl) {
+      const avgPerCase = sumAllDispatch > 0 ? Math.round(sumAllIncome / sumAllDispatch) : 0;
+      totalsEl.innerHTML = `
+        <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px;">
+          <div style="font-size:11px; color:var(--text-dim);">누적 총 수입금액</div>
+          <strong style="font-size:14.5px; color:var(--text); display:block; margin-top:2px;">${fmtWon(sumAllIncome)}</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px;">
+          <div style="font-size:11px; color:var(--text-dim);">전체 평균 건당</div>
+          <strong style="font-size:14.5px; color:var(--text); display:block; margin-top:2px;">${fmtWon(avgPerCase)}</strong>
+        </div>
+      `;
+    }
+    modal.classList.add('open');
+  }
+
+  const settleMonthlySummaryBtnEl = document.getElementById('settleMonthlySummaryBtn');
+  const settleMonthlySummaryCloseBtnEl = document.getElementById('settleMonthlySummaryCloseBtn');
+  const settleMonthlySummaryModalEl = document.getElementById('settleMonthlySummaryModal');
+  if (settleMonthlySummaryBtnEl) settleMonthlySummaryBtnEl.addEventListener('click', openSettleMonthlySummary);
+  if (settleMonthlySummaryCloseBtnEl && settleMonthlySummaryModalEl) {
+    settleMonthlySummaryCloseBtnEl.addEventListener('click', () => settleMonthlySummaryModalEl.classList.remove('open'));
+    settleMonthlySummaryModalEl.addEventListener('click', (e) => {
+      if (e.target === settleMonthlySummaryModalEl) settleMonthlySummaryModalEl.classList.remove('open');
+    });
   }
 
   function renderSettlementModal() {
