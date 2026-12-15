@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 출동 정산 메뉴 클릭 시 항상 이번 달 정산 화면이 열리도록 수정했습니다">
+<meta name="update-notes" content="• 김동욱 인센티브 칸을 지우고 다시 넣을 수 있게 수정했습니다">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -7326,34 +7326,65 @@
 
           const isKdIntake = row.role === 'intake_김동욱' || (idx > 0 && rows[idx - 1] && ['김동욱', '동욱'].includes(String(rows[idx - 1].name || '').replace(/\s+/g, '')));
           if (isKdIntake) {
-            const incRow = document.createElement('div');
-            incRow.className = 'settle-note-row';
-            incRow.style.cssText = 'display:flex; align-items:center; gap:6px; margin-top:4px;';
-            const incLbl = document.createElement('span');
-            incLbl.style.cssText = 'font-size:12px; font-weight:700; color:var(--text-dim);';
-            incLbl.textContent = '인센티브';
-            const incInp = document.createElement('input');
-            incInp.type = 'text';
-            incInp.inputMode = 'numeric';
-            incInp.className = 'settle-inp num';
-            incInp.placeholder = '0';
-            incInp.style.cssText = 'width:110px; padding:4px 7px; font-size:12.5px;';
-            incInp.value = fmtComma(row.incentive || '');
-            incInp.addEventListener('input', () => {
-              const raw = incInp.value.replace(/[^0-9]/g, '');
-              incInp.value = fmtComma(raw);
-              const cur = getSettlementMonthData(settleCurrentMonth);
-              if (cur[sec.key][idx]) cur[sec.key][idx].incentive = raw;
-              saveSettlementMonthData(settleCurrentMonth, cur);
-              updateSettlementTotals(cur);
-            });
-            const incUnit = document.createElement('span');
-            incUnit.className = 'settle-unit';
-            incUnit.textContent = '원';
-            incRow.appendChild(incLbl);
-            incRow.appendChild(incInp);
-            incRow.appendChild(incUnit);
-            rowEl.appendChild(incRow);
+            const incWrap = document.createElement('div');
+            incWrap.className = 'settle-note-row';
+            incWrap.style.cssText = 'display:flex; align-items:center; gap:6px; margin-top:4px;';
+            const showInc = row.showIncentive !== false;
+            if (showInc) {
+              const incLbl = document.createElement('span');
+              incLbl.style.cssText = 'font-size:12px; font-weight:700; color:var(--text-dim);';
+              incLbl.textContent = '인센티브';
+              const incInp = document.createElement('input');
+              incInp.type = 'text';
+              incInp.inputMode = 'numeric';
+              incInp.className = 'settle-inp num';
+              incInp.placeholder = '0';
+              incInp.style.cssText = 'width:110px; padding:4px 7px; font-size:12.5px;';
+              incInp.value = fmtComma(row.incentive || '');
+              incInp.addEventListener('input', () => {
+                const raw = incInp.value.replace(/[^0-9]/g, '');
+                incInp.value = fmtComma(raw);
+                const cur = getSettlementMonthData(settleCurrentMonth);
+                if (cur[sec.key][idx]) cur[sec.key][idx].incentive = raw;
+                saveSettlementMonthData(settleCurrentMonth, cur);
+                updateSettlementTotals(cur);
+              });
+              const incUnit = document.createElement('span');
+              incUnit.className = 'settle-unit';
+              incUnit.textContent = '원';
+              const incDelBtn = document.createElement('button');
+              incDelBtn.type = 'button';
+              incDelBtn.className = 'settle-del-btn';
+              incDelBtn.textContent = '×';
+              incDelBtn.title = '인센티브 칸 지우기';
+              incDelBtn.addEventListener('click', () => {
+                const cur = getSettlementMonthData(settleCurrentMonth);
+                if (cur[sec.key][idx]) {
+                  cur[sec.key][idx].showIncentive = false;
+                  cur[sec.key][idx].incentive = '';
+                }
+                saveSettlementMonthData(settleCurrentMonth, cur);
+                renderSettlementModal();
+              });
+              incWrap.appendChild(incLbl);
+              incWrap.appendChild(incInp);
+              incWrap.appendChild(incUnit);
+              incWrap.appendChild(incDelBtn);
+            } else {
+              const incAddBtn = document.createElement('button');
+              incAddBtn.type = 'button';
+              incAddBtn.className = 'settle-add-btn';
+              incAddBtn.style.cssText = 'padding:3px 9px; font-size:11.5px;';
+              incAddBtn.textContent = '+ 인센티브 추가';
+              incAddBtn.addEventListener('click', () => {
+                const cur = getSettlementMonthData(settleCurrentMonth);
+                if (cur[sec.key][idx]) cur[sec.key][idx].showIncentive = true;
+                saveSettlementMonthData(settleCurrentMonth, cur);
+                renderSettlementModal();
+              });
+              incWrap.appendChild(incAddBtn);
+            }
+            rowEl.appendChild(incWrap);
           }
         } else if (row.showNote || row.note || (sec.key === 'rent' && String(row.name || '').trim() === '수')) {
           const noteRow = document.createElement('div');
