@@ -1190,7 +1190,13 @@
           <span class="settle-month-label" id="settleMonthLabel">2026년 12월</span>
           <button type="button" class="settle-month-btn" id="settleNextMonthBtn" aria-label="다음 달">▶</button>
         </div>
-        <button type="button" class="btn-sub" id="settleCopyBtn" style="padding:6px 10px; font-size:12px; font-weight:700;">📋 내역 복사</button>
+        <div style="position:relative; display:inline-block;">
+          <button type="button" class="btn-sub" id="settleCopyBtn" style="padding:6px 10px; font-size:12px; font-weight:700;">📋 내역 복사 ▾</button>
+          <div id="settleCopyDropdown" style="display:none; position:absolute; right:0; top:calc(100% + 4px); min-width:118px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 20px rgba(0,0,0,0.18); z-index:40; overflow:hidden;">
+            <button type="button" id="settleCopyAllBtn" style="display:block; width:100%; padding:10px 12px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); font-size:13px; font-weight:700; text-align:left; cursor:pointer;">전체</button>
+            <button type="button" id="settleCopyKdwBtn" style="display:block; width:100%; padding:10px 12px; border:0; background:transparent; color:var(--text); font-size:13px; font-weight:700; text-align:left; cursor:pointer;">김동욱</button>
+          </div>
+        </div>
       </div>
 
       <div style="display:flex; gap:6px; margin-bottom:10px;">
@@ -6530,7 +6536,7 @@
 
   function createDefaultSettlementMonth() {
     return {
-      deposit: { db: '', bukpohang: '', shindonga: '' },
+      deposit: { db: '', bukpohang: '', bpTotalIntake: '', shindonga: '' },
       feeIntake: [
         { name: 'DB', count: '', unit: '개', amount: '', note: '' },
         { name: '북포항', count: '', unit: '개', amount: '', note: '' },
@@ -6603,7 +6609,7 @@
       fi = fi.map(r => (r && r.role === 'intake_신동아') ? Object.assign({}, r, { showNote: true, notePlaceholder: r.notePlaceholder || '괄호 메모 ()' }) : r);
       return {
         locked: !!cur.locked,
-        deposit: (cur.deposit && typeof cur.deposit === 'object') ? Object.assign({ db: '', bukpohang: '', shindonga: '' }, cur.deposit) : { db: '', bukpohang: '', shindonga: '' },
+        deposit: (cur.deposit && typeof cur.deposit === 'object') ? Object.assign({ db: '', bukpohang: '', bpTotalIntake: '', shindonga: '' }, cur.deposit) : { db: '', bukpohang: '', bpTotalIntake: '', shindonga: '' },
         feeIntake: fi,
         rent: rentRows,
         otherIntake: Array.isArray(cur.otherIntake) ? cur.otherIntake : base.otherIntake,
@@ -6644,7 +6650,7 @@
       }
     });
     return {
-      deposit: (cur.deposit && typeof cur.deposit === 'object') ? Object.assign({ db: '', bukpohang: '', shindonga: '' }, cur.deposit) : { db: '', bukpohang: '', shindonga: '' },
+      deposit: (cur.deposit && typeof cur.deposit === 'object') ? Object.assign({ db: '', bukpohang: '', bpTotalIntake: '', shindonga: '' }, cur.deposit) : { db: '', bukpohang: '', bpTotalIntake: '', shindonga: '' },
       feeIntake: (oldFee.length || oldIntake.length) ? migratedFi : base.feeIntake,
       rent: rentRows,
       otherIntake: otherPart.length ? otherPart : base.otherIntake,
@@ -6709,7 +6715,7 @@
 
   function autoFillDepositBlanks(data) {
     if (!data) return false;
-    if (!data.deposit || typeof data.deposit !== 'object') data.deposit = { db: '', bukpohang: '', shindonga: '' };
+    if (!data.deposit || typeof data.deposit !== 'object') data.deposit = { db: '', bukpohang: '', bpTotalIntake: '', shindonga: '' };
     const refs = getFeeIntakeRefs(data);
     const has = (v) => String(v || '').replace(/[^0-9]/g, '') !== '';
     let changed = false;
@@ -6719,6 +6725,16 @@
     if (refs.db && has(data.deposit.db) && !has(refs.db.amount)) {
       refs.db.amount = String(parseSettleNum(data.deposit.db));
       changed = true;
+    }
+
+    // 2-0. 북포항 총입고비 → 내 개인 입고 금액(총입고비 - 김동욱 입고)
+    if (refs.bpIn && has(data.deposit.bpTotalIntake)) {
+      const kdInAmt = refs.kdIn ? parseSettleNum(refs.kdIn.amount) : 0;
+      const calcBpIn = parseSettleNum(data.deposit.bpTotalIntake) - kdInAmt;
+      if (calcBpIn >= 0 && refs.bpIn.amount !== String(calcBpIn)) {
+        refs.bpIn.amount = String(calcBpIn);
+        changed = true;
+      }
     }
 
     // 2. 북포항
@@ -6772,6 +6788,15 @@
     const has = (v) => String(v || '').replace(/[^0-9]/g, '') !== '';
     const dep = (data.deposit && typeof data.deposit === 'object') ? data.deposit : {};
     let changed = false;
+
+    // 북포항 총입고비가 입력돼 있으면 김동욱 입고 변경 시 북포항 내 개인 입고 금액 먼저 갱신
+    if (editedRow === refs.kdIn && has(dep.bpTotalIntake) && refs.bpIn) {
+      const myBpIn = parseSettleNum(dep.bpTotalIntake) - parseSettleNum(refs.kdIn.amount);
+      if (myBpIn >= 0) {
+        refs.bpIn.amount = String(myBpIn);
+        changed = true;
+      }
+    }
 
     // 북포항 그룹: 입금액 고정 상태에서 출동↔입고 유동 조정
     if (has(dep.bukpohang)) {
@@ -6901,7 +6926,7 @@
 
   function syncDepositAndFeeInputsToDom(cur) {
     if (!cur) return;
-    ['db', 'bukpohang', 'shindonga'].forEach(k => {
+    ['db', 'bukpohang', 'bpTotalIntake', 'shindonga'].forEach(k => {
       const el = document.getElementById('settleDepInp_' + k);
       if (el && cur.deposit && document.activeElement !== el) {
         el.value = fmtComma(cur.deposit[k] || '');
@@ -7108,7 +7133,7 @@
         const raw = inp.value.replace(/[^0-9]/g, '');
         inp.value = fmtComma(raw);
         const cur = getSettlementMonthData(settleCurrentMonth);
-        if (!cur.deposit || typeof cur.deposit !== 'object') cur.deposit = { db: '', bukpohang: '', shindonga: '' };
+        if (!cur.deposit || typeof cur.deposit !== 'object') cur.deposit = { db: '', bukpohang: '', bpTotalIntake: '', shindonga: '' };
         cur.deposit[col.key] = raw;
         if (col.key === 'db') {
           const refs = getFeeIntakeRefs(cur);
@@ -7128,6 +7153,50 @@
       });
       colEl.appendChild(lbl);
       colEl.appendChild(inp);
+
+      if (col.key === 'bukpohang') {
+        const subLbl = document.createElement('div');
+        subLbl.className = 'settle-deposit-lbl';
+        subLbl.style.marginTop = '6px';
+        subLbl.textContent = '총입고비';
+        const subInp = document.createElement('input');
+        subInp.type = 'text';
+        subInp.inputMode = 'numeric';
+        subInp.id = 'settleDepInp_bpTotalIntake';
+        subInp.className = 'settle-inp num';
+        subInp.placeholder = '총입고비';
+        subInp.style.textAlign = 'center';
+        subInp.value = fmtComma((data.deposit && data.deposit.bpTotalIntake) || '');
+        subInp.addEventListener('input', () => {
+          const raw = subInp.value.replace(/[^0-9]/g, '');
+          subInp.value = fmtComma(raw);
+          const cur = getSettlementMonthData(settleCurrentMonth);
+          if (!cur.deposit || typeof cur.deposit !== 'object') cur.deposit = { db: '', bukpohang: '', bpTotalIntake: '', shindonga: '' };
+          cur.deposit.bpTotalIntake = raw;
+          const refs = getFeeIntakeRefs(cur);
+          if (raw !== '' && refs.bpIn) {
+            const kdInAmt = refs.kdIn ? parseSettleNum(refs.kdIn.amount) : 0;
+            const myBpIn = parseSettleNum(raw) - kdInAmt;
+            if (myBpIn >= 0) {
+              refs.bpIn.amount = String(myBpIn);
+              rebalanceFromEdit(cur, refs.bpIn);
+              syncDepositAndFeeInputsToDom(cur);
+            }
+          }
+          saveSettlementMonthData(settleCurrentMonth, cur);
+          updateSettlementTotals(cur);
+        });
+        subInp.addEventListener('blur', () => {
+          const cur = getSettlementMonthData(settleCurrentMonth);
+          if (autoFillDepositBlanks(cur)) {
+            saveSettlementMonthData(settleCurrentMonth, cur);
+            renderSettlementModal();
+          }
+        });
+        colEl.appendChild(subLbl);
+        colEl.appendChild(subInp);
+      }
+
       depGrid.appendChild(colEl);
     });
     depBox.appendChild(depGrid);
@@ -7455,19 +7524,57 @@
   if (settlePrevMonthBtn) settlePrevMonthBtn.addEventListener('click', () => shiftSettleMonth(-1));
   if (settleNextMonthBtn) settleNextMonthBtn.addEventListener('click', () => shiftSettleMonth(1));
 
-  if (settleCopyBtn) {
-    settleCopyBtn.addEventListener('click', async () => {
+  const settleCopyDropdown = document.getElementById('settleCopyDropdown');
+  const settleCopyAllBtn = document.getElementById('settleCopyAllBtn');
+  const settleCopyKdwBtn = document.getElementById('settleCopyKdwBtn');
+
+  async function copySettleText(text, noticeMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      if (typeof showImportNotice === 'function') showImportNotice(noticeMsg, false);
+    } catch (e) {}
+  }
+
+  if (settleCopyBtn && settleCopyDropdown) {
+    settleCopyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = settleCopyDropdown.style.display === 'block';
+      settleCopyDropdown.style.display = isOpen ? 'none' : 'block';
+    });
+    document.addEventListener('click', (e) => {
+      if (!settleCopyDropdown.contains(e.target) && e.target !== settleCopyBtn) {
+        settleCopyDropdown.style.display = 'none';
+      }
+    });
+  }
+
+  if (settleCopyAllBtn) {
+    settleCopyAllBtn.addEventListener('click', async () => {
+      if (settleCopyDropdown) settleCopyDropdown.style.display = 'none';
       const data = getSettlementMonthData(settleCurrentMonth);
       const [y, m] = settleCurrentMonth.split('-');
       const lines = [`[${y}년 ${Number(m)}월 출동 정산]`];
       const dep = (data && data.deposit && typeof data.deposit === 'object') ? data.deposit : {};
       const depDb = parseSettleNum(dep.db);
       const depBp = parseSettleNum(dep.bukpohang);
+      const depBpTotIn = parseSettleNum(dep.bpTotalIntake);
       const depSd = parseSettleNum(dep.shindonga);
-      if (depDb || depBp || depSd) {
+      if (depDb || depBp || depSd || depBpTotIn) {
         lines.push('');
         lines.push('■ 입금');
         lines.push(`- DB: ${depDb.toLocaleString('ko-KR')}원 / 북포항: ${depBp.toLocaleString('ko-KR')}원 / 신동아: ${depSd.toLocaleString('ko-KR')}원`);
+        if (depBpTotIn) lines.push(`- 북포항 총입고비: ${depBpTotIn.toLocaleString('ko-KR')}원`);
         lines.push(`입금 합계: ${(depDb + depBp + depSd).toLocaleString('ko-KR')}원`);
       }
       let grand = 0;
@@ -7487,20 +7594,32 @@
       });
       lines.push('');
       lines.push(`총 합계: ${grand.toLocaleString('ko-KR')}원`);
-      const text = lines.join('\n');
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-        if (typeof showImportNotice === 'function') showImportNotice('출동 정산 내역을 복사했어요!', false);
-      } catch (e) {}
+      await copySettleText(lines.join('\n'), '출동 정산 전체 내역을 복사했어요!');
+    });
+  }
+
+  if (settleCopyKdwBtn) {
+    settleCopyKdwBtn.addEventListener('click', async () => {
+      if (settleCopyDropdown) settleCopyDropdown.style.display = 'none';
+      const data = getSettlementMonthData(settleCurrentMonth);
+      const [y, m] = settleCurrentMonth.split('-');
+      const refs = getFeeIntakeRefs(data);
+      const feeCnt = refs.kdFee ? parseSettleNum(refs.kdFee.count) : 0;
+      const feeAmt = refs.kdFee ? parseSettleNum(refs.kdFee.amount) : 0;
+      const inCnt = refs.kdIn ? parseSettleNum(refs.kdIn.count) : 0;
+      const inAmt = refs.kdIn ? parseSettleNum(refs.kdIn.amount) : 0;
+      const incAmt = refs.kdIn ? parseSettleNum(refs.kdIn.incentive) : 0;
+      const total = feeAmt + inAmt + incAmt;
+      const lines = [
+        `[${y}년 ${Number(m)}월 김동욱 정산]`,
+        `- 출동: ${feeCnt}개 / ${feeAmt.toLocaleString('ko-KR')}원`,
+        `- 입고: ${inCnt}대 / ${inAmt.toLocaleString('ko-KR')}원`,
+      ];
+      if (!refs.kdIn || !refs.kdIn.hideIncentive || incAmt > 0) {
+        lines.push(`- 인센티브: ${incAmt.toLocaleString('ko-KR')}원`);
+      }
+      lines.push(`합계: ${total.toLocaleString('ko-KR')}원`);
+      await copySettleText(lines.join('\n'), '김동욱 정산 내역을 복사했어요!');
     });
   }
 
