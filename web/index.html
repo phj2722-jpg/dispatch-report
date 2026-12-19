@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 김동욱 인센티브 칸을 지우고 다시 넣을 수 있게 수정했습니다">
+<meta name="update-notes" content="• 도로 그리기에 주차장(유형1~5)을 추가했습니다">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -1481,18 +1481,32 @@
       <div style="display:flex; gap:10px; align-items:flex-start; margin-bottom:8px;">
         <div style="flex:1; min-width:0;">
           <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">진행 방향</div>
-          <div id="roadMenuDir" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
-            <button type="button" class="chip" data-road-dir="oneway" style="font-size:12px; padding:5px 12px;">편도</button>
-            <button type="button" class="chip active" data-road-dir="twoway" style="font-size:12px; padding:5px 12px;">왕복</button>
+          <div id="roadMenuDir" style="display:flex; flex-wrap:nowrap; gap:5px; margin-bottom:8px;">
+            <button type="button" class="chip" data-road-dir="oneway" style="font-size:12px; padding:5px 10px; white-space:nowrap;">편도</button>
+            <button type="button" class="chip active" data-road-dir="twoway" style="font-size:12px; padding:5px 10px; white-space:nowrap;">왕복</button>
+            <button type="button" class="chip" data-road-dir="parking" style="font-size:12px; padding:5px 10px; white-space:nowrap;">주차장</button>
           </div>
-          <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">차로 수 (편도 기준)</div>
-          <div id="roadMenuLanes" style="display:flex; flex-wrap:wrap; gap:5px;">
-            <button type="button" class="chip" data-lanes="1" style="font-size:12px; padding:5px 9px;">1차로</button>
-            <button type="button" class="chip active" data-lanes="2" style="font-size:12px; padding:5px 9px;">2차로</button>
-            <button type="button" class="chip" data-lanes="3" style="font-size:12px; padding:5px 9px;">3차로</button>
-            <button type="button" class="chip" data-lanes="4" style="font-size:12px; padding:5px 9px;">4차로</button>
-            <button type="button" class="chip" data-lanes="5" style="font-size:12px; padding:5px 9px;">5차로</button>
-            <button type="button" class="chip" data-lanes="6" style="font-size:12px; padding:5px 9px;">6차로</button>
+          <div id="roadMenuLanesWrap">
+            <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">차로 수 (편도 기준)</div>
+            <div id="roadMenuLanes" style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button type="button" class="chip" data-lanes="1" style="font-size:12px; padding:5px 9px;">1차로</button>
+              <button type="button" class="chip active" data-lanes="2" style="font-size:12px; padding:5px 9px;">2차로</button>
+              <button type="button" class="chip" data-lanes="3" style="font-size:12px; padding:5px 9px;">3차로</button>
+              <button type="button" class="chip" data-lanes="4" style="font-size:12px; padding:5px 9px;">4차로</button>
+              <button type="button" class="chip" data-lanes="5" style="font-size:12px; padding:5px 9px;">5차로</button>
+              <button type="button" class="chip" data-lanes="6" style="font-size:12px; padding:5px 9px;">6차로</button>
+            </div>
+          </div>
+          <div id="roadMenuParkingWrap" style="display:none;">
+            <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">주차장 유형</div>
+            <div id="roadMenuParkingType" style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button type="button" class="chip active" data-parking-type="parking_double" data-parking-label="유형1" data-parking-desc="양면 직각" style="font-size:12px; padding:5px 9px;">유형1</button>
+              <button type="button" class="chip" data-parking-type="parking_single" data-parking-label="유형2" data-parking-desc="단면 직각" style="font-size:12px; padding:5px 9px;">유형2</button>
+              <button type="button" class="chip" data-parking-type="parking_parallel" data-parking-label="유형3" data-parking-desc="평행 주차" style="font-size:12px; padding:5px 9px;">유형3</button>
+              <button type="button" class="chip" data-parking-type="parking_angled" data-parking-label="유형4" data-parking-desc="사선 주차" style="font-size:12px; padding:5px 9px;">유형4</button>
+              <button type="button" class="chip" data-parking-type="parking_cross" data-parking-label="유형5" data-parking-desc="십자 통로" style="font-size:12px; padding:5px 9px;">유형5</button>
+            </div>
+            <div id="roadMenuParkingDesc" style="font-size:11px; color:var(--text-muted); margin-top:5px;">유형1 · 양면 직각</div>
           </div>
         </div>
         <div style="width:112px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:3px;">
@@ -1500,13 +1514,15 @@
           <div id="roadMenuPreviewLabel" style="font-size:10.5px; color:var(--text-muted); font-weight:700; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:112px;">도로 형태 선택</div>
         </div>
       </div>
-      <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">도로 형태</div>
-      <div id="roadMenuType" style="display:flex; flex-wrap:wrap; gap:5px;">
-        <button type="button" class="chip active" data-road-type="straight_v" data-road-label="직선" style="font-size:12px; padding:5px 10px;">직선</button>
-        <button type="button" class="chip" data-road-type="t_bottom" data-road-label="삼거리" style="font-size:12px; padding:5px 10px;">삼거리</button>
-        <button type="button" class="chip" data-road-type="cross4" data-road-label="사거리" style="font-size:12px; padding:5px 10px;">사거리</button>
-        <button type="button" class="chip" data-road-type="cross5" data-road-label="오거리" style="font-size:12px; padding:5px 10px;">오거리</button>
-        <button type="button" class="chip" data-road-type="cross6" data-road-label="육거리" style="font-size:12px; padding:5px 10px;">육거리</button>
+      <div id="roadMenuTypeWrap">
+        <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">도로 형태</div>
+        <div id="roadMenuType" style="display:flex; flex-wrap:wrap; gap:5px;">
+          <button type="button" class="chip active" data-road-type="straight_v" data-road-label="직선" style="font-size:12px; padding:5px 10px;">직선</button>
+          <button type="button" class="chip" data-road-type="t_bottom" data-road-label="삼거리" style="font-size:12px; padding:5px 10px;">삼거리</button>
+          <button type="button" class="chip" data-road-type="cross4" data-road-label="사거리" style="font-size:12px; padding:5px 10px;">사거리</button>
+          <button type="button" class="chip" data-road-type="cross5" data-road-label="오거리" style="font-size:12px; padding:5px 10px;">오거리</button>
+          <button type="button" class="chip" data-road-type="cross6" data-road-label="육거리" style="font-size:12px; padding:5px 10px;">육거리</button>
+        </div>
       </div>
     </div>
     <textarea id="aiTextSketchInput" rows="2" placeholder="AI로 그릴 때만 입력 (비워두면 위 선택대로 바로 그려요)" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:10px; font-size:13.5px; line-height:1.45; resize:vertical; margin-top:8px; margin-bottom:4px; font-family:inherit;"></textarea>
@@ -2603,12 +2619,22 @@
 
     // Split strokes into layers around cars so later strokes draw ON TOP of cars,
     // while eraser strokes only erase strokes (never vehicles).
+    const vScale = getSketchVehicleScale();
     let i = 0;
     while (i < sceneItems.length) {
       const item = sceneItems[i];
       if (item.type === 'car') {
         const kind = item.kind || (item.isMy ? 'my' : 'ot');
-        drawVehicleStamp(ctx, item.x, item.y, (item.angleDeg * Math.PI) / 180, kind, showSelection && item === selectedCar, null, item.customColor);
+        const useScale = (vScale !== 1 && !(kind && kind.startsWith('sig-'))) ? vScale : 1;
+        if (useScale !== 1) {
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          ctx.scale(useScale, useScale);
+          drawVehicleStamp(ctx, 0, 0, (item.angleDeg * Math.PI) / 180, kind, showSelection && item === selectedCar, null, item.customColor);
+          ctx.restore();
+        } else {
+          drawVehicleStamp(ctx, item.x, item.y, (item.angleDeg * Math.PI) / 180, kind, showSelection && item === selectedCar, null, item.customColor);
+        }
         i++;
       } else if (item.type === 'crosswalk') {
         const dx = item.x2 - item.x1;
@@ -4171,12 +4197,17 @@
     // Do not close on backdrop tap so mobile touch release never dismisses the modal
   });
 
+  function getSketchVehicleScale() {
+    return sceneItems.some(it => it && it.type === 'stroke' && it.isParking) ? 1.5 : 1;
+  }
+
   function findCarAt(x, y) {
     for (let i = sceneItems.length - 1; i >= 0; i--) {
       const it = sceneItems[i];
       if (it.type === 'car') {
         const kind = it.kind || (it.isMy ? 'my' : 'ot');
-        const reach = (kind === 'bus' || kind === 'dump') ? 92 : (kind === 'porter' ? 70 : 58);
+        const vScale = (kind && kind.startsWith('sig-')) ? 1 : getSketchVehicleScale();
+        const reach = ((kind === 'bus' || kind === 'dump') ? 92 : (kind === 'porter' ? 70 : 58)) * vScale;
         if (Math.hypot(x - it.x, y - it.y) <= reach) {
           return it;
         }
@@ -8301,15 +8332,17 @@
     const hasCenter = spec.hasCenterLine !== false;
     const pad = 34;
 
-    const addLine = (pts, color, dashed, straight, width) => {
-      sceneItems.push({
+    const addLine = (pts, color, dashed, straight, width, isParkingLine) => {
+      const item = {
         type: 'stroke',
         color: color || '#181B20',
         width: width || 5,
         dashed: !!dashed,
         straight: straight !== false,
         points: pts.map(p => ({ x: Math.round(p[0]), y: Math.round(p[1]) }))
-      });
+      };
+      if (isParkingLine) item.isParking = true;
+      sceneItems.push(item);
     };
 
     const addArrowHead = (x, y, angRad, color) => {
@@ -8340,6 +8373,101 @@
       LANE_POLY = 100;
     }
     if (!spec.skipRoads) {
+    if (roadType.startsWith('parking_')) {
+      const bayW = 104;
+      const bayD = 180;
+      const aisleH = 200;
+      if (roadType === 'parking_double') {
+        const count = 8, totalW = count * bayW;
+        const x0 = Math.round((cw - totalW) / 2), x1 = x0 + totalW;
+        const totalH = bayD * 2 + aisleH;
+        const topY = Math.round((ch - totalH) / 2), botY = topY + totalH;
+        addLine([[x0, topY], [x1, topY]], '#181B20', false, true, 5, true);
+        addLine([[x0, topY + bayD], [x1, topY + bayD]], '#181B20', false, true, 4, true);
+        addLine([[x0, botY - bayD], [x1, botY - bayD]], '#181B20', false, true, 4, true);
+        addLine([[x0, botY], [x1, botY]], '#181B20', false, true, 5, true);
+        for (let i = 0; i <= count; i++) {
+          const bx = x0 + i * bayW;
+          addLine([[bx, topY], [bx, topY + bayD]], '#181B20', false, true, 4, true);
+          addLine([[bx, botY - bayD], [bx, botY]], '#181B20', false, true, 4, true);
+        }
+        addLine([[x0, cy], [x1, cy]], '#94A3B8', true, true, 3, true);
+      } else if (roadType === 'parking_single') {
+        const count = 8, totalW = count * bayW;
+        const x0 = Math.round((cw - totalW) / 2), x1 = x0 + totalW;
+        const totalH = bayD + aisleH;
+        const topY = Math.round((ch - totalH) / 2), botY = topY + totalH;
+        addLine([[x0, topY], [x1, topY]], '#181B20', false, true, 5, true);
+        addLine([[x0, botY - bayD], [x1, botY - bayD]], '#181B20', false, true, 4, true);
+        addLine([[x0, botY], [x1, botY]], '#181B20', false, true, 5, true);
+        for (let i = 0; i <= count; i++) {
+          const bx = x0 + i * bayW;
+          addLine([[bx, botY - bayD], [bx, botY]], '#181B20', false, true, 4, true);
+        }
+        addLine([[x0, topY + aisleH / 2], [x1, topY + aisleH / 2]], '#94A3B8', true, true, 3, true);
+      } else if (roadType === 'parking_parallel') {
+        const pBayW = 104, pBayH = 186;
+        const pAisleW = 200;
+        const count = 4, totalH = count * pBayH;
+        const y0 = Math.round((ch - totalH) / 2), y1 = y0 + totalH;
+        const totalW = pBayW * 2 + pAisleW;
+        const leftX = Math.round((cw - totalW) / 2), rightX = leftX + totalW;
+        addLine([[leftX, y0], [leftX, y1]], '#181B20', false, true, 5, true);
+        addLine([[leftX + pBayW, y0], [leftX + pBayW, y1]], '#181B20', false, true, 4, true);
+        addLine([[rightX - pBayW, y0], [rightX - pBayW, y1]], '#181B20', false, true, 4, true);
+        addLine([[rightX, y0], [rightX, y1]], '#181B20', false, true, 5, true);
+        for (let i = 0; i <= count; i++) {
+          const by = y0 + i * pBayH;
+          addLine([[leftX, by], [leftX + pBayW, by]], '#181B20', false, true, 4, true);
+          addLine([[rightX - pBayW, by], [rightX, by]], '#181B20', false, true, 4, true);
+        }
+        addLine([[cx, y0], [cx, y1]], '#94A3B8', true, true, 3, true);
+      } else if (roadType === 'parking_angled') {
+        const dx = 84, count = 7;
+        const totalW = count * bayW + dx;
+        const x0 = Math.round((cw - totalW) / 2), x1 = x0 + totalW;
+        const totalH = bayD * 2 + aisleH;
+        const topY = Math.round((ch - totalH) / 2), botY = topY + totalH;
+        addLine([[x0 + dx, topY], [x1, topY]], '#181B20', false, true, 5, true);
+        addLine([[x0, topY + bayD], [x1 - dx, topY + bayD]], '#181B20', false, true, 4, true);
+        addLine([[x0 + dx, botY - bayD], [x1, botY - bayD]], '#181B20', false, true, 4, true);
+        addLine([[x0, botY], [x1 - dx, botY]], '#181B20', false, true, 5, true);
+        for (let i = 0; i <= count; i++) {
+          const bxTop = x0 + dx + i * bayW;
+          addLine([[bxTop, topY], [bxTop - dx, topY + bayD]], '#181B20', false, true, 4, true);
+          const bxBot = x0 + i * bayW;
+          addLine([[bxBot, botY], [bxBot + dx, botY - bayD]], '#181B20', false, true, 4, true);
+        }
+        addLine([[x0, cy], [x1, cy]], '#94A3B8', true, true, 3, true);
+      } else if (roadType === 'parking_cross') {
+        const crossAisle = Math.round(bayD * 1.3);
+        const sideCount = 3, sideW = sideCount * bayW;
+        const aisleHalfW = crossAisle / 2;
+        const totalW = sideW * 2 + crossAisle;
+        const x0 = Math.round((cw - totalW) / 2), x1 = x0 + totalW;
+        const leftEnd = cx - aisleHalfW, rightStart = cx + aisleHalfW;
+        const totalH = bayD * 2 + crossAisle;
+        const topY = Math.round((ch - totalH) / 2), botY = topY + totalH;
+        addLine([[x0, topY], [leftEnd, topY]], '#181B20', false, true, 5, true);
+        addLine([[x0, topY + bayD], [leftEnd, topY + bayD]], '#181B20', false, true, 4, true);
+        addLine([[rightStart, topY], [x1, topY]], '#181B20', false, true, 5, true);
+        addLine([[rightStart, topY + bayD], [x1, topY + bayD]], '#181B20', false, true, 4, true);
+        addLine([[x0, botY - bayD], [leftEnd, botY - bayD]], '#181B20', false, true, 4, true);
+        addLine([[x0, botY], [leftEnd, botY]], '#181B20', false, true, 5, true);
+        addLine([[rightStart, botY - bayD], [x1, botY - bayD]], '#181B20', false, true, 4, true);
+        addLine([[rightStart, botY], [x1, botY]], '#181B20', false, true, 5, true);
+        for (let i = 0; i <= sideCount; i++) {
+          const lx = x0 + i * bayW;
+          const rx = rightStart + i * bayW;
+          addLine([[lx, topY], [lx, topY + bayD]], '#181B20', false, true, 4, true);
+          addLine([[rx, topY], [rx, topY + bayD]], '#181B20', false, true, 4, true);
+          addLine([[lx, botY - bayD], [lx, botY]], '#181B20', false, true, 4, true);
+          addLine([[rx, botY - bayD], [rx, botY]], '#181B20', false, true, 4, true);
+        }
+        addLine([[x0, cy], [x1, cy]], '#94A3B8', true, true, 3, true);
+        addLine([[cx, topY], [cx, botY]], '#94A3B8', true, true, 3, true);
+      }
+    } else {
     const drawHDividers = (x1, x2) => {
       if (x2 - x1 < 40) return;
       if (isOneWay) {
@@ -8484,6 +8612,7 @@
       addLine([[pad, cy - halfH], [cw - pad, cy - halfH]], '#181B20', false, true, 6);
       addLine([[pad, cy + halfH], [cw - pad, cy + halfH]], '#181B20', false, true, 6);
       drawHDividers(pad, cw - pad);
+    }
     }
     }
 
@@ -8804,8 +8933,22 @@ ${description}
   let selectedRoadMenuType = 'straight_v';
   let selectedRoadMenuLabel = '직선';
   let selectedRoadMenuLanes = 2;
+  let selectedParkingType = 'parking_double';
+  let selectedParkingLabel = '유형1';
+  let selectedParkingDesc = '양면 직각';
   const roadMenuPreviewCanvas = document.getElementById('roadMenuPreviewCanvas');
   const roadMenuPreviewLabel = document.getElementById('roadMenuPreviewLabel');
+  const roadMenuLanesWrap = document.getElementById('roadMenuLanesWrap');
+  const roadMenuTypeWrap = document.getElementById('roadMenuTypeWrap');
+  const roadMenuParkingWrap = document.getElementById('roadMenuParkingWrap');
+  const roadMenuParkingDesc = document.getElementById('roadMenuParkingDesc');
+  function syncRoadMenuModeUI() {
+    const isParking = selectedRoadMenuDir === 'parking';
+    if (roadMenuLanesWrap) roadMenuLanesWrap.style.display = isParking ? 'none' : '';
+    if (roadMenuTypeWrap) roadMenuTypeWrap.style.display = isParking ? 'none' : '';
+    if (roadMenuParkingWrap) roadMenuParkingWrap.style.display = isParking ? '' : 'none';
+    if (roadMenuParkingDesc) roadMenuParkingDesc.textContent = `${selectedParkingLabel} · ${selectedParkingDesc}`;
+  }
   function renderRoadMenuPreview() {
     if (!roadMenuPreviewCanvas) return;
     const pCtx = roadMenuPreviewCanvas.getContext('2d');
@@ -8815,10 +8958,11 @@ ${description}
     pCtx.clearRect(0, 0, pw, ph);
     pCtx.fillStyle = '#F8FAFC';
     pCtx.fillRect(0, 0, pw, ph);
+    const isParking = selectedRoadMenuDir === 'parking';
     const isOneWayDir = selectedRoadMenuDir === 'oneway';
-    const dirLabel = isOneWayDir ? '편도' : '왕복';
+    const dirLabel = isParking ? '주차장' : (isOneWayDir ? '편도' : '왕복');
     const n = Math.max(1, Math.min(6, selectedRoadMenuLanes || 2));
-    if (!selectedRoadMenuType) {
+    if (!isParking && !selectedRoadMenuType) {
       pCtx.fillStyle = '#94A3B8';
       pCtx.font = '700 22px Pretendard, "Malgun Gothic", sans-serif';
       pCtx.textAlign = 'center';
@@ -8827,7 +8971,11 @@ ${description}
       if (roadMenuPreviewLabel) roadMenuPreviewLabel.textContent = `${dirLabel} ${n}차로 · 형태 선택`;
       return;
     }
-    const spec = {
+    const spec = isParking ? {
+      roadType: selectedParkingType,
+      isParking: true,
+      vehicles: []
+    } : {
       roadType: selectedRoadMenuType,
       oneWay: isOneWayDir,
       hasCenterLine: !isOneWayDir,
@@ -8835,9 +8983,11 @@ ${description}
       lanesH: isOneWayDir ? n : n * 2,
       vehicles: []
     };
-    if (selectedRoadMenuType === 'cross5') spec.armLanesPerSide = [n, n, n, n, n];
-    else if (selectedRoadMenuType === 'cross6') spec.armLanesPerSide = [n, n, n, n, n, n];
-    else if (selectedRoadMenuType === 'roundabout') spec.armLanesPerSide = [n, n, n, n];
+    if (!isParking) {
+      if (selectedRoadMenuType === 'cross5') spec.armLanesPerSide = [n, n, n, n, n];
+      else if (selectedRoadMenuType === 'cross6') spec.armLanesPerSide = [n, n, n, n, n, n];
+      else if (selectedRoadMenuType === 'roundabout') spec.armLanesPerSide = [n, n, n, n];
+    }
     const savedScene = sceneItems;
     sceneItems = [];
     buildStructuredRoadSketch(spec);
@@ -8868,13 +9018,29 @@ ${description}
       pCtx.stroke();
       pCtx.restore();
     });
-    if (roadMenuPreviewLabel) roadMenuPreviewLabel.textContent = `${dirLabel} ${n}차로 · ${selectedRoadMenuLabel}`;
+    if (roadMenuPreviewLabel) {
+      roadMenuPreviewLabel.textContent = isParking
+        ? `주차장 · ${selectedParkingLabel}`
+        : `${dirLabel} ${n}차로 · ${selectedRoadMenuLabel}`;
+    }
   }
   document.querySelectorAll('#roadMenuDir .chip[data-road-dir]').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#roadMenuDir .chip').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       selectedRoadMenuDir = btn.getAttribute('data-road-dir') || 'twoway';
+      syncRoadMenuModeUI();
+      renderRoadMenuPreview();
+    });
+  });
+  document.querySelectorAll('#roadMenuParkingType .chip[data-parking-type]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#roadMenuParkingType .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedParkingType = btn.getAttribute('data-parking-type') || 'parking_double';
+      selectedParkingLabel = btn.getAttribute('data-parking-label') || '유형1';
+      selectedParkingDesc = btn.getAttribute('data-parking-desc') || '양면 직각';
+      if (roadMenuParkingDesc) roadMenuParkingDesc.textContent = `${selectedParkingLabel} · ${selectedParkingDesc}`;
       renderRoadMenuPreview();
     });
   });
@@ -8906,8 +9072,26 @@ ${description}
   if (aiTextSketchRun) {
     aiTextSketchRun.addEventListener('click', () => {
       const desc = (aiTextSketchInput.value || '').trim();
+      const isParking = selectedRoadMenuDir === 'parking';
       const isOneWayDir = selectedRoadMenuDir === 'oneway';
       const dirLabel = isOneWayDir ? '편도' : '왕복';
+      if (isParking && !desc) {
+        const spec = {
+          roadType: selectedParkingType,
+          isParking: true,
+          vehicles: []
+        };
+        aiTextSketchModal.classList.remove('open');
+        pushHistory();
+        sceneItems = [];
+        buildStructuredRoadSketch(spec);
+        selectedCar = null;
+        renderSketch();
+        saveSketch();
+        if (aiExampleStatus) aiExampleStatus.textContent = '';
+        showSketchToast(`🅿️ 주차장(${selectedParkingLabel} · ${selectedParkingDesc})을 그렸어요!`);
+        return;
+      }
       if (selectedRoadMenuType && !desc) {
         const n = Math.max(1, Math.min(6, selectedRoadMenuLanes || 2));
         const spec = {
