@@ -1,5 +1,7 @@
 {
-  "version": "1.10",
-  "url": "https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.10.apk",
-  "notes": "APK 재설치 필요 시 설명·다운로드 URL 팝업 안내 기능 추가"
+  "version": "1.11",
+  "versionCode": 12,
+  "url": "https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.11.apk",
+  "sha256": "fb400f2906f49d194dc02368582b0f90370521c1ab6bd83150d2cd567b4e6db8",
+  "notes": "뒤로가기 시 열린 창부터 닫고, 메인 화면에서는 두 번 눌러 앱 완전 종료"
 }
