@@ -10973,51 +10973,152 @@ ${description}
 })();
 
 (function initAndroidBackForModals() {
-  if (typeof MutationObserver === 'undefined' || !window.history || !history.pushState) return;
+  // 뒤로가기 처리 (v1.11) ---------------------------------------------------
+  // 앱(안드로이드)은 뒤로가기를 누를 때 window.__closeTopModalFromBack() 을 부른다.
+  //  - 열려 있는 창(모달·드롭다운·팝오버)이 있으면 가장 위의 창 하나만 닫고 true
+  //  - 닫을 창이 없거나, 미로그인 필수 로그인 창·승인 대기/사용중지 잠금 화면이면 false
+  //    → 앱은 false 를 받으면 "두 번 눌러 종료" 흐름으로 간다.
+  const DP_PROF_KEY_FOR_BACK = 'dispatch_v1_dispatch_user_profile_v1';
+
+  function isProfileLoggedIn() {
+    try {
+      const raw = localStorage.getItem(DP_PROF_KEY_FOR_BACK);
+      if (!raw) return false;
+      const p = JSON.parse(raw);
+      if (!p || !p.name || !p.phone) return false;
+      const d = new Date();
+      const month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      const ld = String(p.loginDate || '');
+      if (ld && ld.slice(0, 7) !== month) return false; // 매월 1일 자정 자동 로그아웃 상태
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // 미로그인 상태에서 뜨는 필수 로그인 창은 뒤로가기로 닫지 않는다.
+  function isForcedLoginModal(el) {
+    return !!(el && el.id === 'dispatchProfileModal' && !isProfileLoggedIn());
+  }
+
+  // 승인 대기·사용중지 잠금 화면(또는 미로그인 필수 로그인 창)이면 뒤로가기로 아무것도 닫지 않는다.
+  function isAccessLocked() {
+    const lock = document.getElementById('dpAccessLockOverlay');
+    if (lock && lock.style.display && lock.style.display !== 'none') return true;
+    const prof = document.getElementById('dispatchProfileModal');
+    if (prof && prof.classList.contains('open') && isForcedLoginModal(prof)) return true;
+    return false;
+  }
+
+  // 열려 있는 모달을 연 순서대로 추적한다 (뒤에 있을수록 위의 창).
   const openModalStack = [];
-  let modalHistoryDepth = (history.state && typeof history.state.__modalDepth === 'number') ? history.state.__modalDepth : 0;
+  const canUseHistory = !!(window.history && history.pushState && typeof MutationObserver !== 'undefined');
+  let modalHistoryDepth = 0; // 브라우저·미니앱 뒤로가기용으로 쌓은 히스토리 칸 수
+  let suppressHistoryGo = 0;
 
-  const observer = new MutationObserver((mutations) => {
-    let closedCount = 0;
-    const seen = new Set();
-    for (const m of mutations) {
-      const el = m.target;
-      if (!el || seen.has(el)) continue;
-      seen.add(el);
-      if (el.id === 'dpProfileModal') continue;
-      const isOpen = el.classList.contains('open');
-      const idx = openModalStack.indexOf(el);
-      if (isOpen && idx === -1) {
-        openModalStack.push(el);
+  function trackedOpenCount() {
+    return openModalStack.filter(el => el.classList.contains('open') && el.__dpBackTracked).length;
+  }
+
+  function reconcileHistory() {
+    if (!canUseHistory || suppressHistoryGo) return;
+    const desired = trackedOpenCount();
+    if (desired === modalHistoryDepth) return;
+    if (desired > modalHistoryDepth) {
+      while (modalHistoryDepth < desired) {
         modalHistoryDepth++;
-        try {
-          history.pushState({ __modalDepth: modalHistoryDepth }, '');
-        } catch (_) {}
-      } else if (!isOpen && idx !== -1) {
-        openModalStack.splice(idx, 1);
-        closedCount++;
+        try { history.pushState({ __modalDepth: modalHistoryDepth }, ''); } catch (_) {}
       }
+    } else {
+      const diff = desired - modalHistoryDepth; // 음수
+      modalHistoryDepth = desired;
+      suppressHistoryGo = 1;
+      try { history.go(diff); } catch (_) { suppressHistoryGo = 0; }
     }
-    if (closedCount > 0 && modalHistoryDepth > openModalStack.length) {
-      const diff = modalHistoryDepth - openModalStack.length;
-      try {
-        history.go(-diff);
-      } catch (_) {}
-    }
-  });
+  }
 
-  document.querySelectorAll('.modal-backdrop').forEach((el) => {
-    observer.observe(el, { attributes: true, attributeFilter: ['class'] });
-  });
+  function closeTopWindowFromBack() {
+    // 승인 대기/사용중지 잠금 화면(또는 미로그인 필수 로그인 창)은 닫지 않는다.
+    if (isAccessLocked()) return false;
 
-  window.addEventListener('popstate', (e) => {
-    const targetDepth = (e.state && typeof e.state.__modalDepth === 'number') ? e.state.__modalDepth : 0;
-    modalHistoryDepth = targetDepth;
-    while (openModalStack.length > modalHistoryDepth) {
-      const top = openModalStack.pop();
-      if (top) top.classList.remove('open');
+    // 1) 모달 위에 뜨는 팝오버·드롭다운부터 닫는다.
+    const stampPop = document.getElementById('stampColorPopover');
+    if (stampPop && stampPop.style.display && stampPop.style.display !== 'none') {
+      stampPop.style.display = 'none';
+      return true;
     }
-  });
+    const settleDrop = document.getElementById('settleCopyDropdown');
+    if (settleDrop && settleDrop.style.display === 'block') {
+      settleDrop.style.display = 'none';
+      return true;
+    }
+    const topbarDrop = document.getElementById('topbarMenuDropdown');
+    if (topbarDrop && topbarDrop.classList.contains('open')) {
+      topbarDrop.classList.remove('open');
+      topbarDrop.setAttribute('aria-hidden', 'true');
+      const topbarBtn = document.getElementById('topbarMenuBtn');
+      if (topbarBtn) topbarBtn.setAttribute('aria-expanded', 'false');
+      return true;
+    }
+
+    // 2) 열려 있는 모달 중 가장 위의 창 1개만 닫는다.
+    const open = openModalStack.filter(el => el.classList.contains('open'));
+    document.querySelectorAll('.modal-backdrop.open').forEach(el => {
+      if (open.indexOf(el) === -1) open.push(el);
+    });
+    if (!open.length) return false;
+    const top = open[open.length - 1];
+    if (isForcedLoginModal(top)) return false;
+    top.classList.remove('open');
+    return true;
+  }
+
+  window.__closeTopModalFromBack = function () {
+    try { return !!closeTopWindowFromBack(); } catch (e) { return false; }
+  };
+
+  if (canUseHistory) {
+    modalHistoryDepth = (history.state && typeof history.state.__modalDepth === 'number') ? history.state.__modalDepth : 0;
+
+    // 스크립트가 늦게 붙기 전에 이미 열려 있던 창도 스택에 넣는다.
+    document.querySelectorAll('.modal-backdrop.open').forEach((el) => {
+      openModalStack.push(el);
+      el.__dpBackTracked = !isForcedLoginModal(el);
+    });
+
+    const observer = new MutationObserver((mutations) => {
+      const seen = new Set();
+      for (const m of mutations) {
+        const el = m.target;
+        if (!el || seen.has(el)) continue;
+        seen.add(el);
+        if (!el.classList || !el.classList.contains('modal-backdrop')) continue;
+        const isOpen = el.classList.contains('open');
+        const idx = openModalStack.indexOf(el);
+        if (isOpen && idx === -1) {
+          openModalStack.push(el);
+          el.__dpBackTracked = !isForcedLoginModal(el);
+        } else if (!isOpen && idx !== -1) {
+          openModalStack.splice(idx, 1);
+          el.__dpBackTracked = false;
+        }
+      }
+      reconcileHistory();
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach((el) => {
+      observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+
+    window.addEventListener('popstate', (e) => {
+      if (suppressHistoryGo) { suppressHistoryGo = 0; return; }
+      const targetDepth = (e.state && typeof e.state.__modalDepth === 'number') ? e.state.__modalDepth : 0;
+      modalHistoryDepth = targetDepth;
+      // 브라우저·미니앱에서 뒤로가기를 눌렀을 때: 열린 창을 위에서부터 닫는다.
+      let guard = 12;
+      while (trackedOpenCount() > targetDepth && guard-- > 0) {
+        if (!closeTopWindowFromBack()) break;
+      }
+    });
+  }
 })();
 </script>
 </body>

@@ -5,22 +5,30 @@
 
 ## 다운로드
 
-**[출동보고서 APK 내려받기 (최신 버전)](https://github.com/phj2722-jpg/dispatch-report/releases/latest/download/dispatch-report.apk)**
+**[출동보고서 APK 내려받기 (v1.11)](https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.11.apk)**
 
-- 파일 이름: `dispatch-report.apk` (설치하면 앱 이름은 **출동 보고서**)
-- 버전 1.5 · 안드로이드 7.0(API 24) 이상
-- 파일 크기 약 255 KB (260,642 바이트)
-- 버전별 파일: [v1.2 `dispatch-report-v1.2.apk`](https://github.com/phj2722-jpg/dispatch-report/releases/download/v1.2/dispatch-report-v1.2.apk) · [지난 버전 보기](https://github.com/phj2722-jpg/dispatch-report/releases)
+- 파일 이름: `dispatch-report-v1.11.apk` (설치하면 앱 이름은 **출동 보고서**)
+- 버전 1.11 · 안드로이드 7.0(API 24) 이상
+- 파일 크기 약 282 KB (288,197 바이트)
+- 지난 버전 파일: [`apk/` 폴더](https://github.com/phj2722-jpg/dispatch-report/tree/main/apk) · [지난 릴리스 보기](https://github.com/phj2722-jpg/dispatch-report/releases)
 
 ## 설치 방법
 
 1. 위 링크를 휴대폰에서 엽니다. (PC에서 받았다면 휴대폰으로 파일을 옮깁니다.)
-2. 내려받은 `dispatch-report.apk`를 실행합니다.
+2. 내려받은 `dispatch-report-v1.11.apk`를 실행합니다.
 3. "출처를 알 수 없는 앱" 설치 허용을 묻는 화면이 나오면, 설정에서 **Chrome(또는 파일 앱)** 의 허용을 켜고 다시 실행합니다.
 4. 설치 후 홈 화면의 **출동 보고서** 아이콘으로 실행합니다.
 
-> 이전 버전이 설치되어 있다면 앱을 지우지 말고 그대로 덮어 설치하세요. 앱에 저장해 둔 입력값이 유지됩니다.
-> (같은 서명 키로 빌드되어 있습니다.)
+> **v1.11 서명 안내** — v1.11 APK는 새 서명 키로 빌드되어 v1.10 위에 덮어 설치되지 않습니다.
+> 지금 쓰는 v1.10 앱에 저장된 정산·저장 내역을 지키려면 **앱을 삭제하지 말고 그대로 두세요.**
+> 화면(웹) 기능은 앱을 열 때 자동으로 최신으로 바뀝니다. 새로 설치하는 기기에서는 v1.11을 설치하면 됩니다.
+
+## 버전 1.11의 새 기능 — 뒤로가기 정리
+
+- **뒤로가기로 열린 창부터 닫기** — 메뉴·정산·사용자·미리보기 창이나 드롭다운이 열려 있을 때 폰의 뒤로가기를 누르면 가장 위에 열린 창 하나만 닫힙니다.
+- **메인 화면에서 뒤로가기 두 번 종료** — 닫을 창이 없을 때 뒤로가기를 한 번 누르면 `"뒤로가기를 한 번 더 누르면 앱이 종료됩니다."` 안내가 뜨고, 2초 안에 한 번 더 누르면 앱이 완전히 종료됩니다.
+- 미로그인 필수 로그인 창과 승인 대기·사용중지 잠금 화면에서는 창을 닫지 않고, 두 번 누르면 앱을 나갈 수 있습니다.
+- 같은 웹 화면(`web/index.html`)은 자동 업데이트로 v1.10 앱에도 먼저 적용됩니다(창 닫기까지). 두 번 눌러 종료는 v1.11 APK부터 동작합니다.
 
 ## 버전 1.5의 새 기능
 
