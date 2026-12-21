@@ -1,7 +1,7 @@
 {
-  "version": "1.11",
-  "versionCode": 12,
-  "url": "https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.11.apk",
-  "sha256": "fb400f2906f49d194dc02368582b0f90370521c1ab6bd83150d2cd567b4e6db8",
-  "notes": "뒤로가기 시 열린 창부터 닫고, 메인 화면에서는 두 번 눌러 앱 완전 종료"
+  "version": "1.12",
+  "versionCode": 13,
+  "url": "https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.12.apk",
+  "sha256": "959d9ef80891fc9be1366e7e95ea4b315e61fb562dd7dd3c079faa3115324ccd",
+  "notes": "업데이트 후 버전 알림이 반복되지 않도록 수정 (뒤로가기 창 닫기·2번 종료 포함)"
 }
