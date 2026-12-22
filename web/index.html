@@ -792,6 +792,10 @@
     z-index: 40;
   }
 
+  /* 키보드가 올라와 있을 때(body.kb-open): 하단 고정 버튼 바를 실제로 숨기고 여백도 줄인다 */
+  body.kb-open .bottom-bar { display: none !important; }
+  body.kb-open .app { padding-bottom: 16px; }
+
   .bottom-inner {
     width: 100%;
     max-width: 980px;
@@ -1747,6 +1751,7 @@
   const PANEL_ALIGN_SLACK_DOWN = 4;
   let baseViewportHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
   let lastViewportHeight = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+  let lastViewportWidth = window.innerWidth || 0;
   let panelAlignSeq = 0;
   let lastUserScrollAt = 0;
 
@@ -1764,6 +1769,97 @@
     const viewOffsetTop = (vv && typeof vv.offsetTop === 'number') ? vv.offsetTop : 0;
     return viewOffsetTop + getVisibleViewportHeight();
   }
+
+  // 키보드 열림 감지 → body.kb-open (하단 고정 버튼 바 숨김) ---------------------
+  // Android WebView(adjustResize) + visualViewport 환경에서 두 신호를 조합한다.
+  //   · 가시 뷰포트 높이(visualViewport.height 또는 innerHeight 중 작은 값)가
+  //     기준 높이(baseViewportHeight)보다 120px 이상 줄어듦 → 키보드 열림.
+  //   · 입력칸(input/textarea, 체크·라디오·hidden·readonly 제외)이 포커스됨.
+  // 주소창 숨김 같은 100px 미만 변동이나, 입력칸 포커스 없이 창만 작아지는
+  // 데스크톱 리사이즈는 키보드 열림으로 보지 않는다.
+  // 모바일 터치 기기에서는 focusin 직후 키보드 애니메이션이 끝나기 전에도 잠깐
+  // (450ms) 숨겨 두어 하단 바가 깜박이며 보이는 일을 막는다.
+  // blur/focusout 시 120ms 지연 후 다시 확인해서 '다음'으로 다른 입력칸에 옮겨갈
+  // 때는 바가 잠깐 나타나지 않고 계속 숨겨진 상태를 유지한다.
+  const KB_HEIGHT_THRESHOLD = 120;   // 키보드 높이 기준(주소창 변동 100px 미만과 구분)
+  const KB_BLUR_DELAY_MS = 120;      // focusout → 다른 입력칸 이동인지 확인까지의 지연
+  const KB_TOUCH_GRACE_MS = 450;     // 터치 기기 focusin 후 키보드 애니메이션 대기
+  let kbInputFocused = false;
+  let kbTouchGraceUntil = 0;
+  let kbBlurTimer = null;
+  let kbGraceTimer = null;
+
+  function isTypingInput(el) {
+    if (!el) return false;
+    const tag = el.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
+    if (el.readOnly || el.disabled) return false;
+    if (tag === 'INPUT') {
+      const t = (el.type || 'text').toLowerCase();
+      if (t === 'checkbox' || t === 'radio' || t === 'hidden' || t === 'file' ||
+          t === 'button' || t === 'submit' || t === 'reset' || t === 'range' || t === 'color') return false;
+    }
+    return true;
+  }
+
+  function isTouchDeviceForKb() {
+    try {
+      if (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) return true;
+      if ('ontouchstart' in window) return true;
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function getKbViewportHeight() {
+    const vvH = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+    return Math.min(window.innerHeight || vvH, vvH);
+  }
+
+  function isKbViewportShrunk() {
+    return getKbViewportHeight() <= baseViewportHeight - KB_HEIGHT_THRESHOLD;
+  }
+
+  function shouldKbOpen() {
+    if (!kbInputFocused) return false;
+    if (isKbViewportShrunk()) return true;
+    // 터치 기기: focusin 직후 키보드가 올라오는 애니메이션 동안 깜박임 방지
+    if (isTouchDeviceForKb() && Date.now() < kbTouchGraceUntil) return true;
+    return false;
+  }
+
+  function updateKbOpenClass() {
+    const open = shouldKbOpen();
+    const isOpen = document.body.classList.contains('kb-open');
+    if (open !== isOpen) document.body.classList.toggle('kb-open', open);
+    return open;
+  }
+
+  document.addEventListener('focusin', (e) => {
+    if (!isTypingInput(e.target)) return;
+    if (kbBlurTimer) { clearTimeout(kbBlurTimer); kbBlurTimer = null; }
+    if (kbGraceTimer) { clearTimeout(kbGraceTimer); kbGraceTimer = null; }
+    kbInputFocused = true;
+    kbTouchGraceUntil = Date.now() + KB_TOUCH_GRACE_MS;
+    updateKbOpenClass();
+    // 터치 기기에서 축소가 오지 않으면(하드웨어 키보드 등) 유예 시간 뒤 다시 보여 준다
+    kbGraceTimer = setTimeout(() => {
+      kbGraceTimer = null;
+      updateKbOpenClass();
+    }, KB_TOUCH_GRACE_MS + 20);
+  });
+
+  document.addEventListener('focusout', (e) => {
+    if (!isTypingInput(e.target)) return;
+    if (kbBlurTimer) { clearTimeout(kbBlurTimer); kbBlurTimer = null; }
+    kbBlurTimer = setTimeout(() => {
+      kbBlurTimer = null;
+      // 다른 입력칸으로 이동한 경우엔 계속 숨김 유지 (focusin에서 이미 타이머 해제됨)
+      if (isTypingInput(document.activeElement)) return;
+      kbInputFocused = false;
+      updateKbOpenClass();
+    }, KB_BLUR_DELAY_MS);
+  });
 
   // 사용자가 손으로 스크롤할 때는 정렬을 방해하지 않는다 (탭은 스크롤이 아니므로 막지 않음)
   (function guardUserScroll() {
@@ -1796,8 +1892,11 @@
     const viewH = (vv && vv.height) ? vv.height : window.innerHeight;
     const viewOffsetTop = (vv && typeof vv.offsetTop === 'number') ? vv.offsetTop : 0;
     const viewBottom = viewOffsetTop + viewH;
-    const barTop = getBottomBarTop();
-    // 하단 버튼 바 상단 바로 위 8px을 카드 맨 밑이 닿을 기준선으로 삼는다
+    // 키보드가 열려 body.kb-open으로 하단 바가 숨겨진 동안에는 barTop 대신
+    // 가시 뷰포트 하단(viewBottom)을 기준으로 삼아 카드 맨 밑을 viewBottom - 8에 맞춘다.
+    const kbBarHidden = document.body.classList.contains('kb-open');
+    const barTop = kbBarHidden ? viewBottom : getBottomBarTop();
+    // 하단 버튼 바 상단(키보드 열림 시엔 가시 뷰포트 하단) 바로 위 8px을 기준선으로 삼는다
     const bottomLimit = Math.min(barTop, viewBottom) - PANEL_BOTTOM_MARGIN;
 
     const rect = panel.getBoundingClientRect();
@@ -1849,24 +1948,35 @@
     setTimeout(place, 300);
   }
 
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', () => {
-      const vh = getVisibleViewportHeight();
-      const prevVh = lastViewportHeight;
-      lastViewportHeight = vh;
-      if (vh > baseViewportHeight) baseViewportHeight = vh;
-      const ae = document.activeElement;
-      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
-        const panel = ae.closest && ae.closest('.vehicle-panel');
-        if (panel) {
-          // 키보드가 올라오며 화면이 줄어드는 순간에만 정렬 (내려갈 때는 건드리지 않음)
-          if (vh < prevVh - 20) alignVehiclePanel(panel, ae);
-        } else {
-          scrollFieldIntoView(ae);
-        }
+  function handleViewportResize() {
+    const vh = getVisibleViewportHeight();
+    const prevVh = lastViewportHeight;
+    lastViewportHeight = vh;
+    const curW = window.innerWidth || 0;
+    if (Math.abs(curW - lastViewportWidth) > 50) {
+      // 화면 회전처럼 폭이 크게 바뀌면 새 높이를 기준 높이로 삼는다
+      lastViewportWidth = curW;
+      baseViewportHeight = vh;
+    }
+    if (vh > baseViewportHeight) baseViewportHeight = vh;
+    // 키보드 열림/닫힘 상태를 먼저 반영한 뒤 카드 정렬
+    updateKbOpenClass();
+    const ae = document.activeElement;
+    if (ae && isTypingInput(ae)) {
+      const panel = ae.closest && ae.closest('.vehicle-panel');
+      if (panel) {
+        // 키보드가 올라오며 화면이 줄어드는 순간에만 정렬 (내려갈 때는 건드리지 않음)
+        if (vh < prevVh - 20) alignVehiclePanel(panel, ae);
+      } else {
+        scrollFieldIntoView(ae);
       }
-    });
+    }
   }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', handleViewportResize);
+  }
+  window.addEventListener('resize', handleViewportResize);
 
   function bindFieldElement(el, id) {
     const saved = localStorage.getItem(PREFIX + id);
