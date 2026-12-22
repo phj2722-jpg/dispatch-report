@@ -487,6 +487,91 @@
   }
   .field.full { grid-column: 1 / -1; }
 
+  /* 특이사항: 평소엔 체크박스 한 줄, 체크 시에만 오른쪽에 입력칸 펼침 */
+  .form-grid .field.etc-inline-field {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  .form-grid .field.etc-inline-field.etc-open {
+    align-items: flex-start;
+  }
+  .etc-inline-field .etc-toggle {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .etc-inline-field.etc-open .etc-toggle { min-height: 44px; }
+  .etc-inline-field .etc-toggle .etc-chk {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid #B7C0CE;
+    border-radius: 5px;
+    background: var(--surface-2);
+    display: inline-block;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .etc-inline-field .etc-toggle .etc-chk::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 1.5px;
+    width: 5px;
+    height: 10px;
+    border: solid #FFFFFF;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) scale(0);
+    transform-origin: center;
+    opacity: 0;
+    transition: transform 0.1s, opacity 0.1s;
+  }
+  .etc-inline-field .etc-toggle .etc-chk:checked {
+    background: var(--navy);
+    border-color: var(--navy);
+  }
+  .etc-inline-field .etc-toggle .etc-chk:checked::after {
+    transform: rotate(45deg) scale(1);
+    opacity: 1;
+  }
+  .etc-inline-field .etc-toggle .etc-chk:focus-visible {
+    outline: 2px solid var(--navy);
+    outline-offset: 2px;
+  }
+  .etc-inline-field > textarea { display: none; }
+  .etc-inline-field.etc-open > textarea {
+    display: block;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 7px 8px;
+    font-size: 13px;
+    line-height: 1.35;
+    border-radius: 8px;
+    resize: none;
+  }
+
   /* 자차·대차 입력 한 줄 배치: 라벨 왼쪽 · 입력칸/버튼 오른쪽 */
   .form-grid .field-inline {
     flex-direction: row;
@@ -947,14 +1032,6 @@
     </div>
   </div>
 
-  <!-- Inline Reset Confirm -->
-  <div class="confirm-bar" id="resetConfirm">
-    <span>현재 입력한 내용과 약도를 모두 지울까요?</span>
-    <span class="spacer"></span>
-    <button type="button" class="btn-sub" id="resetCancel">취소</button>
-    <button type="button" class="btn-primary" id="resetDo" style="background:var(--red);">비우기</button>
-  </div>
-
   <!-- Reporter Modal (Popup) -->
   <div class="modal-backdrop" id="reporterEditor">
     <div class="modal-card" style="max-width:360px;">
@@ -1033,8 +1110,8 @@
           <label for="my_phone">연락처</label>
           <input id="my_phone" data-key="my_phone" type="tel" placeholder="010-0000-0000">
         </div>
-        <div class="field full">
-          <label for="my_etc">특이사항</label>
+        <div class="field full etc-inline-field">
+          <label class="etc-toggle" for="my_etc_chk"><input type="checkbox" id="my_etc_chk" class="etc-chk"><span>특이사항</span></label>
           <textarea id="my_etc" data-key="my_etc" placeholder="동승자 정보, 과실 협의 특이사항 등"></textarea>
         </div>
       </div>
@@ -1091,8 +1168,8 @@
           <label for="ot_phone">연락처</label>
           <input id="ot_phone" data-key="ot_phone" type="tel" placeholder="010-0000-0000">
         </div>
-        <div class="field full">
-          <label for="ot_etc">특이사항</label>
+        <div class="field full etc-inline-field">
+          <label class="etc-toggle" for="ot_etc_chk"><input type="checkbox" id="ot_etc_chk" class="etc-chk"><span>특이사항</span></label>
           <textarea id="ot_etc" data-key="ot_etc" placeholder="동승자 정보, 과실 협의 특이사항 등"></textarea>
         </div>
       </div>
@@ -1420,6 +1497,18 @@
   </div>
 </div>
 
+<!-- Reset Confirm Modal -->
+<div class="modal-backdrop" id="resetConfirmModal" style="z-index:1100;">
+  <div class="modal-card" style="max-width:320px; text-align:center; padding:20px 16px 16px;">
+    <h3 style="margin:0 0 8px; font-size:16px; font-weight:800;">초기화</h3>
+    <div style="font-size:13.5px; color:var(--text-muted); margin-bottom:16px; line-height:1.5; word-break:keep-all;">현재 입력한 내용과 약도를 모두 지울까요?</div>
+    <div class="modal-actions" style="gap:8px; margin-top:0;">
+      <button type="button" class="btn-sub" id="resetCancel" style="flex:1; white-space:nowrap; padding:12px 10px;">취소</button>
+      <button type="button" class="btn-primary" id="resetDo" style="flex:1; white-space:nowrap; padding:12px 10px; background:#DC2626;">확인</button>
+    </div>
+  </div>
+</div>
+
 <!-- Toolbox Modal -->
 <div class="modal-backdrop" id="toolboxModal">
   <div class="modal-card" style="max-width:380px;">
@@ -1732,9 +1821,109 @@
   const SUFFIXES = ['car','ins','plate','injury','name','dashcam','ssn','repair','phone','etc'];
   const FOCUS_ORDER = ['car','plate','name','ssn','phone','etc','ins','injury','dashcam','repair'];
 
+  // 특이사항 체크박스 접기/펼치기 ------------------------------------------------
+  // 기존 textarea(id/data-key) 값과 100% 호환: 값이 있으면 자동 체크 + 펼침.
+  function applyEtcToggleUI(prefix) {
+    const ta = document.getElementById(prefix + '_etc');
+    const chk = document.getElementById(prefix + '_etc_chk');
+    if (!ta || !chk) return;
+    const field = ta.closest('.etc-inline-field');
+    if (field) field.classList.toggle('etc-open', !!chk.checked);
+    ta.style.display = chk.checked ? '' : 'none';
+    ta.setAttribute('aria-hidden', chk.checked ? 'false' : 'true');
+  }
+
+  function syncEtcToggle(prefix, collapseEmpty) {
+    const ta = document.getElementById(prefix + '_etc');
+    const chk = document.getElementById(prefix + '_etc_chk');
+    if (!ta || !chk) return;
+    const hasValue = String(ta.value || '').trim() !== '';
+    if (hasValue) chk.checked = true;
+    else if (collapseEmpty) chk.checked = false;
+    applyEtcToggleUI(prefix);
+  }
+
+  function syncAllEtcToggles(collapseEmpty) {
+    document.querySelectorAll('.etc-inline-field textarea[id$="_etc"]').forEach(ta => {
+      syncEtcToggle(ta.id.slice(0, -4), collapseEmpty);
+    });
+  }
+
+  function bindEtcToggle(prefix) {
+    const ta = document.getElementById(prefix + '_etc');
+    const chk = document.getElementById(prefix + '_etc_chk');
+    if (!ta || !chk) return;
+    chk.addEventListener('change', () => {
+      // 체크 해제 시 입력값은 지우지 않고 화면에서만 숨긴다 (실수 방지)
+      applyEtcToggleUI(prefix);
+      if (chk.checked) {
+        try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+      }
+    });
+    syncEtcToggle(prefix, false);
+  }
+
+  // 자차·대차 카드 상단 고정 스크롤 ---------------------------------------------
+  // 입력칸 터치/포커스 시 해당 .vehicle-panel 카드의 맨 위(● 자차/● 대차 헤더)가
+  // 화면 상단 8px에 고정되도록 스크롤한다. (Android WebView adjustResize + visualViewport 대응)
+  const PANEL_TOP_MARGIN = 8;
+  let baseViewportHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+  let lastViewportHeight = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+  let panelAlignSeq = 0;
+
+  function getVisibleViewportHeight() {
+    return (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+  }
+
+  function isSoftKeyboardOpen() {
+    return getVisibleViewportHeight() < baseViewportHeight - 120;
+  }
+
+  function alignVehiclePanel(panel, inputEl) {
+    if (!panel || !panel.isConnected) return;
+    const vv = window.visualViewport;
+    const viewH = (vv && vv.height) ? vv.height : window.innerHeight;
+    const viewOffsetTop = (vv && typeof vv.offsetTop === 'number') ? vv.offsetTop : 0;
+    const viewBottom = viewOffsetTop + viewH;
+    const rect = panel.getBoundingClientRect();
+    const relTop = rect.top - viewOffsetTop;
+    const kbOpen = isSoftKeyboardOpen();
+
+    // 같은 카드가 이미 상단 0~16px 안에 있고 키보드가 올라와 있으면 흔들리지 않게 유지
+    if (!(kbOpen && relTop >= 0 && relTop <= 16)) {
+      const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      const panelTopInDoc = rect.top + scrollY;
+      const target = Math.max(0, Math.round(panelTopInDoc - PANEL_TOP_MARGIN));
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const clamped = Math.min(target, maxScroll);
+      if (Math.abs(clamped - scrollY) > 1) window.scrollTo(0, clamped);
+    }
+
+    // 특이사항 textarea가 펼쳐져 카드가 키보드 위 높이보다 길어진 극단적인 경우에만
+    // 입력칸 자체가 키보드·하단 버튼에 가리지 않도록 아래로 보정
+    const active = (inputEl && inputEl.isConnected) ? inputEl : document.activeElement;
+    if (active && active.tagName === 'TEXTAREA' && panel.contains(active)) {
+      const taRect = active.getBoundingClientRect();
+      const bar = document.querySelector('.bottom-bar');
+      const barH = bar ? bar.getBoundingClientRect().height : 0;
+      const bottomLimit = viewBottom - barH - 8;
+      if (taRect.bottom > bottomLimit) {
+        window.scrollBy(0, taRect.bottom - bottomLimit);
+      }
+    }
+  }
+
   function scrollFieldIntoView(el) {
     if (!el) return;
     if (el.closest('.modal-backdrop') || document.querySelector('.modal-backdrop.open')) return;
+    const panel = el.closest('.vehicle-panel');
+    if (panel) {
+      const seq = ++panelAlignSeq;
+      alignVehiclePanel(panel, el);
+      setTimeout(() => { if (seq === panelAlignSeq) alignVehiclePanel(panel, el); }, 120);
+      setTimeout(() => { if (seq === panelAlignSeq) alignVehiclePanel(panel, el); }, 300);
+      return;
+    }
     const place = () => {
       const vh = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
       const rect = el.getBoundingClientRect();
@@ -1751,9 +1940,19 @@
 
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
+      const vh = getVisibleViewportHeight();
+      const prevVh = lastViewportHeight;
+      lastViewportHeight = vh;
+      if (vh > baseViewportHeight) baseViewportHeight = vh;
       const ae = document.activeElement;
       if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
-        scrollFieldIntoView(ae);
+        const panel = ae.closest && ae.closest('.vehicle-panel');
+        if (panel) {
+          // 키보드가 올라오며 화면이 줄어드는 순간에만 정렬 (내려갈 때는 건드리지 않음)
+          if (vh < prevVh - 20) alignVehiclePanel(panel, ae);
+        } else {
+          scrollFieldIntoView(ae);
+        }
       }
     });
   }
@@ -1777,7 +1976,10 @@
               let nextEl = null;
               for (let k = orderIdx + 1; k < FOCUS_ORDER.length; k++) {
                 const cand = document.getElementById(prefix + '_' + FOCUS_ORDER[k]);
-                if (cand && cand.type !== 'hidden' && (!cand.closest('.field') || getComputedStyle(cand.closest('.field')).display !== 'none')) {
+                if (cand && cand.type !== 'hidden'
+                    && getComputedStyle(cand).display !== 'none'
+                    && getComputedStyle(cand).visibility !== 'hidden'
+                    && (!cand.closest('.field') || getComputedStyle(cand.closest('.field')).display !== 'none')) {
                   nextEl = cand;
                   break;
                 }
@@ -1914,6 +2116,7 @@
           if (typeof saveSketch === 'function') saveSketch();
         }
       }
+      syncAllEtcToggles(true);
       swapMyOtherBtn.textContent = '✓ 바꿨어요!';
       let swapToastEl = document.getElementById('swapInfoToast');
       if (!swapToastEl) {
@@ -1947,6 +2150,8 @@
     bindFieldElement(document.getElementById(id), id);
   });
   bindChipsIn(document);
+  ['my', 'ot'].forEach(p => bindEtcToggle(p));
+  syncAllEtcToggles(true);
 
   // Extra 대차 2, 3, 4 management
   const extraOthersContainer = document.getElementById('extraOthersContainer');
@@ -1976,19 +2181,19 @@
       <div class="form-grid">
         <div class="field field-inline">
           <label for="${p}_car">차종</label>
-          <input id="${p}_car" type="text" placeholder="예: 쏘나타">
+          <input id="${p}_car" data-key="${p}_car" type="text" placeholder="예: 쏘나타">
         </div>
         <div class="field field-inline">
           <label for="${p}_ins">보험사</label>
-          <input id="${p}_ins" type="text" placeholder="예: DB">
+          <input id="${p}_ins" data-key="${p}_ins" type="text" placeholder="예: DB">
         </div>
         <div class="field field-inline">
           <label for="${p}_plate">차량번호</label>
-          <input id="${p}_plate" type="text" placeholder="34나5678">
+          <input id="${p}_plate" data-key="${p}_plate" type="text" placeholder="34나5678">
         </div>
         <div class="field field-inline injury-field">
           <label for="${p}_injury">대인</label>
-          <input id="${p}_injury" class="injury-input" type="text" inputmode="numeric" placeholder="0">
+          <input id="${p}_injury" data-key="${p}_injury" class="injury-input" type="text" inputmode="numeric" placeholder="0">
           <div class="chips inline-chips" data-target="${p}_injury">
             <button type="button" class="chip">O</button>
             <button type="button" class="chip">X</button>
@@ -1996,7 +2201,7 @@
         </div>
         <div class="field field-inline">
           <label for="${p}_name">성함</label>
-          <input id="${p}_name" type="text" placeholder="상대방 성함">
+          <input id="${p}_name" data-key="${p}_name" type="text" placeholder="상대방 성함">
         </div>
         <div class="field dashcam-field field-inline">
           <label for="${p}_dashcam">블박</label>
@@ -2004,23 +2209,23 @@
             <button type="button" class="chip">O</button>
             <button type="button" class="chip">X</button>
           </div>
-          <input type="hidden" id="${p}_dashcam" value="">
+          <input type="hidden" id="${p}_dashcam" data-key="${p}_dashcam" value="">
         </div>
         <div class="field ssn-field field-inline">
           <label for="${p}_ssn">주민번호</label>
-          <input id="${p}_ssn" type="text" inputmode="numeric" maxlength="14" placeholder="000000-0000000">
+          <input id="${p}_ssn" data-key="${p}_ssn" type="text" inputmode="numeric" maxlength="14" placeholder="000000-0000000">
         </div>
         <div class="field repair-field field-inline">
           <label for="${p}_repair">수리처</label>
-          <input id="${p}_repair" type="text" placeholder="공업사/사업소">
+          <input id="${p}_repair" data-key="${p}_repair" type="text" placeholder="공업사/사업소">
         </div>
         <div class="field full phone-field field-inline">
           <label for="${p}_phone">연락처</label>
-          <input id="${p}_phone" type="tel" placeholder="010-0000-0000">
+          <input id="${p}_phone" data-key="${p}_phone" type="tel" placeholder="010-0000-0000">
         </div>
-        <div class="field full">
-          <label for="${p}_etc">특이사항</label>
-          <textarea id="${p}_etc" placeholder="동승자 정보, 과실 협의 특이사항 등"></textarea>
+        <div class="field full etc-inline-field">
+          <label class="etc-toggle" for="${p}_etc_chk"><input type="checkbox" id="${p}_etc_chk" class="etc-chk"><span>특이사항</span></label>
+          <textarea id="${p}_etc" data-key="${p}_etc" placeholder="동승자 정보, 과실 협의 특이사항 등"></textarea>
         </div>
       </div>`;
     return card;
@@ -2036,6 +2241,7 @@
         bindFieldElement(document.getElementById(id), id);
       });
       bindChipsIn(card);
+      bindEtcToggle('ot' + n);
       card.querySelector('.remove-ot-btn').addEventListener('click', () => {
         SUFFIXES.forEach(s => localStorage.removeItem(PREFIX + 'ot' + n + '_' + s));
         extraOtherNums = extraOtherNums.filter(x => x !== n);
@@ -5197,13 +5403,16 @@
     e.target.value = '';
   });
 
-  // Reset
-  const resetConfirm = document.getElementById('resetConfirm');
+  // Reset (가운데 모달 팝업)
+  const resetConfirmModal = document.getElementById('resetConfirmModal');
   document.getElementById('resetBtn').addEventListener('click', () => {
-    resetConfirm.classList.add('open');
+    resetConfirmModal.classList.add('open');
   });
   document.getElementById('resetCancel').addEventListener('click', () => {
-    resetConfirm.classList.remove('open');
+    resetConfirmModal.classList.remove('open');
+  });
+  resetConfirmModal.addEventListener('click', (e) => {
+    if (e.target === resetConfirmModal) resetConfirmModal.classList.remove('open');
   });
   document.getElementById('resetDo').addEventListener('click', () => {
     FIELDS.forEach(id => {
@@ -5217,6 +5426,7 @@
     extraOtherNums = [];
     saveExtraOtherNums();
     renderExtraOthers();
+    syncAllEtcToggles(true);
     sketchLocked = false;
     localStorage.removeItem(PREFIX + 'sketch_locked');
     applySketchLockUI();
@@ -5225,7 +5435,7 @@
     localStorage.removeItem(PREFIX + 'sketch_ink');
     localStorage.removeItem(PREFIX + 'sketch_cars');
     localStorage.removeItem(PREFIX + 'sketch_scene');
-    resetConfirm.classList.remove('open');
+    resetConfirmModal.classList.remove('open');
   });
 
   // A4 PNG Renderer (1240 x 1754 px)
@@ -5367,6 +5577,14 @@
 
   function setReportLetterSpacing(c, v) {
     try { c.letterSpacing = v; } catch (e) {}
+  }
+
+  // 대인 입력값을 보고서 출력용으로 변환: 순수 숫자만 '1명'처럼 '명'을 붙인다.
+  // 이미 '2명'이거나 O/X/빈 값 등은 그대로 둔다.
+  function formatInjuryForReport(v) {
+    const s = String(v == null ? '' : v).trim();
+    if (/^\d+$/.test(s)) return s + '명';
+    return s;
   }
 
   // 흰 로고 박스 안에 공식 로고 + 보험사 풀네임을 한 덩어리로 그린다
@@ -5601,7 +5819,8 @@
       const valObj = {};
       SUFFIXES.forEach(s => {
         const el = document.getElementById(v.prefix + '_' + s);
-        valObj[s] = el ? el.value.trim() : '';
+        const raw = el ? el.value.trim() : '';
+        valObj[s] = s === 'injury' ? formatInjuryForReport(raw) : raw;
       });
       drawVehicleCard(bx, by, v.title, valObj);
     });
@@ -5789,7 +6008,8 @@
       const valObj = {};
       SUFFIXES.forEach(s => {
         const el = document.getElementById(v.prefix + '_' + s);
-        valObj[s] = el ? el.value.trim() : '';
+        const raw = el ? el.value.trim() : '';
+        valObj[s] = s === 'injury' ? formatInjuryForReport(raw) : raw;
       });
       drawVehicleBlock(bx, by, v.title, valObj);
     });
@@ -5993,6 +6213,7 @@
         }
       });
     }
+    syncAllEtcToggles(true);
     if (Array.isArray(p.sceneItems)) {
       pushHistory();
       sceneItems = p.sceneItems;
@@ -9421,6 +9642,7 @@ ${description}
         syncChipsForField(k);
       }
     });
+    syncAllEtcToggles(true);
     return true;
   }
 
@@ -9613,6 +9835,7 @@ ${description}
           filledCount++;
         }
       });
+      syncEtcToggle(targetPrefix, false);
       if (!filledCount) {
         showImportNotice('AI가 사진에서 읽을 수 있는 차량 정보를 찾지 못했어요.\n글씨가 잘 보이게 다시 찍어 주세요.', false);
         return;
