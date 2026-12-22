@@ -60,7 +60,7 @@
   .app {
     max-width: 980px;
     margin: 0 auto;
-    padding: 14px 14px calc(96px + env(safe-area-inset-bottom));
+    padding: 14px 14px calc(78px + env(safe-area-inset-bottom));
   }
 
   /* Header */
@@ -487,92 +487,7 @@
   }
   .field.full { grid-column: 1 / -1; }
 
-  /* 특이사항: 평소엔 체크박스 한 줄, 체크 시에만 오른쪽에 입력칸 펼침 */
-  .form-grid .field.etc-inline-field {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-  }
-  .form-grid .field.etc-inline-field.etc-open {
-    align-items: flex-start;
-  }
-  .etc-inline-field .etc-toggle {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 30px;
-    min-width: 0;
-    white-space: nowrap;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    color: var(--text-muted);
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .etc-inline-field.etc-open .etc-toggle { min-height: 44px; }
-  .etc-inline-field .etc-toggle .etc-chk {
-    -webkit-appearance: none;
-    appearance: none;
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-    min-width: 18px;
-    margin: 0;
-    padding: 0;
-    border: 1.5px solid #B7C0CE;
-    border-radius: 5px;
-    background: var(--surface-2);
-    display: inline-block;
-    position: relative;
-    cursor: pointer;
-    transition: background 0.12s, border-color 0.12s;
-  }
-  .etc-inline-field .etc-toggle .etc-chk::after {
-    content: "";
-    position: absolute;
-    left: 5px;
-    top: 1.5px;
-    width: 5px;
-    height: 10px;
-    border: solid #FFFFFF;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg) scale(0);
-    transform-origin: center;
-    opacity: 0;
-    transition: transform 0.1s, opacity 0.1s;
-  }
-  .etc-inline-field .etc-toggle .etc-chk:checked {
-    background: var(--navy);
-    border-color: var(--navy);
-  }
-  .etc-inline-field .etc-toggle .etc-chk:checked::after {
-    transform: rotate(45deg) scale(1);
-    opacity: 1;
-  }
-  .etc-inline-field .etc-toggle .etc-chk:focus-visible {
-    outline: 2px solid var(--navy);
-    outline-offset: 2px;
-  }
-  .etc-inline-field > textarea { display: none; }
-  .etc-inline-field.etc-open > textarea {
-    display: block;
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    min-height: 44px;
-    padding: 7px 8px;
-    font-size: 13px;
-    line-height: 1.35;
-    border-radius: 8px;
-    resize: none;
-  }
-
-  /* 자차·대차 입력 한 줄 배치: 라벨 왼쪽 · 입력칸/버튼 오른쪽 */
+  /* 자차·대차 입력 한 줄 배치: 라벨 왼쪽 · 입력칸/버튼 오른쪽 (특이사항도 같은 한 줄 입력칸) */
   .form-grid .field-inline {
     flex-direction: row;
     align-items: center;
@@ -862,7 +777,7 @@
     margin-top: 6px;
   }
 
-  /* Bottom Sticky Bar */
+  /* Bottom Sticky Bar (0.8배 축소) */
   .bottom-bar {
     position: fixed;
     left: 0;
@@ -870,10 +785,10 @@
     bottom: 0;
     background: var(--surface);
     border-top: 1px solid var(--border);
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    padding: 8px 11px calc(8px + env(safe-area-inset-bottom));
     display: flex;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
     z-index: 40;
   }
 
@@ -881,23 +796,24 @@
     width: 100%;
     max-width: 980px;
     display: flex;
-    gap: 8px;
+    gap: 6px;
   }
 
   .btn-export {
     flex: 1;
-    padding: 13px 16px;
+    padding: 10px 13px;
     border: none;
-    border-radius: 12px;
+    border-radius: 10px;
     background: var(--navy);
     color: #FFFFFF;
-    font-size: 15px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 5px;
+    white-space: nowrap;
   }
   .btn-export:active { transform: scale(0.99); }
 
@@ -1110,9 +1026,9 @@
           <label for="my_phone">연락처</label>
           <input id="my_phone" data-key="my_phone" type="tel" placeholder="010-0000-0000">
         </div>
-        <div class="field full etc-inline-field">
-          <label class="etc-toggle" for="my_etc_chk"><input type="checkbox" id="my_etc_chk" class="etc-chk"><span>특이사항</span></label>
-          <textarea id="my_etc" data-key="my_etc" placeholder="동승자 정보, 과실 협의 특이사항 등"></textarea>
+        <div class="field full field-inline">
+          <label for="my_etc">특이사항</label>
+          <input id="my_etc" data-key="my_etc" type="text" placeholder="동승자 정보, 과실 협의 특이사항 등">
         </div>
       </div>
     </div>
@@ -1168,9 +1084,9 @@
           <label for="ot_phone">연락처</label>
           <input id="ot_phone" data-key="ot_phone" type="tel" placeholder="010-0000-0000">
         </div>
-        <div class="field full etc-inline-field">
-          <label class="etc-toggle" for="ot_etc_chk"><input type="checkbox" id="ot_etc_chk" class="etc-chk"><span>특이사항</span></label>
-          <textarea id="ot_etc" data-key="ot_etc" placeholder="동승자 정보, 과실 협의 특이사항 등"></textarea>
+        <div class="field full field-inline">
+          <label for="ot_etc">특이사항</label>
+          <input id="ot_etc" data-key="ot_etc" type="text" placeholder="동승자 정보, 과실 협의 특이사항 등">
         </div>
       </div>
     </div>
@@ -1263,11 +1179,11 @@
 <!-- Sticky Export Bar -->
 <div class="bottom-bar">
   <div class="bottom-inner">
-    <label for="importPngInput" class="btn-sub" id="openImportBtn" style="padding:13px 12px; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>불러오기</span></label>
+    <label for="importPngInput" class="btn-sub" id="openImportBtn" style="padding:10px 10px; border-radius:10px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>불러오기</span></label>
     <input type="file" id="importPngInput" accept="image/*" style="display:none;">
-    <button type="button" class="btn-sub" id="previewBtn" style="padding:13px 12px; border-radius:12px; font-size:14px; font-weight:700; white-space:nowrap;">미리보기</button>
+    <button type="button" class="btn-sub" id="previewBtn" style="padding:10px 10px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;">미리보기</button>
     <button type="button" id="exportBtn" class="btn-export">
-      <span style="display:inline-flex; align-items:center; justify-content:center; gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span>보고서 저장</span></span>
+      <span style="display:inline-flex; align-items:center; justify-content:center; gap:5px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span>보고서 저장</span></span>
     </button>
   </div>
 </div>
@@ -1821,103 +1737,98 @@
   const SUFFIXES = ['car','ins','plate','injury','name','dashcam','ssn','repair','phone','etc'];
   const FOCUS_ORDER = ['car','plate','name','ssn','phone','etc','ins','injury','dashcam','repair'];
 
-  // 특이사항 체크박스 접기/펼치기 ------------------------------------------------
-  // 기존 textarea(id/data-key) 값과 100% 호환: 값이 있으면 자동 체크 + 펼침.
-  function applyEtcToggleUI(prefix) {
-    const ta = document.getElementById(prefix + '_etc');
-    const chk = document.getElementById(prefix + '_etc_chk');
-    if (!ta || !chk) return;
-    const field = ta.closest('.etc-inline-field');
-    if (field) field.classList.toggle('etc-open', !!chk.checked);
-    ta.style.display = chk.checked ? '' : 'none';
-    ta.setAttribute('aria-hidden', chk.checked ? 'false' : 'true');
-  }
-
-  function syncEtcToggle(prefix, collapseEmpty) {
-    const ta = document.getElementById(prefix + '_etc');
-    const chk = document.getElementById(prefix + '_etc_chk');
-    if (!ta || !chk) return;
-    const hasValue = String(ta.value || '').trim() !== '';
-    if (hasValue) chk.checked = true;
-    else if (collapseEmpty) chk.checked = false;
-    applyEtcToggleUI(prefix);
-  }
-
-  function syncAllEtcToggles(collapseEmpty) {
-    document.querySelectorAll('.etc-inline-field textarea[id$="_etc"]').forEach(ta => {
-      syncEtcToggle(ta.id.slice(0, -4), collapseEmpty);
-    });
-  }
-
-  function bindEtcToggle(prefix) {
-    const ta = document.getElementById(prefix + '_etc');
-    const chk = document.getElementById(prefix + '_etc_chk');
-    if (!ta || !chk) return;
-    chk.addEventListener('change', () => {
-      // 체크 해제 시 입력값은 지우지 않고 화면에서만 숨긴다 (실수 방지)
-      applyEtcToggleUI(prefix);
-      if (chk.checked) {
-        try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
-      }
-    });
-    syncEtcToggle(prefix, false);
-  }
-
-  // 자차·대차 카드 상단 고정 스크롤 ---------------------------------------------
-  // 입력칸 터치/포커스 시 해당 .vehicle-panel 카드의 맨 위(● 자차/● 대차 헤더)가
-  // 화면 상단 8px에 고정되도록 스크롤한다. (Android WebView adjustResize + visualViewport 대응)
-  const PANEL_TOP_MARGIN = 8;
+  // 자차·대차 카드 하단 고정 스크롤 ---------------------------------------------
+  // 입력칸 터치/포커스 시 해당 .vehicle-panel 카드의 제일 밑(특이사항 줄)이
+  // 하단 버튼 바 상단 바로 위(barTop - 8px)에 딱 붙도록 스크롤한다.
+  // 카드가 화면보다 길어 맨 위(● 자차/● 대차 헤더)가 위로 잘리면 panel.top >= 8px로 클램프한다.
+  const PANEL_BOTTOM_MARGIN = 8;   // 카드 맨 밑과 하단 버튼 바 상단 사이 간격
+  const PANEL_TOP_MIN = 8;         // 카드 맨 위 최소 여백
+  const PANEL_ALIGN_SLACK_UP = 8;  // barTop-16 ~ barTop-4 안에 이미 있으면 유지
+  const PANEL_ALIGN_SLACK_DOWN = 4;
   let baseViewportHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
   let lastViewportHeight = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
   let panelAlignSeq = 0;
+  let lastUserScrollAt = 0;
 
   function getVisibleViewportHeight() {
     return (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
   }
 
-  function isSoftKeyboardOpen() {
-    return getVisibleViewportHeight() < baseViewportHeight - 120;
+  function getBottomBarTop() {
+    const bar = document.querySelector('.bottom-bar');
+    if (bar) {
+      const r = bar.getBoundingClientRect();
+      if (r.height > 0) return r.top;
+    }
+    const vv = window.visualViewport;
+    const viewOffsetTop = (vv && typeof vv.offsetTop === 'number') ? vv.offsetTop : 0;
+    return viewOffsetTop + getVisibleViewportHeight();
   }
+
+  // 사용자가 손으로 스크롤할 때는 정렬을 방해하지 않는다 (탭은 스크롤이 아니므로 막지 않음)
+  (function guardUserScroll() {
+    let touchActive = false;
+    let touchStartY = 0;
+    window.addEventListener('touchstart', (e) => {
+      touchActive = true;
+      touchStartY = (e.touches && e.touches[0]) ? e.touches[0].clientY : 0;
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!touchActive) return;
+      const y = (e.touches && e.touches[0]) ? e.touches[0].clientY : touchStartY;
+      if (Math.abs(y - touchStartY) > 6) {
+        lastUserScrollAt = Date.now();
+        panelAlignSeq++;
+      }
+    }, { passive: true });
+    window.addEventListener('touchend', () => { touchActive = false; }, { passive: true });
+    window.addEventListener('touchcancel', () => { touchActive = false; }, { passive: true });
+    window.addEventListener('wheel', () => {
+      lastUserScrollAt = Date.now();
+      panelAlignSeq++;
+    }, { passive: true });
+  })();
 
   function alignVehiclePanel(panel, inputEl) {
     if (!panel || !panel.isConnected) return;
+    if (Date.now() - lastUserScrollAt < 500) return;
     const vv = window.visualViewport;
     const viewH = (vv && vv.height) ? vv.height : window.innerHeight;
     const viewOffsetTop = (vv && typeof vv.offsetTop === 'number') ? vv.offsetTop : 0;
     const viewBottom = viewOffsetTop + viewH;
+    const barTop = getBottomBarTop();
+    // 하단 버튼 바 상단 바로 위 8px을 카드 맨 밑이 닿을 기준선으로 삼는다
+    const bottomLimit = Math.min(barTop, viewBottom) - PANEL_BOTTOM_MARGIN;
+
     const rect = panel.getBoundingClientRect();
     const relTop = rect.top - viewOffsetTop;
-    const kbOpen = isSoftKeyboardOpen();
+    const relBottom = rect.bottom - viewOffsetTop;
+    const limitRel = bottomLimit - viewOffsetTop;
 
-    // 같은 카드가 이미 상단 0~16px 안에 있고 키보드가 올라와 있으면 흔들리지 않게 유지
-    if (!(kbOpen && relTop >= 0 && relTop <= 16)) {
-      const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-      const panelTopInDoc = rect.top + scrollY;
-      const target = Math.max(0, Math.round(panelTopInDoc - PANEL_TOP_MARGIN));
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const clamped = Math.min(target, maxScroll);
-      if (Math.abs(clamped - scrollY) > 1) window.scrollTo(0, clamped);
-    }
+    // 이미 카드 맨 밑이 barTop-16 ~ barTop-4 안에 있으면 흔들리지 않게 유지
+    if (relBottom >= limitRel - PANEL_ALIGN_SLACK_UP && relBottom <= limitRel + PANEL_ALIGN_SLACK_DOWN) return;
 
-    // 특이사항 textarea가 펼쳐져 카드가 키보드 위 높이보다 길어진 극단적인 경우에만
-    // 입력칸 자체가 키보드·하단 버튼에 가리지 않도록 아래로 보정
-    const active = (inputEl && inputEl.isConnected) ? inputEl : document.activeElement;
-    if (active && active.tagName === 'TEXTAREA' && panel.contains(active)) {
-      const taRect = active.getBoundingClientRect();
-      const bar = document.querySelector('.bottom-bar');
-      const barH = bar ? bar.getBoundingClientRect().height : 0;
-      const bottomLimit = viewBottom - barH - 8;
-      if (taRect.bottom > bottomLimit) {
-        window.scrollBy(0, taRect.bottom - bottomLimit);
-      }
-    }
+    // 카드 제일 밑(rect.bottom)이 barTop - 8px에 딱 붙도록 스크롤량 계산
+    let delta = rect.bottom - bottomLimit;
+    // 카드 맨 위 헤더가 위로 잘리면 panel.top >= 8px가 유지되도록 보정
+    const maxDeltaByTop = relTop - PANEL_TOP_MIN;
+    if (delta > maxDeltaByTop) delta = maxDeltaByTop;
+
+    const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    let target = Math.round(scrollY + delta);
+    target = Math.max(0, Math.min(maxScroll, target));
+    if (Math.abs(target - scrollY) > 1) window.scrollTo(0, target);
   }
+
 
   function scrollFieldIntoView(el) {
     if (!el) return;
     if (el.closest('.modal-backdrop') || document.querySelector('.modal-backdrop.open')) return;
     const panel = el.closest('.vehicle-panel');
     if (panel) {
+      // 입력칸을 새로 탭한 순간엔 정렬한다 (직전 손 스크롤 가드 해제)
+      lastUserScrollAt = 0;
       const seq = ++panelAlignSeq;
       alignVehiclePanel(panel, el);
       setTimeout(() => { if (seq === panelAlignSeq) alignVehiclePanel(panel, el); }, 120);
@@ -2116,7 +2027,6 @@
           if (typeof saveSketch === 'function') saveSketch();
         }
       }
-      syncAllEtcToggles(true);
       swapMyOtherBtn.textContent = '✓ 바꿨어요!';
       let swapToastEl = document.getElementById('swapInfoToast');
       if (!swapToastEl) {
@@ -2150,8 +2060,6 @@
     bindFieldElement(document.getElementById(id), id);
   });
   bindChipsIn(document);
-  ['my', 'ot'].forEach(p => bindEtcToggle(p));
-  syncAllEtcToggles(true);
 
   // Extra 대차 2, 3, 4 management
   const extraOthersContainer = document.getElementById('extraOthersContainer');
@@ -2223,9 +2131,9 @@
           <label for="${p}_phone">연락처</label>
           <input id="${p}_phone" data-key="${p}_phone" type="tel" placeholder="010-0000-0000">
         </div>
-        <div class="field full etc-inline-field">
-          <label class="etc-toggle" for="${p}_etc_chk"><input type="checkbox" id="${p}_etc_chk" class="etc-chk"><span>특이사항</span></label>
-          <textarea id="${p}_etc" data-key="${p}_etc" placeholder="동승자 정보, 과실 협의 특이사항 등"></textarea>
+        <div class="field full field-inline">
+          <label for="${p}_etc">특이사항</label>
+          <input id="${p}_etc" data-key="${p}_etc" type="text" placeholder="동승자 정보, 과실 협의 특이사항 등">
         </div>
       </div>`;
     return card;
@@ -2241,7 +2149,6 @@
         bindFieldElement(document.getElementById(id), id);
       });
       bindChipsIn(card);
-      bindEtcToggle('ot' + n);
       card.querySelector('.remove-ot-btn').addEventListener('click', () => {
         SUFFIXES.forEach(s => localStorage.removeItem(PREFIX + 'ot' + n + '_' + s));
         extraOtherNums = extraOtherNums.filter(x => x !== n);
@@ -5426,7 +5333,6 @@
     extraOtherNums = [];
     saveExtraOtherNums();
     renderExtraOthers();
-    syncAllEtcToggles(true);
     sketchLocked = false;
     localStorage.removeItem(PREFIX + 'sketch_locked');
     applySketchLockUI();
@@ -6213,7 +6119,6 @@
         }
       });
     }
-    syncAllEtcToggles(true);
     if (Array.isArray(p.sceneItems)) {
       pushHistory();
       sceneItems = p.sceneItems;
@@ -9642,7 +9547,6 @@ ${description}
         syncChipsForField(k);
       }
     });
-    syncAllEtcToggles(true);
     return true;
   }
 
@@ -9835,7 +9739,6 @@ ${description}
           filledCount++;
         }
       });
-      syncEtcToggle(targetPrefix, false);
       if (!filledCount) {
         showImportNotice('AI가 사진에서 읽을 수 있는 차량 정보를 찾지 못했어요.\n글씨가 잘 보이게 다시 찍어 주세요.', false);
         return;
