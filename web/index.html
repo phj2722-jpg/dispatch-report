@@ -3495,7 +3495,80 @@
     // Split strokes into layers around cars so later strokes draw ON TOP of cars,
     // while eraser strokes only erase strokes (never vehicles).
     const vScale = getSketchVehicleScale();
+    function drawCrosswalkItem(item) {
+      const dx = item.x2 - item.x1;
+      const dy = item.y2 - item.y1;
+      const len = Math.hypot(dx, dy);
+      if (len >= 6) {
+        const ang = Math.atan2(dy, dx);
+        const cwH = item.width || 64;
+        ctx.save();
+        ctx.translate(item.x1, item.y1);
+        ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+        ctx.fillRect(0, -cwH / 2 - 2, len, cwH + 4);
+        const step = 24;
+        const stripeW = 14;
+        const count = Math.max(2, Math.floor((len - 4) / step) + 1);
+        const totalSpan = (count - 1) * step + stripeW;
+        const startX = Math.max(0, (len - totalSpan) / 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.6;
+        for (let sIdx = 0; sIdx < count; sIdx++) {
+          const sx = startX + sIdx * step;
+          if (sx + stripeW > len + 2) break;
+          ctx.beginPath();
+          ctx.rect(sx, -cwH / 2, stripeW, cwH);
+          ctx.fill();
+          ctx.stroke();
+        }
+        if (showSelection && item === selectedCar) {
+          ctx.strokeStyle = '#2563EB';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(-4, -cwH / 2 - 6, len + 8, cwH + 12);
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+    }
+    function drawStrokeRun(startIdx) {
+      layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
+      let j = startIdx;
+      while (j < sceneItems.length && (sceneItems[j].type === 'stroke' || sceneItems[j].type === 'erase')) {
+        if (sceneItems[j].type === 'stroke') {
+          drawStrokePath(layerCtx, sceneItems[j], false);
+        } else if (sceneItems[j].type === 'erase') {
+          drawStrokePath(layerCtx, sceneItems[j], true);
+        }
+        j++;
+      }
+      // Also apply any later eraser strokes to this earlier stroke layer
+      for (let k = j; k < sceneItems.length; k++) {
+        if (sceneItems[k].type === 'erase') {
+          drawStrokePath(layerCtx, sceneItems[k], true);
+        }
+      }
+      ctx.drawImage(layerCanvas, 0, 0);
+      return j;
+    }
+    const isModelItem = (it) => it && (it.type === 'car' || it.type === 'text');
     let i = 0;
+    // 1) 첫 모형(차량·보행자·신호등·노면표시·텍스트)보다 앞에 있는 도로·펜선을 먼저 그린다
+    while (i < sceneItems.length && !isModelItem(sceneItems[i])) {
+      const item = sceneItems[i];
+      if (item.type === 'stroke' || item.type === 'erase') {
+        i = drawStrokeRun(i);
+      } else {
+        i++;
+      }
+    }
+    // 2) 횡단보도는 sceneItems 배열 순서와 무관하게 항상 모든 모형 아래, 도로·펜선 바로 위에 그린다
+    sceneItems.forEach(item => {
+      if (item && item.type === 'crosswalk') drawCrosswalkItem(item);
+    });
+    // 3) 모형(차량·보행자·신호등·노면표시·텍스트)과 그 뒤에 그린 펜선
     while (i < sceneItems.length) {
       const item = sceneItems[i];
       if (item.type === 'car') {
@@ -3511,66 +3584,11 @@
           drawVehicleStamp(ctx, item.x, item.y, (item.angleDeg * Math.PI) / 180, kind, showSelection && item === selectedCar, item.customLabel || null, item.customColor);
         }
         i++;
-      } else if (item.type === 'crosswalk') {
-        const dx = item.x2 - item.x1;
-        const dy = item.y2 - item.y1;
-        const len = Math.hypot(dx, dy);
-        if (len >= 6) {
-          const ang = Math.atan2(dy, dx);
-          const cwH = item.width || 64;
-          ctx.save();
-          ctx.translate(item.x1, item.y1);
-          ctx.rotate(ang);
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
-          ctx.fillRect(0, -cwH / 2 - 2, len, cwH + 4);
-          const step = 24;
-          const stripeW = 14;
-          const count = Math.max(2, Math.floor((len - 4) / step) + 1);
-          const totalSpan = (count - 1) * step + stripeW;
-          const startX = Math.max(0, (len - totalSpan) / 2);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.strokeStyle = '#334155';
-          ctx.lineWidth = 1.6;
-          for (let sIdx = 0; sIdx < count; sIdx++) {
-            const sx = startX + sIdx * step;
-            if (sx + stripeW > len + 2) break;
-            ctx.beginPath();
-            ctx.rect(sx, -cwH / 2, stripeW, cwH);
-            ctx.fill();
-            ctx.stroke();
-          }
-          if (showSelection && item === selectedCar) {
-            ctx.strokeStyle = '#2563EB';
-            ctx.lineWidth = 3;
-            ctx.setLineDash([6, 4]);
-            ctx.strokeRect(-4, -cwH / 2 - 6, len + 8, cwH + 12);
-            ctx.setLineDash([]);
-          }
-          ctx.restore();
-        }
-        i++;
       } else if (item.type === 'text') {
         drawTextStamp(ctx, item, showSelection && item === selectedCar);
         i++;
       } else if (item.type === 'stroke' || item.type === 'erase') {
-        layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
-        let j = i;
-        while (j < sceneItems.length && (sceneItems[j].type === 'stroke' || sceneItems[j].type === 'erase')) {
-          if (sceneItems[j].type === 'stroke') {
-            drawStrokePath(layerCtx, sceneItems[j], false);
-          } else if (sceneItems[j].type === 'erase') {
-            drawStrokePath(layerCtx, sceneItems[j], true);
-          }
-          j++;
-        }
-        // Also apply any later eraser strokes to this earlier stroke layer
-        for (let k = j; k < sceneItems.length; k++) {
-          if (sceneItems[k].type === 'erase') {
-            drawStrokePath(layerCtx, sceneItems[k], true);
-          }
-        }
-        ctx.drawImage(layerCanvas, 0, 0);
-        i = j;
+        i = drawStrokeRun(i);
       } else {
         i++;
       }
@@ -3840,6 +3858,34 @@
 
   let pendingStampSide = null; // 'my' | 'ot' — 캔버스 탭 방식(호환)에서 마지막으로 고른 진영
 
+  // 횡단보도 스냅 대상 선 판별: 도로 끝선(경계선)으로 인정할 색은 저채도 어두운 선(검정·진회색)뿐.
+  // 노랑·주황·빨강·파랑·초록 등 중앙선·보조선 색상은 스냅 대상에서 제외한다.
+  function isRoadEdgeStrokeColor(color) {
+    if (!color) return false;
+    let r, g, b;
+    const c = String(color).trim();
+    if (c[0] === '#') {
+      let h = c.slice(1);
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      if (!/^[0-9a-fA-F]{6}$/.test(h)) return false;
+      r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
+    } else {
+      const m = c.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+      if (!m) return false;
+      r = Number(m[1]); g = Number(m[2]); b = Number(m[3]);
+    }
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const sat = max === 0 ? 0 : (max - min) / max;
+    return lum <= 110 && sat <= 0.35;
+  }
+  // 횡단보도 스냅 후보선: 점선 제외 + 검정/진회색 도로 끝선 실선만
+  function isCrosswalkSnapRoadLine(it) {
+    if (!it || it.type !== 'stroke' || it.dashed) return false;
+    if (!isRoadEdgeStrokeColor(it.color)) return false;
+    return Array.isArray(it.points) && it.points.length >= 2;
+  }
+
   // 횡단보도를 드래그로 움직인 뒤 손을 놓을 때: 중심점 기준으로 가장 가까운 도로 경계선(수평/수직 실선)을 찾아
   // 도로 끝에서 끝까지 자동으로 맞춘다. 양쪽 경계선이 다 잡히지 않으면 사용자가 놓은 위치 그대로 둔다.
   function snapCrosswalkToRoadEdges(cw) {
@@ -3850,7 +3896,7 @@
     const vLines = []; // { x, y0, y1 }
     sceneItems.forEach(it => {
       if (!it || it === cw) return;
-      if (it.type !== 'stroke' || it.dashed) return;   // 점석은 경계 제외
+      if (!isCrosswalkSnapRoadLine(it)) return;   // 점선·중앙선(노랑/주황 등)·보조선 색상은 경계 제외
       const pts = it.points;
       if (!Array.isArray(pts) || pts.length < 2) return;
       for (let k = 0; k < pts.length - 1; k++) {
@@ -5814,14 +5860,14 @@
     let best = Math.round(val);
     let bestD = 32;
     for (const it of sceneItems) {
-      if (it.type !== 'stroke' || !it.points || it.points.length < 2) continue;
+      if (!isCrosswalkSnapRoadLine(it)) continue;   // 점선·중앙선(노랑/주황 등)은 스냅 제외
       for (let k = 0; k < it.points.length - 1; k++) {
         const a = it.points[k], b = it.points[k + 1];
-        if (axis === 'x' && Math.abs(a.x - b.x) < 12) {
+        if (axis === 'x' && Math.abs(a.x - b.x) < 12 && Math.abs(a.y - b.y) >= 24) {
           const d = Math.abs(val - a.x);
           if (d < bestD) { bestD = d; best = Math.round(a.x); }
         }
-        if (axis === 'y' && Math.abs(a.y - b.y) < 12) {
+        if (axis === 'y' && Math.abs(a.y - b.y) < 12 && Math.abs(a.x - b.x) >= 24) {
           const d = Math.abs(val - a.y);
           if (d < bestD) { bestD = d; best = Math.round(a.y); }
         }
