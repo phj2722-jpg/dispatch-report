@@ -1132,6 +1132,7 @@
         <button type="button" class="tool-btn" data-tool-key="sig-yellow" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="sig-green" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="sig-left" data-tool="sig-left" aria-label="좌회전" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="36" height="12" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#475569"/></svg></button>
+        <button type="button" class="tool-btn" data-tool-key="sig-straight-left" data-tool="sig-straight-left" aria-label="직좌신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="36" height="12" viewBox="0 0 44 14"><rect x="0.5" y="0.5" width="43" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/><path d="M29.2 7H24.8M26.5 5.2L24.8 7L26.5 8.8" stroke="#FFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="37" cy="7" r="4" fill="#22C55E"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="sig-blink-red" data-tool="sig-blink-red" aria-label="적색점멸" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="20" height="12" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="sig-blink-yellow" data-tool="sig-blink-yellow" aria-label="황색점멸" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="20" height="12" viewBox="0 0 24 14"><rect x="0.5" y="0.5" width="23" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="sig-ped-red" data-tool="sig-ped-red" aria-label="보행자 적신호" style="display:inline-flex;align-items:center;padding:4px 5px;"><svg width="16" height="16" viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="10" cy="5.5" r="2" fill="#EF4444"/><path d="M7.2 9h5.6v4h-1.4v4.2h-2.8V13H7.2z" fill="#EF4444"/></svg></button>
@@ -3045,6 +3046,7 @@
           'sig-yellow': '황신호',
           'sig-green': '녹신호',
           'sig-left': '좌회전 신호',
+          'sig-straight-left': '직좌 신호',
           'sig-blink-red': '적색 점멸',
           'sig-blink-yellow': '황색 점멸',
           'sig-ped-red': '보행자 적신호',
@@ -3263,6 +3265,7 @@
       'sig-yellow': { label: '황신호', textCol: '#D97706' },
       'sig-green': { label: '녹신호', textCol: '#16A34A' },
       'sig-left': { label: '좌회전', textCol: '#16A34A' },
+      'sig-straight-left': { label: '직좌', textCol: '#16A34A' },
       'sig-blink-red': { label: '적색점멸', textCol: '#DC2626' },
       'sig-blink-yellow': { label: '황색점멸', textCol: '#D97706' },
       'sig-blink': { label: '황색점멸', textCol: '#D97706' },
@@ -3283,10 +3286,10 @@
       const angleRad = ((item.angleDeg || 0) * Math.PI) / 180;
       let text, color, fontSize, halfL, halfW, rot;
       if (kind.startsWith('sig-')) {
-        const isLeft = kind === 'sig-left';
+        const isFourBulb = kind === 'sig-left' || kind === 'sig-straight-left';
         const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
         const isPedSig = kind === 'sig-ped-red' || kind === 'sig-ped-green';
-        const w = isPedSig ? 34 : (isLeft ? 104 : (isBlink ? 56 : 80));
+        const w = isPedSig ? 34 : (isFourBulb ? 104 : (isBlink ? 56 : 80));
         const h = isPedSig ? 56 : 32;
         const meta = SIG_LABELS[kind] || { label: '신호등', textCol: '#334155' };
         text = meta.label; color = meta.textCol; fontSize = 17;
@@ -3409,16 +3412,17 @@
       '#181B20': { color: '#181B20', bodyFill: '#64748B', roofFill: '#94A3B8' }
     };
     if (kind && kind.startsWith('sig-')) {
-      const isLeft = kind === 'sig-left';
+      const isFourBulb = kind === 'sig-left' || kind === 'sig-straight-left';
       const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
       const isPedSig = kind === 'sig-ped-red' || kind === 'sig-ped-green';
-      const w = isPedSig ? 34 : (isLeft ? 104 : (isBlink ? 56 : 80));
+      const w = isPedSig ? 34 : (isFourBulb ? 104 : (isBlink ? 56 : 80));
       const h = isPedSig ? 56 : 32;
       const sigMeta = {
         'sig-red': { label: '적신호', textCol: '#DC2626' },
         'sig-yellow': { label: '황신호', textCol: '#D97706' },
         'sig-green': { label: '녹신호', textCol: '#16A34A' },
         'sig-left': { label: '좌회전', textCol: '#16A34A' },
+        'sig-straight-left': { label: '직좌', textCol: '#16A34A' },
         'sig-blink-red': { label: '적색점멸', textCol: '#DC2626' },
         'sig-blink-yellow': { label: '황색점멸', textCol: '#D97706' },
         'sig-blink': { label: '황색점멸', textCol: '#D97706' },
@@ -3432,7 +3436,7 @@
         c.lineWidth = 3;
         c.setLineDash([8, 6]);
         c.beginPath();
-        c.arc(cx, cy, isPedSig ? 42 : (isLeft ? 60 : (isBlink ? 38 : 48)), 0, Math.PI * 2);
+        c.arc(cx, cy, isPedSig ? 42 : (isFourBulb ? 60 : (isBlink ? 38 : 48)), 0, Math.PI * 2);
         c.stroke();
         c.restore();
       }
@@ -3516,12 +3520,13 @@
         c.moveTo(-3.5, 20.5); c.lineTo(0.5, 15.5); c.lineTo(4.2, 20.5);
         c.stroke();
         c.restore();
-      } else if (isLeft) {
+      } else if (isFourBulb) {
         const xs = [-36, -12, 12, 36];
         drawBulb(xs[0], '#475569', null);
         drawBulb(xs[1], '#475569', null);
         drawBulb(xs[2], '#22C55E', '#22C55E');
-        drawBulb(xs[3], '#475569', null);
+        if (kind === 'sig-straight-left') drawBulb(xs[3], '#22C55E', '#22C55E');
+        else drawBulb(xs[3], '#475569', null);
         // Crisp white left arrow inside 3rd bulb
         c.strokeStyle = '#FFFFFF';
         c.lineWidth = 2.6;
@@ -9084,7 +9089,7 @@
     }
 
     // 3. Signals
-    const sigKinds = new Set(['sig-red', 'sig-green', 'sig-yellow', 'sig-left', 'sig-blink-red', 'sig-blink-yellow']);
+    const sigKinds = new Set(['sig-red', 'sig-green', 'sig-yellow', 'sig-left', 'sig-straight-left', 'sig-blink-red', 'sig-blink-yellow']);
     if (Array.isArray(spec.signals)) {
       for (const s of spec.signals) {
         if (!s || !sigKinds.has(s.kind)) continue;
@@ -9180,7 +9185,7 @@ ${description}
   ],
   "signals": [
     {
-      "kind": "sig-red" | "sig-green" | "sig-yellow" | "sig-left" | "sig-blink-red" | "sig-blink-yellow",
+      "kind": "sig-red" | "sig-green" | "sig-yellow" | "sig-left" | "sig-straight-left" | "sig-blink-red" | "sig-blink-yellow",
       "corner": "tl" | "tr" | "bl" | "br" | "top" | "bottom"
     }
   ],
@@ -10199,7 +10204,7 @@ ${description}
         '- "moto": 이륜차/오토바이/스쿠터("오토바이", "이륜", "배달" 포함)',
         '- "bus": 버스("버스" 포함)',
         '- "ped": 보행자(사람/졸라맨/보행자 표시)',
-        '- "sig-3": 3색 신호등, "sig-4": 4색 신호등, "sig-left": 좌회전 신호등, "sig-ped-red": 보행자 적신호, "sig-ped-green": 보행자 녹신호',
+        '- "sig-3": 3색 신호등, "sig-4": 4색 신호등, "sig-left": 좌회전 신호등, "sig-straight-left": 직진·좌회전 동시 신호등(4구, 좌회전+직진 초록), "sig-ped-red": 보행자 적신호, "sig-ped-green": 보행자 녹신호',
         'crosswalks: 약도에 그려진 횡단보도(평행 줄무늬/빗금)의 시작점(x1,y1)과 끝점(x2,y2) 배열.',
         'connections: objects 배열에서 진행 방향 화살표로 이어진 두 차량이 있으면 {"fromIndex":0,"toIndex":1} 형태로 적으세요.',
         'labels: 약도 안에 적힌 손글씨·텍스트 메모(예: 도로명, 지명, 교차로/삼거리/사거리, 1차로/2차로, 좌회전/우회전/직진/후진/정차/주차, 노상, 정지선, 중앙선, 일방통행, 애니카 등)를 빠짐없이 읽어 중심 좌표(cx,cy), 영역 크기(w,h), 색(color: "#16A34A", "#DC2626", "#2563EB", "#1E293B" 등)를 적으세요. 단, 차량 모형 바로 위·안·아래에 작게 붙은 식별표시("자차","대차","A","B","1","2","버스","포터")는 labels에서 빼세요.',
@@ -10439,7 +10444,7 @@ ${description}
         }
       });
 
-      const validKinds = ['my', 'ot', 'bus', 'ped', 'porter', 'dump', 'moto', 'sig-3', 'sig-4', 'sig-left', 'sig-ped-red', 'sig-ped-green'];
+      const validKinds = ['my', 'ot', 'bus', 'ped', 'porter', 'dump', 'moto', 'sig-3', 'sig-4', 'sig-left', 'sig-straight-left', 'sig-ped-red', 'sig-ped-green'];
       const createdCars = [];
       objects.forEach((ob, idx) => {
         const ocx = Number(ob.cx !== undefined ? ob.cx : (ob.x !== undefined ? ob.x : 0));
