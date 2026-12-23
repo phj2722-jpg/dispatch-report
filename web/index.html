@@ -2724,6 +2724,21 @@
     targetCtx.restore();
   }
 
+  // 약도 모형·화살표 크기 기준: 자차·대차는 앞뒤 길이만 1.2배(좌우 폭 그대로), 연결 화살표는 전진·후진 모두 1.3배
+  const SKETCH_CAR_LEN_SCALE = 1.2;
+  const SKETCH_ARROW_SCALE = 1.3;
+  function getCarArrowHalfLen(kind) {
+    return (kind === 'bus' || kind === 'dump') ? 88 : (kind === 'porter' ? 66 : (kind === 'moto' ? 48 : (kind === 'ped' ? 28 : Math.round(49 * SKETCH_CAR_LEN_SCALE))));
+  }
+  function getCarArrowFrontReach(kind) {
+    const base = (kind === 'bus' || kind === 'dump') ? 128 : (kind === 'porter' ? 100 : (kind === 'moto' ? 86 : (kind === 'ped' ? 52 : 88 * SKETCH_CAR_LEN_SCALE)));
+    return Math.round(base * SKETCH_ARROW_SCALE);
+  }
+  function getCarArrowReach(kind, isReversing) {
+    const front = getCarArrowFrontReach(kind);
+    return isReversing ? Math.round(front + 38 * SKETCH_ARROW_SCALE) : front;
+  }
+
   function renderSketch(showSelection = true) {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2746,6 +2761,8 @@
     });
 
     let arrowsDrawn = false;
+    const arrowPathSamples = [];
+    const arrowTextRects = [];
     function drawConnectedCarArrows() {
       if (arrowsDrawn) return;
       arrowsDrawn = true;
@@ -2761,10 +2778,10 @@
         const kindA = a.kind || (a.isMy ? 'my' : 'ot');
         const kind = b.kind || (b.isMy ? 'my' : 'ot');
         const arrowCol = b.customColor || a.customColor || (kind === 'moto' ? '#0F766E' : (kind === 'my' ? '#DC2626' : '#2563EB'));
-        const halfA = (kindA === 'bus' || kindA === 'dump') ? 88 : (kindA === 'porter' ? 66 : (kindA === 'moto' ? 48 : (kindA === 'ped' ? 28 : 49)));
-        const halfB = (kind === 'bus' || kind === 'dump') ? 88 : (kind === 'porter' ? 66 : (kind === 'moto' ? 48 : (kind === 'ped' ? 28 : 49)));
-        const startTailA = halfA + 16;
-        const frontReach = (kind === 'bus' || kind === 'dump') ? 128 : (kind === 'porter' ? 100 : (kind === 'moto' ? 86 : (kind === 'ped' ? 52 : 88)));
+        const halfA = getCarArrowHalfLen(kindA);
+        const halfB = getCarArrowHalfLen(kind);
+        const startTailA = halfA + Math.round(16 * SKETCH_ARROW_SCALE);
+        const frontReach = getCarArrowFrontReach(kind);
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy);
@@ -2778,7 +2795,7 @@
         const dirAx = ax * revA, dirAy = ay * revA;
         const dirBx = bx * revB, dirBy = by * revB;
         const isReversing = revB < 0;
-        const reach = isReversing ? (frontReach + 38) : frontReach;
+        const reach = getCarArrowReach(kind, isReversing);
 
         // 3-segment path:
         // P0 (behind A) -> P1 (front of A) -> smooth curve -> P2 (rear of B) -> P3 (ahead of B)
@@ -2795,23 +2812,37 @@
         const ey = b.y + dirBy * reach;
 
         const segDist = Math.hypot(p2x - p1x, p2y - p1y);
-        const cLen = Math.min(segDist * 0.45, 130);
+        const cLen = Math.min(segDist * 0.45, Math.round(130 * SKETCH_ARROW_SCALE));
         const cp1x = p1x + dirAx * cLen;
         const cp1y = p1y + dirAy * cLen;
         const cp2x = p2x - dirBx * cLen;
         const cp2y = p2y - dirBy * cLen;
 
-        const headLen = 22;
-        const halfW = 9.5;
+        const headLen = 22 * SKETCH_ARROW_SCALE;
+        const halfW = 9.5 * SKETCH_ARROW_SCALE;
         const shaftEndX = ex - dirBx * (headLen * 0.85);
         const shaftEndY = ey - dirBy * (headLen * 0.85);
         const baseX = ex - dirBx * headLen;
         const baseY = ey - dirBy * headLen;
         const px = -dirBy, py = dirBx;
+        // 라벨 자동 배치가 화살표 경로를 피할 수 있도록 경로를 조금씩 샘플링해 둔다
+        const pushSample = (sx, sy) => arrowPathSamples.push({ x: sx, y: sy });
+        for (let t = 0; t <= 1; t += 0.15) pushSample(p0x + (p1x - p0x) * t, p0y + (p1y - p0y) * t);
+        for (let t = 0; t <= 1; t += 0.06) {
+          const u = 1 - t;
+          pushSample(
+            u * u * u * p1x + 3 * u * u * t * cp1x + 3 * u * t * t * cp2x + t * t * t * p2x,
+            u * u * u * p1y + 3 * u * u * t * cp1y + 3 * u * t * t * cp2y + t * t * t * p2y
+          );
+        }
+        for (let t = 0; t <= 1; t += 0.25) pushSample(p2x + (shaftEndX - p2x) * t, p2y + (shaftEndY - p2y) * t);
+        pushSample(ex, ey);
+        pushSample(baseX + px * halfW, baseY + py * halfW);
+        pushSample(baseX - px * halfW, baseY - py * halfW);
         ctx.save();
         ctx.strokeStyle = arrowCol;
         ctx.fillStyle = arrowCol;
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 5 * SKETCH_ARROW_SCALE;
         ctx.lineCap = 'butt';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -2827,18 +2858,21 @@
         ctx.closePath();
         ctx.fill();
         if (isReversing) {
-          const sideDist = kind === 'bus' ? 48 : 44;
-          const lx = Math.max(36, Math.min(canvas.width - 36, b.x + px * sideDist));
-          const ly = Math.max(20, Math.min(canvas.height - 20, b.y + py * sideDist));
-          ctx.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
+          const sideDist = (kind === 'bus' ? 48 : 44) * SKETCH_ARROW_SCALE;
+          const edgePadX = Math.round(36 * SKETCH_ARROW_SCALE);
+          const edgePadY = Math.round(20 * SKETCH_ARROW_SCALE);
+          const lx = Math.max(edgePadX, Math.min(canvas.width - edgePadX, b.x + px * sideDist));
+          const ly = Math.max(edgePadY, Math.min(canvas.height - edgePadY, b.y + py * sideDist));
+          ctx.font = '700 ' + Math.round(18 * SKETCH_ARROW_SCALE) + 'px Pretendard, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round';
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-          ctx.lineWidth = 5;
+          ctx.lineWidth = 5 * SKETCH_ARROW_SCALE;
           ctx.strokeText('후진', lx, ly);
           ctx.fillStyle = arrowCol;
           ctx.fillText('후진', lx, ly);
+          arrowTextRects.push({ x: lx - 28, y: ly - 16, w: 56, h: 32 });
         }
         ctx.restore();
       });
@@ -2928,6 +2962,7 @@
       }
     }
     drawConnectedCarArrows();
+    drawSketchVehicleLabels(arrowPathSamples, arrowTextRects);
   }
 
   function saveSketch() {
@@ -3219,6 +3254,149 @@
     hideStampColorPopover();
   });
 
+  // 차량·신호등 식별 라벨(자차/대차/버스/포터/덤프/이륜차/보행자/신호 문구)은
+  // 모든 도로선·펜선·횡단보도·화살표·다른 차량 모형을 다 그린 뒤 최상단 오버레이로 그린다.
+  // 기본 위치는 모형 아래쪽이고, 아래쪽이 차량·다른 라벨·화살표 경로·캔버스 경계와 겹칠 때만 빈 곳으로 피한다.
+  function drawSketchVehicleLabels(arrowSamples, arrowTextRects) {
+    const SIG_LABELS = {
+      'sig-red': { label: '적신호', textCol: '#DC2626' },
+      'sig-yellow': { label: '황신호', textCol: '#D97706' },
+      'sig-green': { label: '녹신호', textCol: '#16A34A' },
+      'sig-left': { label: '좌회전', textCol: '#16A34A' },
+      'sig-blink-red': { label: '적색점멸', textCol: '#DC2626' },
+      'sig-blink-yellow': { label: '황색점멸', textCol: '#D97706' },
+      'sig-blink': { label: '황색점멸', textCol: '#D97706' },
+      'sig-ped-red': { label: '보행자적', textCol: '#DC2626' },
+      'sig-ped-green': { label: '보행자녹', textCol: '#16A34A' }
+    };
+    const LABEL_COLOR_MAP = {
+      '#2563EB': '#2563EB', '#0F766E': '#0F766E', '#16A34A': '#16A34A', '#EAB308': '#CA8A04',
+      '#EA580C': '#EA580C', '#9333EA': '#9333EA', '#475569': '#475569', '#181B20': '#181B20'
+    };
+    const cars = sceneItems.filter(it => it && it.type === 'car');
+    if (!cars.length) return;
+    const vScale = getSketchVehicleScale();
+    const gap = 8;
+    const infos = [];
+    cars.forEach(item => {
+      const kind = item.kind || (item.isMy ? 'my' : 'ot');
+      const angleRad = ((item.angleDeg || 0) * Math.PI) / 180;
+      let text, color, fontSize, halfL, halfW, rot;
+      if (kind.startsWith('sig-')) {
+        const isLeft = kind === 'sig-left';
+        const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
+        const isPedSig = kind === 'sig-ped-red' || kind === 'sig-ped-green';
+        const w = isPedSig ? 34 : (isLeft ? 104 : (isBlink ? 56 : 80));
+        const h = isPedSig ? 56 : 32;
+        const meta = SIG_LABELS[kind] || { label: '신호등', textCol: '#334155' };
+        text = meta.label; color = meta.textCol; fontSize = 17;
+        halfL = w / 2; halfW = h / 2; rot = angleRad + Math.PI / 2;
+      } else {
+        text = (kind === 'moto' ? '이륜차' : (kind === 'ped' ? '보행자' : (kind === 'bus' ? '버스' : (kind === 'dump' ? '덤프' : (kind === 'porter' ? '포터' : (kind === 'my' ? '자차' : '대차'))))));
+        const isMy = kind === 'my';
+        const palCol = (!isMy && item.customColor && LABEL_COLOR_MAP[item.customColor]) ? LABEL_COLOR_MAP[item.customColor] : null;
+        color = palCol || (kind === 'moto' ? '#0F766E' : (isMy ? '#DC2626' : '#2563EB'));
+        fontSize = 18;
+        if (kind === 'bus') { halfL = 88; halfW = 30; }
+        else if (kind === 'dump') { halfL = 88; halfW = 33; }
+        else if (kind === 'porter') { halfL = 66; halfW = 31; }
+        else if (kind === 'moto') { halfL = 48; halfW = 22; }
+        else if (kind === 'ped') { halfL = 27; halfW = 22; }
+        else { halfL = (98 / 2 + 2) * SKETCH_CAR_LEN_SCALE; halfW = 30; } // my/ot — 앞뒤 1.2배 반영
+        halfL *= vScale; halfW *= vScale; rot = angleRad;
+      }
+      const cosR = Math.abs(Math.cos(rot)), sinR = Math.abs(Math.sin(rot));
+      const halfX = halfL * cosR + halfW * sinR;
+      const halfY = halfL * sinR + halfW * cosR;
+      const font = '700 ' + fontSize + 'px Pretendard, "Malgun Gothic", sans-serif';
+      ctx.save();
+      ctx.font = font;
+      const labelW = Math.ceil(ctx.measureText(text).width);
+      ctx.restore();
+      infos.push({
+        item, kind, text, color, fontSize, font, x: item.x, y: item.y, halfX, halfY, labelW, labelH: fontSize + 4,
+        // 회전된 모형과의 정확한 겹침 판정용 OBB (SAT)
+        ux: Math.cos(rot), uy: Math.sin(rot), vx: -Math.sin(rot), vy: Math.cos(rot), obbL: halfL + 4, obbW: halfW + 4
+      });
+    });
+
+    const overlap = (ax0, ay0, ax1, ay1, bx0, by0, bx1, by1) => {
+      const w = Math.min(ax1, bx1) - Math.max(ax0, bx0);
+      const h = Math.min(ay1, by1) - Math.max(ay0, by0);
+      return (w > 0 && h > 0) ? w * h : 0;
+    };
+    const placed = [];
+    infos.forEach(info => {
+      const hw = info.labelW / 2, hh = info.labelH / 2;
+      const cands = [
+        { x: info.x, y: info.y + info.halfY + gap + hh },                 // 기본: 모형 아래
+        { x: info.x, y: info.y - info.halfY - gap - hh },                 // 위
+        { x: info.x + info.halfX + gap + hw, y: info.y },                 // 오른쪽
+        { x: info.x - info.halfX - gap - hw, y: info.y },                 // 왼쪽
+        { x: info.x + info.halfX + gap * 0.6 + hw, y: info.y + info.halfY + gap * 0.6 + hh },
+        { x: info.x - info.halfX - gap * 0.6 - hw, y: info.y + info.halfY + gap * 0.6 + hh },
+        { x: info.x + info.halfX + gap * 0.6 + hw, y: info.y - info.halfY - gap * 0.6 - hh },
+        { x: info.x - info.halfX - gap * 0.6 - hw, y: info.y - info.halfY - gap * 0.6 - hh }
+      ];
+      let best = null;
+      cands.forEach((cand, ci) => {
+        const x0 = cand.x - hw, y0 = cand.y - hh, x1 = cand.x + hw, y1 = cand.y + hh;
+        let penalty = ci * 0.01; // 겹침 정도가 같으면 아래 → 위 → 좌우 → 대각선 순서
+        const outX = Math.max(0, 4 - x0) + Math.max(0, x1 - (canvas.width - 4));
+        const outY = Math.max(0, 4 - y0) + Math.max(0, y1 - (canvas.height - 4));
+        if (outX > 0 || outY > 0) penalty += 1e6 + (outX + outY) * 1000;
+        for (const o of infos) {
+          // 축 분리 정리(SAT): 라벨 사각형과 회전된 차량 모형 OBB가 겹치는지
+          let separated = false, minDepth = Infinity;
+          const axes = [[1, 0], [0, 1], [o.ux, o.uy], [o.vx, o.vy]];
+          for (const [ax, ay] of axes) {
+            const lc = cand.x * ax + cand.y * ay;
+            const lr = hw * Math.abs(ax) + hh * Math.abs(ay);
+            const oc = o.x * ax + o.y * ay;
+            const orad = o.obbL * Math.abs(o.ux * ax + o.uy * ay) + o.obbW * Math.abs(o.vx * ax + o.vy * ay);
+            const depth = lr + orad - Math.abs(lc - oc);
+            if (depth <= 0) { separated = true; break; }
+            if (depth < minDepth) minDepth = depth;
+          }
+          if (!separated) penalty += 800 + minDepth * 80;
+        }
+        for (const pr of placed) {
+          const a = overlap(x0, y0, x1, y1, pr.x0 - 3, pr.y0 - 3, pr.x1 + 3, pr.y1 + 3);
+          if (a > 0) penalty += a * 160 + 500;
+        }
+        let arrowHits = 0;
+        for (const s of arrowSamples) {
+          if (s.x >= x0 - 6 && s.x <= x1 + 6 && s.y >= y0 - 6 && s.y <= y1 + 6) arrowHits++;
+        }
+        penalty += arrowHits * 30;
+        for (const tr of arrowTextRects) {
+          const a = overlap(x0 - 4, y0 - 4, x1 + 4, y1 + 4, tr.x, tr.y, tr.x + tr.w, tr.y + tr.h);
+          if (a > 0) penalty += 400 + a * 25;
+        }
+        if (!best || penalty < best.penalty) best = { x: cand.x, y: cand.y, penalty, arrowHits };
+      });
+      placed.push({ x0: best.x - hw, y0: best.y - hh, x1: best.x + hw, y1: best.y + hh });
+      ctx.save();
+      ctx.font = info.font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      if (best.arrowHits > 0) {
+        // 피할 수 없이 선·화살표 위를 지날 때는 반투명 흰 배경 알약으로 가독성 보강
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(best.x - hw - 6, best.y - hh - 3, info.labelW + 12, info.labelH + 6, 8);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.lineWidth = 5;
+      ctx.strokeText(info.text, best.x, best.y);
+      ctx.fillStyle = info.color;
+      ctx.fillText(info.text, best.x, best.y);
+      ctx.restore();
+    });
+  }
+
   function drawVehicleStamp(c, cx, cy, angleRad, kind, isSelected, customLabel, customColor) {
     const STAMP_COLOR_PALETTE = {
       '#2563EB': { color: '#2563EB', bodyFill: '#93C5FD', roofFill: '#DBEAFE' },
@@ -3385,9 +3563,6 @@
       c.lineJoin = 'round';
       c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
       c.lineWidth = 5;
-      c.strokeText(sigMeta.label, 0, h / 2 + 15);
-      c.fillStyle = sigMeta.textCol;
-      c.fillText(sigMeta.label, 0, h / 2 + 15);
       c.restore();
       return;
     }
@@ -3411,7 +3586,7 @@
       c.lineWidth = 3;
       c.setLineDash([8, 6]);
       c.beginPath();
-      c.arc(cx, cy, (isBus || isDump) ? 96 : (isPorter ? 68 : (isPed ? 44 : (isMoto ? 54 : 62))), 0, Math.PI * 2);
+      c.arc(cx, cy, (isBus || isDump) ? 96 : (isPorter ? 68 : (isPed ? 44 : (isMoto ? 54 : 72))), 0, Math.PI * 2);
       c.stroke();
       c.restore();
     }
@@ -3490,20 +3665,6 @@
       c.arc(3, -20.5, 1.1, 0, Math.PI * 2);
       c.fill();
 
-      c.restore();
-
-      const labelY = Math.min(canvas.height - 14, cy + 44);
-
-      c.save();
-      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-      c.lineWidth = 5;
-      c.strokeText(label, cx, labelY);
-      c.fillStyle = color;
-      c.fillText(label, cx, labelY);
       c.restore();
       return;
     }
@@ -3608,23 +3769,6 @@
       c.fillRect(-len / 2, -wid / 2 + 6, 3, 8);
       c.fillRect(-len / 2, wid / 2 - 14, 3, 8);
 
-      c.restore();
-
-      const maxYBody = Math.abs((len / 2) * Math.sin(angleRad)) + Math.abs((wid / 2) * Math.cos(angleRad));
-      const arrowTipY = (len / 2 + 24) * Math.sin(angleRad);
-      const bottomExtent = Math.max(maxYBody, arrowTipY > 0 ? arrowTipY : 0);
-      const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
-
-      c.save();
-      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-      c.lineWidth = 5;
-      c.strokeText(label, cx, labelY);
-      c.fillStyle = color;
-      c.fillText(label, cx, labelY);
       c.restore();
       return;
     }
@@ -3788,24 +3932,6 @@
       c.fill();
 
       c.restore();
-
-      // Upright label below (always clear of rotated body & arrow)
-      const maxYBody = Math.abs((len / 2) * Math.sin(angleRad)) + Math.abs(18 * Math.cos(angleRad));
-      const arrowTipY = (len / 2 + 24) * Math.sin(angleRad);
-      const bottomExtent = Math.max(maxYBody, arrowTipY > 0 ? arrowTipY : 0);
-      const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
-
-      c.save();
-      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-      c.lineWidth = 5;
-      c.strokeText(label, cx, labelY);
-      c.fillStyle = color;
-      c.fillText(label, cx, labelY);
-      c.restore();
       return;
     }
 
@@ -3923,20 +4049,6 @@
       c.closePath();
       c.fill();
 
-      c.restore();
-
-      const labelSin = Math.sin(angleRad);
-      const labelY = cy + (Math.abs(labelSin) * 52 + 44);
-      c.save();
-      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-      c.lineWidth = 5;
-      c.strokeText(label, cx, labelY);
-      c.fillStyle = color;
-      c.fillText(label, cx, labelY);
       c.restore();
       return;
     }
@@ -4091,22 +4203,6 @@
       c.stroke();
 
       c.restore();
-
-      const maxYBody = Math.abs((len / 2) * Math.sin(angleRad)) + Math.abs(bedHalf * Math.cos(angleRad));
-      const bottomExtent = maxYBody;
-      const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
-
-      c.save();
-      c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-      c.lineWidth = 5;
-      c.strokeText(label, cx, labelY);
-      c.fillStyle = color;
-      c.fillText(label, cx, labelY);
-      c.restore();
       return;
     }
 
@@ -4116,6 +4212,8 @@
     c.save();
     c.translate(cx, cy);
     c.rotate(angleRad);
+    // 자차·대차 모형은 앞뒤(길이) 축만 1.2배, 좌우 폭은 그대로
+    c.scale(SKETCH_CAR_LEN_SCALE, 1);
 
     // Subtle ground shadow
     c.fillStyle = 'rgba(15, 23, 42, 0.14)';
@@ -4225,24 +4323,6 @@
     c.roundRect(-len/2, wid/2 - 14, 4, 9, 1.5);
     c.fill();
 
-    c.restore();
-
-    // Upright label below (always clear of rotated body & arrow)
-    const maxYBody = Math.abs((len / 2) * Math.sin(angleRad)) + Math.abs((wid / 2) * Math.cos(angleRad));
-    const arrowTipY = (len / 2 + 26) * Math.sin(angleRad);
-    const bottomExtent = Math.max(maxYBody, arrowTipY > 0 ? arrowTipY : 0);
-    const labelY = Math.min(canvas.height - 14, cy + bottomExtent + 18);
-
-    c.save();
-    c.font = '700 18px Pretendard, "Malgun Gothic", sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.lineJoin = 'round';
-    c.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-    c.lineWidth = 5;
-    c.strokeText(label, cx, labelY);
-    c.fillStyle = color;
-    c.fillText(label, cx, labelY);
     c.restore();
   }
 
@@ -4434,7 +4514,7 @@
       if (it.type === 'car') {
         const kind = it.kind || (it.isMy ? 'my' : 'ot');
         const vScale = (kind && kind.startsWith('sig-')) ? 1 : getSketchVehicleScale();
-        const reach = ((kind === 'bus' || kind === 'dump') ? 92 : (kind === 'porter' ? 70 : 58)) * vScale;
+        const reach = ((kind === 'bus' || kind === 'dump') ? 92 : (kind === 'porter' ? 70 : ((kind === 'my' || kind === 'ot') ? 70 : 58))) * vScale;
         if (Math.hypot(x - it.x, y - it.y) <= reach) {
           return it;
         }
@@ -4871,7 +4951,7 @@
             if (it.type !== 'car') continue;
             const k = it.kind || (it.isMy ? 'my' : 'ot');
             if (k.startsWith('sig-')) continue;
-            const hitR = (k === 'bus' || k === 'dump') ? 96 : (k === 'porter' ? 76 : (k === 'ped' ? 46 : 64));
+            const hitR = (k === 'bus' || k === 'dump') ? 96 : (k === 'porter' ? 76 : (k === 'ped' ? 46 : ((k === 'my' || k === 'ot') ? 76 : 64)));
             const d = Math.hypot(pt.x - it.x, pt.y - it.y);
             if (d <= hitR && d < bestD) { best = it; bestD = d; }
           }
@@ -4931,8 +5011,13 @@
         const b = carByUid.get(it.toUid);
         if (!a || !b) return false;
         const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+        const bk = b.kind || (b.isMy ? 'my' : 'ot');
         const bRad = ((b.angleDeg || 0) * Math.PI) / 180;
-        const tipX = b.x + Math.cos(bRad) * 75, tipY = b.y + Math.sin(bRad) * 75;
+        const abdx = b.x - a.x, abdy = b.y - a.y;
+        const abDist = Math.hypot(abdx, abdy);
+        const revB = (abdx * Math.cos(bRad) + abdy * Math.sin(bRad)) < -abDist * 0.25 ? -1 : 1;
+        const tipDist = getCarArrowReach(bk, revB < 0);
+        const tipX = b.x + Math.cos(bRad) * revB * tipDist, tipY = b.y + Math.sin(bRad) * revB * tipDist;
         for (const ep of ePts) {
           if (Math.hypot(ep.x - midX, ep.y - midY) < 28 || Math.hypot(ep.x - tipX, ep.y - tipY) < 28) {
             return false;
