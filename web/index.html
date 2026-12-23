@@ -1603,8 +1603,6 @@
           <button type="button" class="chip active" data-road-type="straight_v" data-road-label="직선" style="font-size:12px; padding:5px 10px;">직선</button>
           <button type="button" class="chip" data-road-type="t_bottom" data-road-label="삼거리" style="font-size:12px; padding:5px 10px;">삼거리</button>
           <button type="button" class="chip" data-road-type="cross4" data-road-label="사거리" style="font-size:12px; padding:5px 10px;">사거리</button>
-          <button type="button" class="chip" data-road-type="cross5" data-road-label="오거리" style="font-size:12px; padding:5px 10px;">오거리</button>
-          <button type="button" class="chip" data-road-type="cross6" data-road-label="육거리" style="font-size:12px; padding:5px 10px;">육거리</button>
         </div>
       </div>
     </div>
@@ -2397,6 +2395,14 @@
   let activeStroke = null;
   let history = [];
   let redoHistory = [];
+
+  // 횡단보도 양 끝 수동 길이/각도 조절 핸들 (선택 중일 때만 표시·드래그 가능)
+  const CROSSWALK_HANDLE_RADIUS = 16;       // 시각 반경(캔버스 좌표)
+  const CROSSWALK_HANDLE_HIT_RADIUS = 32;   // 터치/마우스 히트 여유(캔버스 좌표)
+  const CROSSWALK_RESIZE_MIN_LEN = 36;      // 최소 길이
+  const CROSSWALK_RESIZE_EDGE_PAD = 12;     // 캔버스 경계 여백
+  const CROSSWALK_SNAP_AXIS_DIST = 12;      // 수평·수직 정렬 스냅(축 거리)
+  const CROSSWALK_SNAP_AXIS_DEG = 6;        // 수평·수직 정렬 스냅(각도 ±6°)
 
   const sketchLockBtn = document.getElementById('sketchLockBtn');
   const sketchToolbar = document.getElementById('sketchToolbar');
@@ -3668,6 +3674,26 @@
         }
         ctx.restore();
       }
+      // 선택된 횡단보도 양 끝 (x1,y1)·(x2,y2)에 수동 길이/각도 조절용 파란 드래그 핸들 2개
+      // (내보내기·A4 캡처처럼 showSelection === false일 때는 그리지 않는다)
+      if (showSelection && item === selectedCar) drawCrosswalkHandles(item);
+    }
+    function drawCrosswalkHandles(item) {
+      ctx.save();
+      [{ x: item.x1, y: item.y1 }, { x: item.x2, y: item.y2 }].forEach(pt => {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, CROSSWALK_HANDLE_RADIUS, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = '#2563EB';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#2563EB';
+        ctx.fill();
+      });
+      ctx.restore();
     }
     function drawStrokeRun(startIdx) {
       layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
@@ -3750,6 +3776,7 @@
       sceneItems = [];
     }
     selectedCar = null;
+    resizingCrosswalk = null;
     renderSketch();
     saveSketch();
   }
@@ -4139,6 +4166,72 @@
     cw.x1 = Math.round(pick.x1); cw.y1 = Math.round(pick.y1);
     cw.x2 = Math.round(pick.x2); cw.y2 = Math.round(pick.y2);
     return true;
+  }
+
+  // ── 횡단보도 양 끝 수동 길이/각도 조절 핸들 ──────────────────────────────
+  // 선택된 횡단보도의 양 끝 (x1,y1)·(x2,y2) 중 어느 핸들을 잡았는지 판정한다.
+  // 반환: 1(시작점 핸들) / 2(끝점 핸들) / 0(핸들 아님). 기존 findCarAt보다 먼저 확인한다.
+  function findCrosswalkHandle(cw, p) {
+    if (!cw || cw.type !== 'crosswalk' || !p) return 0;
+    const d1 = Math.hypot(p.x - cw.x1, p.y - cw.y1);
+    const d2 = Math.hypot(p.x - cw.x2, p.y - cw.y2);
+    if (Math.min(d1, d2) > CROSSWALK_HANDLE_HIT_RADIUS) return 0;
+    return d1 <= d2 ? 1 : 2;
+  }
+
+  // 핸들을 끄는 동안: 반대쪽 끝점은 고정하고, 끌고 있는 끝점의 새 좌표를 계산한다.
+  // - 캔버스 경계(여백 12px) 안으로 clamp
+  // - 수평(|dy|<=12 또는 각도 ±6°)·수직(|dx|<=12 또는 각도 ±6°) 근처는 깔끔하게 정렬 스냅
+  // - 최소 길이 36px 유지(방향 유지, 캔버스 밖으로 나가면 45°씩 돌려 안에 들어오는 방향 우선)
+  function computeCrosswalkResizePoint(cw, end, p) {
+    const fixed = end === 1 ? { x: cw.x2, y: cw.y2 } : { x: cw.x1, y: cw.y1 };
+    const prevMoving = end === 1 ? { x: cw.x1, y: cw.y1 } : { x: cw.x2, y: cw.y2 };
+    const EDGE = CROSSWALK_RESIZE_EDGE_PAD;
+    const MIN_LEN = CROSSWALK_RESIZE_MIN_LEN;
+    const maxX = canvas.width - EDGE;
+    const maxY = canvas.height - EDGE;
+    const clampX = v => Math.max(EDGE, Math.min(maxX, v));
+    const clampY = v => Math.max(EDGE, Math.min(maxY, v));
+
+    const tx = clampX(p.x), ty = clampY(p.y);
+    let dx = tx - fixed.x, dy = ty - fixed.y;
+
+    // 1) 수평·수직 정렬 스냅
+    if (Math.hypot(dx, dy) > 0.5) {
+      const angFromH = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;   // 0=수평, 90=수직
+      const wantH = angFromH <= CROSSWALK_SNAP_AXIS_DEG || Math.abs(dy) <= CROSSWALK_SNAP_AXIS_DIST;
+      const wantV = (90 - angFromH) <= CROSSWALK_SNAP_AXIS_DEG || Math.abs(dx) <= CROSSWALK_SNAP_AXIS_DIST;
+      if (wantH && wantV) {
+        // 양쪽 다 해당할 만큼 작으면(둘 다 12px 이내) 더 가까운 축으로
+        if (Math.abs(dy) <= Math.abs(dx)) dy = 0; else dx = 0;
+      } else if (wantH) {
+        dy = 0;
+      } else if (wantV) {
+        dx = 0;
+      }
+    }
+
+    // 2) 최소 길이 36px 유지
+    const len = Math.hypot(dx, dy);
+    if (len < MIN_LEN) {
+      const prevAng = Math.atan2(prevMoving.y - fixed.y, prevMoving.x - fixed.x);
+      const baseAng = len > 0.5 ? Math.atan2(dy, dx) : prevAng;
+      const offsets = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI * 3 / 4, -Math.PI * 3 / 4, Math.PI];
+      for (let k = 0; k < offsets.length; k++) {
+        const a = baseAng + offsets[k];
+        const cx = fixed.x + Math.cos(a) * MIN_LEN;
+        const cy = fixed.y + Math.sin(a) * MIN_LEN;
+        if (cx >= EDGE && cx <= maxX && cy >= EDGE && cy <= maxY) {
+          return { x: Math.round(cx), y: Math.round(cy) };
+        }
+      }
+      return {
+        x: Math.round(clampX(fixed.x + Math.cos(baseAng) * MIN_LEN)),
+        y: Math.round(clampY(fixed.y + Math.sin(baseAng) * MIN_LEN))
+      };
+    }
+
+    return { x: Math.round(fixed.x + dx), y: Math.round(fixed.y + dy) };
   }
 
   function autoPlaceStamp(kind, opts) {
@@ -5811,6 +5904,7 @@
 
   let activeCar = null;
   let aimingCar = null;
+  let resizingCrosswalk = null;   // { cw, end } — 횡단보도 끝 핸들 드래그 중
   let dragStartPos = null;
   let dragPrevPos = null;
   let dragMoved = false;
@@ -5937,7 +6031,15 @@
   });
 
   function getSketchVehicleScale() {
-    return sceneItems.some(it => it && it.type === 'stroke' && it.isParking) ? 1.5 : 1;
+    if (sceneItems.some(it => it && it.type === 'stroke' && it.isParking)) return 1.5;
+    // 4차로 이상 넓은 도로(roadScale < 1)는 도로 폭과 같은 비율로 차량 모형을 축소한다.
+    let minScale = 1;
+    sceneItems.forEach(it => {
+      if (it && it.type === 'stroke' && typeof it.roadScale === 'number' && it.roadScale > 0 && it.roadScale < minScale) {
+        minScale = it.roadScale;
+      }
+    });
+    return minScale;
   }
 
   function findCarAt(x, y) {
@@ -5995,6 +6097,18 @@
     }
 
     if (!tool || tool.startsWith('car-') || tool.startsWith('sig-') || tool.startsWith('rm-')) {
+      // 선택된 횡단보도의 양 끝 핸들을 잡으면 몸통 이동(findCarAt)보다 먼저 수동 길이/각도 조절을 시작
+      if (selectedCar && selectedCar.type === 'crosswalk') {
+        const handleEnd = findCrosswalkHandle(selectedCar, p);
+        if (handleEnd) {
+          e.preventDefault();
+          pushHistory();   // 핸들 드래그 시작 시 1회만 기록
+          drawing = true;
+          resizingCrosswalk = { cw: selectedCar, end: handleEnd };
+          canvas.style.touchAction = 'none';
+          return;
+        }
+      }
       const hit = findCarAt(p.x, p.y);
       if (hit) {
         e.preventDefault();
@@ -6337,6 +6451,14 @@
     if (!drawing) return;
     e.preventDefault();
     const p = getPos(e);
+    if (resizingCrosswalk) {
+      const cw = resizingCrosswalk.cw;
+      const pt = computeCrosswalkResizePoint(cw, resizingCrosswalk.end, p);
+      if (resizingCrosswalk.end === 1) { cw.x1 = pt.x; cw.y1 = pt.y; }
+      else { cw.x2 = pt.x; cw.y2 = pt.y; }
+      renderSketch();
+      return;
+    }
     if (aimingCar) {
       const rad = Math.atan2(p.y - aimingCar.y, p.x - aimingCar.x);
       aimingCar.angleDeg = (rad * 180) / Math.PI;
@@ -6410,6 +6532,16 @@
     }
     if (!drawing) return;
     drawing = false;
+    if (resizingCrosswalk) {
+      const cw = resizingCrosswalk.cw;
+      resizingCrosswalk = null;
+      // 핸들 드래그 종료: 사용자가 수동으로 맞춘 길이·위치를 그대로 유지한다.
+      // (자동 도로 끝선 스냅 snapCrosswalkToRoadEdges는 호출하지 않는다)
+      selectedCar = cw;
+      renderSketch();
+      saveSketch();
+      return;
+    }
     if (activeStroke && activeStroke.straight && activeStroke.lastRaw && activeStroke.points.length >= 2) {
       applyStraightSnap(activeStroke, activeStroke.lastRaw);   // 확정 좌표도 동일한 8방향 스냅으로 고정
     }
@@ -10168,11 +10300,18 @@
     const lanesH = Math.max(isOneWay ? 1 : 2, Math.min(12, Number(spec.lanesH || 4)));
     const lanesV = Math.max(isOneWay ? 1 : 2, Math.min(12, Number(spec.lanesV || 4)));
     const maxPerSideHV = isOneWay ? Math.max(lanesH, lanesV) : (Math.max(lanesH, lanesV) / 2);
-    const LANE = 100;
+    // 4차로 이상(왕복 8·10·12차로 등, maxTotalLanes > 6)은 도로 폭(LANE)과 차량 모형 비율을 함께 줄여
+    // 1056×936 캔버스 밖으로 삼거리·사거리 팔이 잘리지 않게 한다. (편도 1~3차로·주차장은 기존 그대로)
+    const maxTotalLanes = Math.max(lanesH, lanesV);
+    const roadScale = (!roadType.startsWith('parking_') && maxTotalLanes > 6) ? Math.min(1, 560 / (maxTotalLanes * 100)) : 1;
+    const LANE = Math.round(100 * roadScale);
+    // 오거리·육거리·회전교차로는 팔당 차로(LANE_POLY) 기준으로 축소 비율을 따로 계산한다
+    let polyRoadScale = (roadType === 'cross5' || roadType === 'cross6' || roadType === 'roundabout') ? roadScale : 1;
     const halfH = isOneWay ? (lanesH * LANE) / 2 : (lanesH / 2) * LANE;
     const halfV = isOneWay ? (lanesV * LANE) / 2 : (lanesV / 2) * LANE;
     const hasCenter = spec.hasCenterLine !== false;
     const pad = 34;
+    const lineRoadScale = () => (roadType === 'cross5' || roadType === 'cross6' || roadType === 'roundabout') ? polyRoadScale : roadScale;
 
     const addLine = (pts, color, dashed, straight, width, isParkingLine) => {
       const item = {
@@ -10184,11 +10323,15 @@
         points: pts.map(p => ({ x: Math.round(p[0]), y: Math.round(p[1]) }))
       };
       if (isParkingLine) item.isParking = true;
+      // 도로 폭을 축소한 넓은 도로는 도로 선에 roadScale을 저장 → 차량 모형·히트·라벨이 같은 비율로 축소된다
+      const lScale = lineRoadScale();
+      if (!isParkingLine && lScale < 1) item.roadScale = lScale;
       sceneItems.push(item);
     };
 
     const addArrowHead = (x, y, angRad, color) => {
-      const len = 22;
+      const aScale = lineRoadScale();
+      const len = aScale < 1 ? Math.max(12, Math.round(22 * aScale)) : 22;
       const spread = 0.52;
       const p1 = [x - len * Math.cos(angRad - spread), y - len * Math.sin(angRad - spread)];
       const p2 = [x - len * Math.cos(angRad + spread), y - len * Math.sin(angRad + spread)];
@@ -10212,7 +10355,9 @@
         polyArmPerSide.push(Math.max(1, Math.min(6, ps)));
       }
       const maxPolyPs = Math.max(...polyArmPerSide);
-      LANE_POLY = 100;
+      // 오거리·육거리·회전교차로도 팔당 4차로 이상이면 같은 비율로 축소
+      polyRoadScale = maxPolyPs > 3 ? Math.min(1, 560 / (maxPolyPs * 2 * 100)) : 1;
+      LANE_POLY = Math.round(100 * polyRoadScale);
     }
     if (!spec.skipRoads) {
     if (roadType.startsWith('parking_')) {
