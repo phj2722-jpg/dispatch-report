@@ -3916,7 +3916,6 @@
     function isSketchUiTarget(t) {
       if (!t || !t.closest) return false;
       if (t.closest('.canvas-wrap')) return true;                  // 캔버스·휴지통 등 실제 그리기/지우기 영역
-      if (t.closest('#sketchToolbar, #sketchBottomRow')) return true; // 툴바 버튼(직선·점선·색 점·손글씨 포함)
       if (t.closest('#roadMarkingPopover, #signalPopover, #vehicleStampPopover, #stampColorPopover')) return true;
       if (t.closest('#toolboxModal, #toolboxToggleBtn')) return true;
       if (t.closest('.modal-backdrop')) return true;               // 열려 있는 모달(텍스트 입력·도로·초기화 등)
