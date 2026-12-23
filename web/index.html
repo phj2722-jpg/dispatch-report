@@ -2724,19 +2724,19 @@
     targetCtx.restore();
   }
 
-  // 약도 모형·화살표 크기 기준: 자차·대차는 앞뒤 길이만 1.2배(좌우 폭 그대로), 연결 화살표는 전진·후진 모두 1.3배
-  const SKETCH_CAR_LEN_SCALE = 1.2;
+  // 약도 모형·화살표 크기 기준: 자차·대차는 앞뒤 길이만 1.1배(좌우 폭 그대로), 연결 화살표는 세모 머리만 1.3배
+  // 화살표 선 길이(차체 앞 돌출)는 예전 전진 길이 그대로, 후진도 같은 길이로 통일
+  const SKETCH_CAR_LEN_SCALE = 1.1;
   const SKETCH_ARROW_SCALE = 1.3;
   function getCarArrowHalfLen(kind) {
     return (kind === 'bus' || kind === 'dump') ? 88 : (kind === 'porter' ? 66 : (kind === 'moto' ? 48 : (kind === 'ped' ? 28 : Math.round(49 * SKETCH_CAR_LEN_SCALE))));
   }
   function getCarArrowFrontReach(kind) {
-    const base = (kind === 'bus' || kind === 'dump') ? 128 : (kind === 'porter' ? 100 : (kind === 'moto' ? 86 : (kind === 'ped' ? 52 : 88 * SKETCH_CAR_LEN_SCALE)));
-    return Math.round(base * SKETCH_ARROW_SCALE);
+    // 예전 전진 돌출 길이: 버스·덤프 128, 포터 100, 이륜차 86, 보행자 52, 자차·대차 88(차체 앞 39px)
+    return (kind === 'bus' || kind === 'dump') ? 128 : (kind === 'porter' ? 100 : (kind === 'moto' ? 86 : (kind === 'ped' ? 52 : Math.round(49 * SKETCH_CAR_LEN_SCALE) + 39)));
   }
   function getCarArrowReach(kind, isReversing) {
-    const front = getCarArrowFrontReach(kind);
-    return isReversing ? Math.round(front + 38 * SKETCH_ARROW_SCALE) : front;
+    return getCarArrowFrontReach(kind);
   }
 
   function renderSketch(showSelection = true) {
@@ -2780,7 +2780,7 @@
         const arrowCol = b.customColor || a.customColor || (kind === 'moto' ? '#0F766E' : (kind === 'my' ? '#DC2626' : '#2563EB'));
         const halfA = getCarArrowHalfLen(kindA);
         const halfB = getCarArrowHalfLen(kind);
-        const startTailA = halfA + Math.round(16 * SKETCH_ARROW_SCALE);
+        const startTailA = halfA + 16;
         const frontReach = getCarArrowFrontReach(kind);
         const dx = b.x - a.x;
         const dy = b.y - a.y;
@@ -2812,7 +2812,7 @@
         const ey = b.y + dirBy * reach;
 
         const segDist = Math.hypot(p2x - p1x, p2y - p1y);
-        const cLen = Math.min(segDist * 0.45, Math.round(130 * SKETCH_ARROW_SCALE));
+        const cLen = Math.min(segDist * 0.45, 130);
         const cp1x = p1x + dirAx * cLen;
         const cp1y = p1y + dirAy * cLen;
         const cp2x = p2x - dirBx * cLen;
@@ -3302,7 +3302,7 @@
         else if (kind === 'porter') { halfL = 66; halfW = 31; }
         else if (kind === 'moto') { halfL = 48; halfW = 22; }
         else if (kind === 'ped') { halfL = 27; halfW = 22; }
-        else { halfL = (98 / 2 + 2) * SKETCH_CAR_LEN_SCALE; halfW = 30; } // my/ot — 앞뒤 1.2배 반영
+        else { halfL = (98 / 2 + 2) * SKETCH_CAR_LEN_SCALE; halfW = 30; } // my/ot — 앞뒤 1.1배 반영
         halfL *= vScale; halfW *= vScale; rot = angleRad;
       }
       const cosR = Math.abs(Math.cos(rot)), sinR = Math.abs(Math.sin(rot));
@@ -3586,7 +3586,7 @@
       c.lineWidth = 3;
       c.setLineDash([8, 6]);
       c.beginPath();
-      c.arc(cx, cy, (isBus || isDump) ? 96 : (isPorter ? 68 : (isPed ? 44 : (isMoto ? 54 : 72))), 0, Math.PI * 2);
+      c.arc(cx, cy, (isBus || isDump) ? 96 : (isPorter ? 68 : (isPed ? 44 : (isMoto ? 54 : 67))), 0, Math.PI * 2);
       c.stroke();
       c.restore();
     }
@@ -4514,7 +4514,7 @@
       if (it.type === 'car') {
         const kind = it.kind || (it.isMy ? 'my' : 'ot');
         const vScale = (kind && kind.startsWith('sig-')) ? 1 : getSketchVehicleScale();
-        const reach = ((kind === 'bus' || kind === 'dump') ? 92 : (kind === 'porter' ? 70 : ((kind === 'my' || kind === 'ot') ? 70 : 58))) * vScale;
+        const reach = ((kind === 'bus' || kind === 'dump') ? 92 : (kind === 'porter' ? 70 : ((kind === 'my' || kind === 'ot') ? 64 : 58))) * vScale;
         if (Math.hypot(x - it.x, y - it.y) <= reach) {
           return it;
         }
@@ -4951,7 +4951,7 @@
             if (it.type !== 'car') continue;
             const k = it.kind || (it.isMy ? 'my' : 'ot');
             if (k.startsWith('sig-')) continue;
-            const hitR = (k === 'bus' || k === 'dump') ? 96 : (k === 'porter' ? 76 : (k === 'ped' ? 46 : ((k === 'my' || k === 'ot') ? 76 : 64)));
+            const hitR = (k === 'bus' || k === 'dump') ? 96 : (k === 'porter' ? 76 : (k === 'ped' ? 46 : ((k === 'my' || k === 'ot') ? 70 : 64)));
             const d = Math.hypot(pt.x - it.x, pt.y - it.y);
             if (d <= hitR && d < bestD) { best = it; bestD = d; }
           }
