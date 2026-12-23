@@ -1160,11 +1160,11 @@
         </label>
         <button type="button" class="tool-btn" data-tool-key="lock" id="sketchLockBtn" style="background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:5px 9px;">완료</button>
     </div>
-    <div id="stampColorPopover" role="menu" aria-label="대차 색상" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:999px; padding:7px 6px; box-shadow:0 6px 18px rgba(15,23,42,0.18); flex-direction:column; align-items:center; gap:7px;">
+    <div id="stampColorPopover" role="menu" aria-label="대차 색상" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:999px; padding:7px 10px; box-shadow:0 6px 18px rgba(15,23,42,0.18); flex-direction:row; align-items:center; gap:9px;">
       <button type="button" class="stamp-col-dot" data-stamp-color="#2563EB" aria-label="파랑" title="파랑" style="width:28px; height:28px; border-radius:50%; border:0; background:#2563EB; padding:0; cursor:pointer;"></button>
-      <button type="button" class="stamp-col-dot" data-stamp-color="#9333EA" aria-label="보라" title="보라" style="width:28px; height:28px; border-radius:50%; border:0; background:#9333EA; padding:0; cursor:pointer;"></button>
-      <button type="button" class="stamp-col-dot" data-stamp-color="#181B20" aria-label="검정" title="검정" style="width:28px; height:28px; border-radius:50%; border:0; background:#181B20; padding:0; cursor:pointer;"></button>
       <button type="button" class="stamp-col-dot" data-stamp-color="#16A34A" aria-label="녹색" title="녹색" style="width:28px; height:28px; border-radius:50%; border:0; background:#16A34A; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#9333EA" aria-label="보라" title="보라" style="width:28px; height:28px; border-radius:50%; border:0; background:#9333EA; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#64748B" aria-label="회색" title="회색" style="width:28px; height:28px; border-radius:50%; border:0; background:#64748B; padding:0; cursor:pointer;"></button>
     </div>
     <div id="roadMarkingPopover" role="menu" aria-label="노면표시 종류" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:14px; padding:8px; box-shadow:0 6px 18px rgba(15,23,42,0.18); grid-template-columns:repeat(4, 60px); gap:6px;">
       <button type="button" class="rm-opt" data-rm-kind="rm-straight" aria-label="직진" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(18 18) rotate(-90) scale(0.33)"><path d="M10 -10.5 L50 0 L10 10.5 L10 2.75 L-50 2.75 L-50 -2.75 L10 -2.75 Z" fill="#181B20"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">직진</span></button>
@@ -3796,7 +3796,7 @@
     if (kind === 'moto') return { hw: 24, hh: 50 };
     if (kind === 'ped') return { hw: 23, hh: 30 };
     if (kind === 'my' || kind === 'ot') return { hw: 32, hh: 56 };
-    if (kind === 'crosswalk') return { hw: 36, hh: 46 };
+    if (kind === 'crosswalk') return { hw: 42, hh: 70 };   // 소환 크기 길이 140 × 폭 84
     if (kind && kind.startsWith('sig-')) {
       const isFourBulb = kind === 'sig-left' || kind === 'sig-straight-left';
       const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
@@ -3886,14 +3886,19 @@
     return Array.isArray(it.points) && it.points.length >= 2;
   }
 
-  // 횡단보도를 드래그로 움직인 뒤 손을 놓을 때: 중심점 기준으로 가장 가까운 도로 경계선(수평/수직 실선)을 찾아
-  // 도로 끝에서 끝까지 자동으로 맞춘다. 양쪽 경계선이 다 잡히지 않으면 사용자가 놓은 위치 그대로 둔다.
+  // 횡단보도를 드래그로 움직인 뒤 손을 놓을 때: 중심점 (mx, my)에서 수직·수평 레이를 쏘아 교차하는
+  // 도로 경계선(검정·진회색 실선)의 교차점을 직접 계산해 도로 끝에서 끝까지 자동으로 맞춘다.
+  // - 선분 교차 기반이라 손으로 그린 짧은 선분 연속(자유선)도, ±35° 정도 기울어진 직선도 모두 인정한다.
+  //   (수평 계열: |dy| <= |dx| * 0.7, 수직 계열: |dx| <= |dy| * 0.7 — 0.7 ≈ tan 35°)
+  // - 양쪽 경계선이 다 잡히지 않으면 사용자가 놓은 위치 그대로 둔다.
   function snapCrosswalkToRoadEdges(cw) {
     if (!cw || cw.type !== 'crosswalk') return false;
     const mx = (cw.x1 + cw.x2) / 2;
     const my = (cw.y1 + cw.y2) / 2;
-    const hLines = []; // { y, x0, x1 }
-    const vLines = []; // { x, y0, y1 }
+    const SLOPE_RATIO = 0.7;   // 기울기 최대 약 ±35°
+    const END_TOL = 3;         // 선분 끝점이 레이에서 살짝 비껴가도(손그림 이음새) 교차로 인정
+    let yUp = null, yDown = null;      // 수평 계열 선분이 x = mx 와 만나는 y (my 위·아래)
+    let xLeft = null, xRight = null;  // 수직 계열 선분이 y = my 와 만나는 x (mx 왼쪽·오른쪽)
     sceneItems.forEach(it => {
       if (!it || it === cw) return;
       if (!isCrosswalkSnapRoadLine(it)) return;   // 점선·중앙선(노랑/주황 등)·보조선 색상은 경계 제외
@@ -3901,39 +3906,41 @@
       if (!Array.isArray(pts) || pts.length < 2) return;
       for (let k = 0; k < pts.length - 1; k++) {
         const a = pts[k], b = pts[k + 1];
-        if (Math.abs(a.y - b.y) <= 3 && Math.abs(a.x - b.x) >= 24) {
-          hLines.push({ y: (a.y + b.y) / 2, x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x) });
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (dx === 0 && dy === 0) continue;
+        // 수평 계열(±35° 이내) 선분 → 중심 x = mx 수직선과의 교차점
+        if (dx !== 0 && Math.abs(dy) <= Math.abs(dx) * SLOPE_RATIO) {
+          const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+          if (mx >= x0 - END_TOL && mx <= x1 + END_TOL) {
+            const t = Math.max(0, Math.min(1, (mx - a.x) / dx));
+            const iy = a.y + t * dy;
+            if (iy <= my) { if (yUp === null || iy > yUp) yUp = iy; }
+            else { if (yDown === null || iy < yDown) yDown = iy; }
+          }
         }
-        if (Math.abs(a.x - b.x) <= 3 && Math.abs(a.y - b.y) >= 24) {
-          vLines.push({ x: (a.x + b.x) / 2, y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) });
+        // 수직 계열(±35° 이내) 선분 → 중심 y = my 수평선과의 교차점
+        if (dy !== 0 && Math.abs(dx) <= Math.abs(dy) * SLOPE_RATIO) {
+          const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+          if (my >= y0 - END_TOL && my <= y1 + END_TOL) {
+            const t = Math.max(0, Math.min(1, (my - a.y) / dy));
+            const ix = a.x + t * dx;
+            if (ix <= mx) { if (xLeft === null || ix > xLeft) xLeft = ix; }
+            else { if (xRight === null || ix < xRight) xRight = ix; }
+          }
         }
       }
     });
-    // 양 끝이 도로 경계선에 빈틈없이 닿도록 그대로 스냅한다 (INSET=0)
-    const MAX_DIST = 160, MIN_W = 32, MAX_W = 320, INSET = 0;
-    // 수평 도로: 횡단보도 x 좌표를 지나는 위·아래 수평 실선
-    let up = null, down = null;
-    hLines.forEach(l => {
-      if (mx < l.x0 - 2 || mx > l.x1 + 2) return;
-      if (l.y <= my) { if (!up || l.y > up.y) up = l; }
-      else { if (!down || l.y < down.y) down = l; }
-    });
+    // 양 끝이 도로 경계선에 빈틈없이 닿도록 그대로 스냅한다 (INSET=0). 4~8차로(400~800px) 폭까지 허용.
+    const MAX_DIST = 450, MIN_W = 32, MAX_W = 800, INSET = 0;
     let hCand = null;
-    if (up && down && (my - up.y) <= MAX_DIST && (down.y - my) <= MAX_DIST) {
-      const w = down.y - up.y;
-      if (w >= MIN_W && w <= MAX_W) hCand = { x1: mx, y1: up.y + INSET, x2: mx, y2: down.y - INSET, w: w };
+    if (yUp !== null && yDown !== null && (my - yUp) <= MAX_DIST && (yDown - my) <= MAX_DIST) {
+      const w = yDown - yUp;
+      if (w >= MIN_W && w <= MAX_W) hCand = { x1: mx, y1: yUp + INSET, x2: mx, y2: yDown - INSET, w: w };
     }
-    // 수직 도로: 횡단보도 y 좌표를 지나는 왼쪽·오른쪽 수직 실선
-    let left = null, right = null;
-    vLines.forEach(l => {
-      if (my < l.y0 - 2 || my > l.y1 + 2) return;
-      if (l.x <= mx) { if (!left || l.x > left.x) left = l; }
-      else { if (!right || l.x < right.x) right = l; }
-    });
     let vCand = null;
-    if (left && right && (mx - left.x) <= MAX_DIST && (right.x - mx) <= MAX_DIST) {
-      const w = right.x - left.x;
-      if (w >= MIN_W && w <= MAX_W) vCand = { x1: left.x + INSET, y1: my, x2: right.x - INSET, y2: my, w: w };
+    if (xLeft !== null && xRight !== null && (mx - xLeft) <= MAX_DIST && (xRight - mx) <= MAX_DIST) {
+      const w = xRight - xLeft;
+      if (w >= MIN_W && w <= MAX_W) vCand = { x1: xLeft + INSET, y1: my, x2: xRight - INSET, y2: my, w: w };
     }
     let pick = null;
     if (hCand && vCand) pick = (hCand.w <= vCand.w) ? hCand : vCand;   // 둘 다 잡히면 더 좁은(실제 도로 폭) 쪽
@@ -3950,8 +3957,9 @@
     pushHistory();
     let item;
     if (kind === 'crosswalk') {
-      // 기본 크기 세로 80px 횡단보도
-      item = { type: 'crosswalk', x1: slot.x, y1: slot.y - 40, x2: slot.x, y2: slot.y + 40, width: 64 };
+      // 기본 크기: 길이 140px × 폭 84px (캔버스 위쪽이 잘리지 않게 중심 y 하한 90 보정)
+      const cwy = Math.max(slot.y, 90);
+      item = { type: 'crosswalk', x1: slot.x, y1: cwy - 70, x2: slot.x, y2: cwy + 70, width: 84 };
     } else {
       item = { type: 'car', x: slot.x, y: slot.y, angleDeg: -90, kind: kind };
       if (opts.side === 'my') {
@@ -3982,15 +3990,19 @@
   const myToolBtn = document.querySelector('[data-tool="car-my"]');
   const otToolBtn = document.querySelector('[data-tool="car-ot"]');
   const VEH_KIND_LABELS = { my: '승용', moto: '이륜', ped: '보행자', bus: '버스', porter: '포터', dump: '덤프' };
-  const OT_COLOR_NAMES = { '#2563EB': '파랑', '#9333EA': '보라', '#181B20': '검정', '#16A34A': '녹색' };
+  const OT_COLOR_NAMES = { '#2563EB': '파랑', '#16A34A': '녹색', '#9333EA': '보라', '#64748B': '회색', '#181B20': '검정' };
   const STAMP_COLOR_META = {
     '#2563EB': { color: '#2563EB', bodyFill: '#93C5FD', roofFill: '#DBEAFE' },
     '#9333EA': { color: '#9333EA', bodyFill: '#D8B4FE', roofFill: '#F3E8FF' },
-    '#181B20': { color: '#181B20', bodyFill: '#64748B', roofFill: '#94A3B8' },
     '#16A34A': { color: '#16A34A', bodyFill: '#86EFAC', roofFill: '#DCFCE7' },
+    '#64748B': { color: '#64748B', bodyFill: '#CBD5E1', roofFill: '#F1F5F9' },
+    '#181B20': { color: '#181B20', bodyFill: '#64748B', roofFill: '#94A3B8' },   // 과거 검정 저장본 호환
     '#DC2626': { color: '#DC2626', bodyFill: '#FCA5A5', roofFill: '#FEE2E2' }
   };
   let otStampColor = '#2563EB';        // 대차 선택 색(기본 파랑)
+  // 과거 검정(#181B20) 선택값이 남아 있으면 회색(#64748B)으로 매핑
+  const normalizeOtStampColor = (c) => (c === '#181B20' ? '#64748B' : (c || '#2563EB'));
+  otStampColor = normalizeOtStampColor(otStampColor);
   let vehiclePopoverSide = null;       // 열려 있는 팝오버 진영: 'my' | 'ot' | null
   const lastVehicleKind = { my: 'my', ot: 'my' };
 
@@ -4072,22 +4084,23 @@
     const r = anchorBtn.getBoundingClientRect();
     const vehW = vehicleStampPopover.offsetWidth || 270;
     const vehH = vehicleStampPopover.offsetHeight || 152;
-    const colW = showColors ? (stampColorPopover.offsetWidth || 42) : 0;
-    const colH = showColors ? (stampColorPopover.offsetHeight || 150) : 0;
+    const colW = showColors ? (stampColorPopover.offsetWidth || 148) : 0;
+    const colH = showColors ? (stampColorPopover.offsetHeight || 44) : 0;
     const pairGap = 8;
-    const totalW = vehW + (showColors ? pairGap + colW : 0);
-    const maxH = Math.max(vehH, colH);
+    const totalW = Math.max(vehW, showColors ? colW : 0);
+    const totalH = vehH + (showColors ? pairGap + colH : 0);
     const vw = window.innerWidth, vh = window.innerHeight;
     let left = r.left + (r.width - totalW) / 2;
     if (left < 8) left = 8;
     if (left + totalW > vw - 8) left = Math.max(8, vw - totalW - 8);
     let top = r.bottom + 6;
-    if (top + maxH > vh - 8) top = Math.max(8, r.top - maxH - 6);
+    if (top + totalH > vh - 8) top = Math.max(8, r.top - totalH - 6);
     vehicleStampPopover.style.left = Math.round(left) + 'px';
     vehicleStampPopover.style.top = Math.round(top) + 'px';
     if (showColors) {
-      stampColorPopover.style.left = Math.round(left + vehW + pairGap) + 'px';
-      stampColorPopover.style.top = Math.round(top) + 'px';
+      // 4색 팔레트(파·녹·보·회)는 팝오버 바로 밑에 가로 1줄로 중앙 정렬
+      stampColorPopover.style.left = Math.round(left + (vehW - colW) / 2) + 'px';
+      stampColorPopover.style.top = Math.round(top + vehH + pairGap) + 'px';
     }
     if (typeof showSketchToast === 'function') {
       if (side === 'my') showSketchToast('자차 모형을 고르세요 (빨간색 고정)', 1200);
@@ -4119,7 +4132,7 @@
       dot.addEventListener('click', (e) => {
         e.stopPropagation();
         if (sketchLocked) return;
-        const c = dot.getAttribute('data-stamp-color') || '#2563EB';
+        const c = normalizeOtStampColor(dot.getAttribute('data-stamp-color'));
         otStampColor = c;   // 색만 바뀌고 스탬프를 찍지 않는다
         applyOtButtonColor(c);
         if (vehiclePopoverSide === 'ot') {
@@ -4350,8 +4363,8 @@
     };
     const LABEL_COLOR_MAP = {
       '#2563EB': '#2563EB', '#0F766E': '#0F766E', '#16A34A': '#16A34A', '#EAB308': '#CA8A04',
-      '#EA580C': '#EA580C', '#9333EA': '#9333EA', '#475569': '#475569', '#181B20': '#181B20',
-      '#DC2626': '#DC2626'
+      '#EA580C': '#EA580C', '#9333EA': '#9333EA', '#475569': '#475569', '#64748B': '#64748B',
+      '#181B20': '#181B20', '#DC2626': '#DC2626'
     };
     const cars = sceneItems.filter(it => it && it.type === 'car' && !String(it.kind || '').startsWith('rm-'));
     if (!cars.length) return;
@@ -4544,7 +4557,8 @@
       '#EA580C': { color: '#EA580C', bodyFill: '#FDBA74', roofFill: '#FFEDD5' },
       '#9333EA': { color: '#9333EA', bodyFill: '#D8B4FE', roofFill: '#F3E8FF' },
       '#475569': { color: '#475569', bodyFill: '#CBD5E1', roofFill: '#F1F5F9' },
-      '#181B20': { color: '#181B20', bodyFill: '#64748B', roofFill: '#94A3B8' }
+      '#64748B': { color: '#64748B', bodyFill: '#CBD5E1', roofFill: '#F1F5F9' },
+      '#181B20': { color: '#181B20', bodyFill: '#64748B', roofFill: '#94A3B8' }   // 과거 검정 저장본 호환
     };
     if (kind && kind.startsWith('sig-')) {
       const isFourBulb = kind === 'sig-left' || kind === 'sig-straight-left';
@@ -5822,7 +5836,7 @@
       drawing = true;
       const sx = snapCrosswalkCoord(p.x, 'x');
       const sy = snapCrosswalkCoord(p.y, 'y');
-      activeCrosswalk = { type: 'crosswalk', x1: sx, y1: sy, x2: sx, y2: sy, width: 64 };
+      activeCrosswalk = { type: 'crosswalk', x1: sx, y1: sy, x2: sx, y2: sy, width: 84 };
       sceneItems.push(activeCrosswalk);
       renderSketch();
       return;
@@ -5904,7 +5918,9 @@
       return;
     }
     if (activeCar) {
-      if (Math.hypot(p.x - dragStartPos.x, p.y - dragStartPos.y) > 8) {
+      // 횡단보도는 탭 동작이 없으므로 3px만 움직여도 드래그로 인정(살짝 끌어 놓아도 스냅되게)
+      const dragMoveThreshold = activeCar.type === 'crosswalk' ? 3 : 8;
+      if (Math.hypot(p.x - dragStartPos.x, p.y - dragStartPos.y) > dragMoveThreshold) {
         dragMoved = true;
       }
       if (dragMoved) {
