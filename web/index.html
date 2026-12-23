@@ -682,6 +682,19 @@
     pointer-events: none;
     z-index: 8;
   }
+  /* 좁은 화면(360px)에서도 기본 2+2줄 배치가 유지되도록 버튼 좌우 여백만 살짝 줄임 */
+  @media (max-width: 380px) {
+    #sketchToolbar .tool-btn[data-tool-key="crosswalk"],
+    #sketchToolbar .tool-btn[data-tool-key="road-marking"] {
+      padding-left: 2px !important;
+      padding-right: 2px !important;
+    }
+    #sketchBottomRow #straightBtn,
+    #sketchBottomRow #dashedBtn {
+      padding-left: 4px !important;
+      padding-right: 4px !important;
+    }
+  }
 
   .tool-btn {
     padding: 6px 10px;
@@ -1189,12 +1202,12 @@
       <button type="button" class="sig-opt" data-sig-kind="sig-unprotected-left" aria-label="비보호" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1; grid-column:2;"><span style="height:26px; display:flex; align-items:center; justify-content:center;"><svg width="26" height="26" viewBox="0 0 34 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="translate(17 20) scale(0.54)"><rect x="-31" y="-37" width="62" height="74" rx="8" fill="#1D4ED8"/><rect x="-27.5" y="-33.5" width="55" height="67" rx="5" fill="none" stroke="#FFFFFF" stroke-width="2.2"/><path d="M10 8 L10 -17 A2 2 0 0 0 8 -19 L-7 -19 L-7 -13 L-26 -23 L-7 -33 L-7 -27 L8 -27 A10 10 0 0 1 18 -17 L18 8 Z" fill="#FFFFFF"/><text x="0" y="20" text-anchor="middle" dominant-baseline="central" font-size="18.5" font-weight="800" fill="#FFFFFF" font-family="Pretendard, 'Malgun Gothic', sans-serif">비보호</text></g></svg></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">비보호</span></button>
     </div>
     <div id="vehicleStampPopover" role="menu" aria-label="차량 모형 종류" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:14px; padding:8px; box-shadow:0 6px 18px rgba(15,23,42,0.18); grid-template-columns:repeat(3, 80px); gap:6px;">
-      <button type="button" class="veh-opt" data-veh-kind="my" aria-label="승용" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) rotate(-90) scale(0.19)"><rect x="13.5" y="-27" width="20" height="7" rx="2.5" fill="#111827" /><rect x="13.5" y="20" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-39.4" y="-27" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-39.4" y="20" width="20" height="7" rx="2.5" fill="#111827" /><rect x="10" y="-30" width="8" height="7" rx="2" fill="var(--stamp-col, #2563EB)" /><rect x="10" y="23" width="8" height="7" rx="2" fill="var(--stamp-col, #2563EB)" /><path d="M-41,-22 L33,-23 Q51,-21 51,0 Q51,21 33,23 L-41,22 Q-51,20 -51,0 Q-51,-20 -41,-22 Z" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="9" /><path d="M4,-17 Q22,-15 24,0 Q22,15 4,17 Q8,0 4,-17 Z" fill="#1E293B" /><rect x="-22" y="-15" width="26" height="30" rx="5" fill="var(--stamp-roof, #DBEAFE)" stroke="var(--stamp-col, #2563EB)" stroke-width="6" /><path d="M2,0 L-20,-13 L-20,13 Z" fill="var(--stamp-col, #2563EB)" /><path d="M-24,-16 L-36,-14 Q-39,0 -36,14 L-24,16 Z" fill="#1E293B" /><ellipse cx="43" cy="-15" rx="5" ry="3" fill="#FEF08A" stroke="#CA8A04" stroke-width="4" transform="rotate(-17 43 -15)"/><ellipse cx="43" cy="15" rx="5" ry="3" fill="#FEF08A" stroke="#CA8A04" stroke-width="4" transform="rotate(17 43 15)"/><rect x="-49" y="-19" width="4" height="9" rx="1.5" fill="#EF4444" /><rect x="-49" y="10" width="4" height="9" rx="1.5" fill="#EF4444" /></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">승용</span></button>
-      <button type="button" class="veh-opt" data-veh-kind="moto" aria-label="이륜차" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) rotate(-90) scale(0.19)"><rect x="-48" y="-6.5" width="26" height="13" rx="5" fill="#0F172A" /><rect x="24" y="-5" width="24" height="10" rx="4.5" fill="#0F172A" /><rect x="-40" y="8.5" width="34" height="6" rx="2.5" fill="#94A3B8" stroke="#334155" stroke-width="4" /><path d="M-40,-7 L-14,-9 L-14,9 L-40,7 Q-45,0 -40,-7 Z" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="7" /><path d="M15,-26 Q22,-12 23,0 Q22,12 15,26" fill="none" stroke="#334155" stroke-width="10" /><line x1="14.5" y1="-26.5" x2="18" y2="-19" stroke="#0F172A" stroke-width="13" stroke-linecap="round" /><line x1="14.5" y1="26.5" x2="18" y2="19" stroke="#0F172A" stroke-width="13" stroke-linecap="round" /><line x1="21" y1="-15" x2="26" y2="-24" stroke="#475569" stroke-width="5" stroke-linecap="round" /><line x1="21" y1="15" x2="26" y2="24" stroke="#475569" stroke-width="5" stroke-linecap="round" /><ellipse cx="27" cy="-25" rx="4.5" ry="2.8" fill="#0F172A"/><ellipse cx="27" cy="25" rx="4.5" ry="2.8" fill="#0F172A"/><ellipse cx="31" cy="0" rx="5" ry="5.5" fill="#FEF08A" stroke="#CA8A04" stroke-width="4"/><path d="M20,-8 Q30,-6 30,0 Q30,6 20,8 Q23,0 20,-8 Z" fill="#1E293B" /><path d="M18,-9.5 Q22,0 18,9.5 Q4,12.5 -4,7.5 L-4,-7.5 Q4,-12.5 18,-9.5 Z" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="9" /><rect x="-22" y="-8" width="19" height="16" rx="6" fill="#1E293B" /><rect x="-36" y="-6.5" width="16" height="13" rx="5" fill="#334155" /><rect x="-43" y="-4.5" width="4" height="9" rx="1.5" fill="#EF4444" /></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">이륜</span></button>
-      <button type="button" class="veh-opt" data-veh-kind="ped" aria-label="보행자" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) scale(0.36)"><rect x="-8.5" y="8" width="7" height="19" rx="3" fill="#334155" stroke="#1E293B" stroke-width="4.5" /><rect x="1.5" y="8" width="7" height="19" rx="3" fill="#334155" stroke="#1E293B" stroke-width="4.5" /><rect x="-16" y="-9" width="6.5" height="21" rx="3.2" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="5" /><rect x="9.5" y="-9" width="6.5" height="21" rx="3.2" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="5" /><circle cx="-12.8" cy="12.5" r="2.8" fill="#FDE68A"/><circle cx="12.8" cy="12.5" r="2.8" fill="#FDE68A"/><rect x="-10" y="-10" width="20" height="21" rx="6" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="6" /><rect x="-3" y="-14" width="6" height="5" rx="0" fill="#FDE68A" /><circle cx="0" cy="-21" r="8.5" fill="#FDE68A" stroke="#334155" stroke-width="5"/><path d="M-8.4,-23.8 A8.5,8.5 0 0 1 8.4,-23.8 Z" fill="#1E293B" /><circle cx="-3" cy="-20.5" r="1.1" fill="#1E293B"/><circle cx="3" cy="-20.5" r="1.1" fill="#1E293B"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">보행자</span></button>
-      <button type="button" class="veh-opt" data-veh-kind="bus" aria-label="버스" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) rotate(-90) scale(0.115 0.19)"><rect x="46.3" y="-28" width="20" height="7" rx="2.5" fill="#111827" /><rect x="46.3" y="21" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-48.7" y="-28" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-48.7" y="21" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-73.4" y="-28" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-73.4" y="21" width="20" height="7" rx="2.5" fill="#111827" /><rect x="86" y="-32" width="7" height="7" rx="2" fill="#1E293B" /><rect x="86" y="25" width="7" height="7" rx="2" fill="#1E293B" /><rect x="-88" y="-25" width="176" height="50" rx="8" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="14" /><rect x="-76" y="-20" width="148" height="40" rx="5" fill="var(--stamp-roof, #DBEAFE)" /><rect x="73" y="-20" width="11" height="40" rx="4" fill="#1E293B" /><rect x="-84" y="-18" width="7" height="36" rx="3" fill="#1E293B" /><rect x="-72" y="-23.5" width="140" height="3" rx="0" fill="#1E3A8A" /><rect x="-72" y="20.5" width="140" height="3" rx="0" fill="#1E3A8A" /><rect x="-30" y="-13" width="30" height="26" rx="4" fill="#FFFFFF" stroke="#60A5FA" stroke-width="5" /><rect x="14" y="-13" width="30" height="26" rx="4" fill="#FFFFFF" stroke="#60A5FA" stroke-width="5" /><path d="M45,0 L-45,-17 L-45,17 Z" fill="var(--stamp-col, #2563EB)" /><rect x="85" y="-19" width="3" height="8" rx="0" fill="#FEF08A" /><rect x="85" y="11" width="3" height="8" rx="0" fill="#FEF08A" /><rect x="-88" y="-19" width="3" height="8" rx="0" fill="#EF4444" /><rect x="-88" y="11" width="3" height="8" rx="0" fill="#EF4444" /></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">버스</span></button>
-      <button type="button" class="veh-opt" data-veh-kind="porter" aria-label="포터" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) rotate(-90) scale(0.15 0.19)"><rect x="29.700000000000003" y="-30" width="22" height="7" rx="2.5" fill="#111827" /><rect x="29.700000000000003" y="23" width="22" height="7" rx="2.5" fill="#111827" /><rect x="-50.6" y="-30" width="22" height="7" rx="2.5" fill="#111827" /><rect x="-50.6" y="23" width="22" height="7" rx="2.5" fill="#111827" /><path d="M61,-24 Q66,-24 66,-19 L66,19 Q66,24 61,24 L24,24 L24,27 L-63,27 Q-66,27 -66,24 L-66,-24 Q-66,-27 -63,-27 L24,-27 L24,-24 Z" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="14" /><rect x="-62" y="-23" width="85" height="46" rx="3" fill="rgba(30,41,59,0.22)" /><rect x="-62" y="-25.5" width="85" height="3" rx="0" fill="var(--stamp-col, #2563EB)" opacity="0.35"/><rect x="-62" y="22.5" width="85" height="3" rx="0" fill="var(--stamp-col, #2563EB)" opacity="0.35"/><rect x="-64.5" y="-25.5" width="3" height="51" rx="0" fill="var(--stamp-col, #2563EB)" opacity="0.35"/><line x1="-60" y1="-11.5" x2="20" y2="-11.5" stroke="rgba(15,23,42,0.30)" stroke-width="5" stroke-linecap="round" fill="none"/><line x1="-60" y1="0.0" x2="20" y2="0.0" stroke="rgba(15,23,42,0.30)" stroke-width="5" stroke-linecap="round" fill="none"/><line x1="-60" y1="11.5" x2="20" y2="11.5" stroke="rgba(15,23,42,0.30)" stroke-width="5" stroke-linecap="round" fill="none"/><line x1="24" y1="-27" x2="24" y2="27" stroke="rgba(15,23,42,0.85)" stroke-width="8" stroke-linecap="round" /><rect x="28" y="-19" width="28" height="38" rx="5" fill="var(--stamp-roof, #DBEAFE)" /><rect x="56" y="-17" width="6" height="34" rx="3" fill="#1E293B" /><rect x="26.5" y="-16" width="3.5" height="32" rx="1.8" fill="#1E293B" /><rect x="61" y="-22" width="3" height="4" rx="1.2" fill="#FEF08A" /><rect x="61" y="18" width="3" height="4" rx="1.2" fill="#FEF08A" /><rect x="51" y="-30" width="9" height="5" rx="2" fill="#1E293B" /><rect x="51" y="25" width="9" height="5" rx="2" fill="#1E293B" /><circle cx="-63" cy="-22" r="2.2" fill="#EF4444"/><circle cx="-63" cy="22" r="2.2" fill="#EF4444"/><path d="M54,0 L31,-16 L31,16 Z" fill="var(--stamp-col, #2563EB)" stroke="rgba(255,255,255,0.95)" stroke-width="5" /></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">포터</span></button>
-      <button type="button" class="veh-opt" data-veh-kind="dump" aria-label="덤프" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(12 12) rotate(-90) scale(0.11 0.175)"><rect x="54.5" y="-34" width="20" height="7" rx="2.5" fill="#111827" /><rect x="54.5" y="27" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-60" y="-34" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-60" y="27" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-84" y="-34" width="20" height="7" rx="2.5" fill="#111827" /><rect x="-84" y="27" width="20" height="7" rx="2.5" fill="#111827" /><path d="M83,-27 Q88,-27 88,-22 L88,22 Q88,27 83,27 L46,27 L46,31 L-86,31 L-88,29 L-88,-29 L-86,-31 L46,-31 L46,-27 Z" fill="var(--stamp-fill, #93C5FD)" stroke="var(--stamp-col, #2563EB)" stroke-width="14" /><rect x="-83" y="-26" width="123" height="52" rx="3" fill="rgba(30,41,59,0.30)" /><rect x="40" y="-29" width="6" height="58" rx="0" fill="var(--stamp-col, #2563EB)" opacity="0.45"/><line x1="-58.4" y1="-30" x2="-58.4" y2="-25" stroke="rgba(15,23,42,0.40)" stroke-width="5" stroke-linecap="round" /><line x1="-58.4" y1="25" x2="-58.4" y2="30" stroke="rgba(15,23,42,0.40)" stroke-width="5" stroke-linecap="round" /><line x1="-33.8" y1="-30" x2="-33.8" y2="-25" stroke="rgba(15,23,42,0.40)" stroke-width="5" stroke-linecap="round" /><line x1="-33.8" y1="25" x2="-33.8" y2="30" stroke="rgba(15,23,42,0.40)" stroke-width="5" stroke-linecap="round" /><line x1="-9.200000000000003" y1="-30" x2="-9.200000000000003" y2="-25" stroke="rgba(15,23,42,0.40)" stroke-width="5" stroke-linecap="round" /><line x1="-9.200000000000003" y1="25" x2="-9.200000000000003" y2="30" stroke="rgba(15,23,42,0.40)" stroke-width="5" stroke-linecap="round" /><line x1="15.400000000000006" y1="-30" x2="15.400000000000006" y2="-25" stroke="rgba(15,23,42,0.40)" stroke-width="5" stroke-linecap="round" /><line x1="15.400000000000006" y1="25" x2="15.400000000000006" y2="30" stroke="rgba(15,23,42,0.40)" stroke-width="5" stroke-linecap="round" /><rect x="50" y="-22" width="27" height="44" rx="5" fill="var(--stamp-roof, #DBEAFE)" /><rect x="77" y="-20" width="6.5" height="40" rx="3" fill="#1E293B" /><rect x="79" y="-31" width="5" height="4" rx="0" fill="#1E293B" /><rect x="79" y="27" width="5" height="4" rx="0" fill="#1E293B" /><rect x="86" y="-23" width="2.2" height="6" rx="0" fill="#FEF08A" /><rect x="86" y="17" width="2.2" height="6" rx="0" fill="#FEF08A" /><path d="M74,0 L54,-18 L54,18 Z" fill="var(--stamp-col, #2563EB)" /></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">덤프</span></button>
+      <button type="button" class="veh-opt" data-veh-kind="my" aria-label="승용" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="my" width="84" height="84" style="width:42px;height:42px;display:block;" aria-hidden="true"></canvas><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">승용</span></button>
+      <button type="button" class="veh-opt" data-veh-kind="moto" aria-label="이륜차" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="moto" width="84" height="84" style="width:42px;height:42px;display:block;" aria-hidden="true"></canvas><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">이륜</span></button>
+      <button type="button" class="veh-opt" data-veh-kind="ped" aria-label="보행자" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="ped" width="84" height="84" style="width:42px;height:42px;display:block;" aria-hidden="true"></canvas><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">보행자</span></button>
+      <button type="button" class="veh-opt" data-veh-kind="bus" aria-label="버스" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="bus" width="84" height="84" style="width:42px;height:42px;display:block;" aria-hidden="true"></canvas><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">버스</span></button>
+      <button type="button" class="veh-opt" data-veh-kind="porter" aria-label="포터" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="porter" width="84" height="84" style="width:42px;height:42px;display:block;" aria-hidden="true"></canvas><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">포터</span></button>
+      <button type="button" class="veh-opt" data-veh-kind="dump" aria-label="덤프" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="dump" width="84" height="84" style="width:42px;height:42px;display:block;" aria-hidden="true"></canvas><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">덤프</span></button>
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
@@ -1470,7 +1483,10 @@
   <div class="modal-card" style="max-width:380px;">
     <div class="modal-head">
       <h3>🧰 도구함</h3>
-      <button type="button" class="tool-btn" id="toolboxCloseBtn" style="padding:6px 12px;">닫기</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="tool-btn" id="toolboxResetLayoutBtn" style="padding:6px 10px; font-size:12.5px;" title="기본 배치로 되돌리기">↺ 기본 배치로</button>
+        <button type="button" class="tool-btn" id="toolboxCloseBtn" style="padding:6px 12px;">닫기</button>
+      </div>
     </div>
     <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px;">자주 안 쓰는 도구를 도구함으로 끌어다 넣거나, 도구함 속 도구를 눌러 꺼내 쓸 수 있어요.</p>
     <div id="toolboxGrid" class="toolbox-grid"></div>
@@ -2397,6 +2413,7 @@
     const toolboxCloseBtn = document.getElementById('toolboxCloseBtn');
     const toolboxGrid = document.getElementById('toolboxGrid');
     const toolboxEmptyMsg = document.getElementById('toolboxEmptyMsg');
+    const toolboxResetLayoutBtn = document.getElementById('toolboxResetLayoutBtn');
     if (!topGrid || !bottomGrid || !toolboxToggleBtn || !toolboxModal || !toolboxGrid) return;
 
     const GRID_COL = 11;            // 격자 한 칸(px) — CSS: grid-template-columns: repeat(auto-fill, 11px)
@@ -2412,7 +2429,7 @@
     const LAYOUT_KEY = PREFIX + 'sketch_tool_layout_v4';     // v2 자유 격자 포맷
     const OLD_LAYOUT_KEY = PREFIX + 'sketch_tool_layout_v3'; // 구버전 줄 순서 배열(자동 변환용)
 
-    // 기본 배치 그룹 — 기존 4줄(펜/차량/신호/동작) + 하단 1줄(사진/AI카메라/도로 저장·불러오기)
+    // 과거(v3 줄 순서) 저장본 마이그레이션 전용 키 그룹 — 새 기본 배치는 아래 DEFAULT_LAYOUT_SPEC
     const TOP_GROUPS = [
       ['pen-black', 'pen-red', 'pen-blue', 'pen-orange', 'pen-yellow', 'pen-green', 'dashed', 'straight'],
       ['car-my', 'car-ot'],
@@ -2423,6 +2440,34 @@
     const BOTTOM_KEYS = ['photo', 'ai-cam', 'save-road', 'load-road'];
     const ALL_TOP_KEYS = [].concat.apply([], TOP_GROUPS);
     const ALL_KEYS = ALL_TOP_KEYS.concat(BOTTOM_KEYS);
+
+    // ── 새 기본 배치 (2026-12-23 사용자 지정 스크린샷 기준 2+2줄) ──
+    // 상단 1행: 자차·대차·신호등·노면표시·횡단보도 ... 손글씨(오른쪽 끝)
+    // 상단 2행: 지우개·뒤로·앞으로·새로고침·텍스트
+    // 하단 1행: 검·빨·파·초·직선·점선 ... 완료(오른쪽 끝)
+    // 하단 2행: 사진 넣기·AI카메라 ... 💾·📂(오른쪽 끝, load-road가 맨 오른쪽)
+    // 도구함 기본 보관: 주황 펜 · 노랑 펜 2개
+    const DEFAULT_TOOLBOX_KEYS = ['pen-orange', 'pen-yellow'];
+    const DEFAULT_LAYOUT_SPEC = {
+      top: [
+        { row: 0, flow: ['car-my', 'car-ot', 'signal', 'road-marking', 'crosswalk'], right: ['hw-auto'] },
+        { row: 1, flow: ['eraser', 'undo', 'redo', 'clear', 'text'] }
+      ],
+      bottom: [
+        { row: 0, flow: ['pen-black', 'pen-red', 'pen-blue', 'pen-green', 'straight', 'dashed'], right: ['lock'] },
+        { row: 1, flow: ['photo', 'ai-cam'], right: ['load-road', 'save-road'] }
+      ]
+    };
+    function defaultSectionOf(key) {
+      if (DEFAULT_TOOLBOX_KEYS.indexOf(key) >= 0) return 'bottom';  // 주황·노랑 펜은 하단 펜 줄 소속
+      let sec = 'top';
+      Object.keys(DEFAULT_LAYOUT_SPEC).forEach(s => {
+        DEFAULT_LAYOUT_SPEC[s].forEach(rowSpec => {
+          if (rowSpec.flow.indexOf(key) >= 0 || (rowSpec.right || []).indexOf(key) >= 0) sec = s;
+        });
+      });
+      return sec;
+    }
 
     let positions = null;        // key → { s: 'top'|'bottom', r, c }
     let boxKeys = [];            // 도구함에 들어간 도구 key (순서)
@@ -2536,26 +2581,56 @@
       bAdd(b, 'bottom', 'save-road', 0, saveC);
     }
 
+    // 기본 배치 — 왼쪽부터 순서대로 흐름 배치 (줄 폭을 넘치면 아래 줄로)
+    function bDefaultFlow(b, sec, keys, startRow) {
+      const info = gridInfo(sec);
+      let r = startRow, c = 0;
+      keys.forEach(key => {
+        const sp = spanOf(key);
+        if (!fitsAt(key, c, info)) { r += 1; c = 0; }
+        let guard = 0;
+        while (overlaps(bRowList(b, sec, r), c, sp)) {
+          c += 1; guard += 1;
+          if (!fitsAt(key, c, info) || guard > 400) { r += 1; c = 0; }
+        }
+        bAdd(b, sec, key, r, c);
+        c = c + sp;
+      });
+      return r;
+    }
+    // 기본 배치 — 오른쪽 끝 정렬 (오른쪽부터 왼쪽으로 겹치지 않는 첫 자리)
+    function bDefaultRight(b, sec, key, row) {
+      const info = gridInfo(sec);
+      const sp = spanOf(key);
+      let rr = row, guard = 0;
+      while (guard < 60) {
+        const list = bRowList(b, sec, rr);
+        let cc = Math.min(maxColFor(key, info), Math.max(0, Math.floor((info.W - 2 - widthOf(key)) / GRID_COL)));
+        while (cc >= 0 && overlaps(list, cc, sp)) cc -= 1;
+        if (cc >= 0) { bAdd(b, sec, key, rr, cc); return rr; }
+        rr += 1; guard += 1;
+      }
+      bAdd(b, sec, key, rr, 0);
+      return rr;
+    }
+
+    // 새 기본 배치(2+2줄) 계산 — 도구함 기본 보관 도구(주황·노랑)까지 포함해 모든 키의 자리를 돌려준다.
     function computeDefaultLayout() {
       refreshMeasurements();
       const b = makeBuilder();
-      let row = 0;
-      TOP_GROUPS.forEach((keys) => {
-        const flowKeys = keys.slice();
-        let lastRow = row;
-        const li = flowKeys.indexOf('lock');
-        if (li >= 0) {
-          flowKeys.splice(li, 1);
-          lastRow = bFlow(b, 'top', flowKeys, row);
-          lastRow = bRight(b, 'top', 'lock', lastRow, 1);   // 기본 위치: 동작 줄 우측 끝 (공간이 없으면 다음 줄 우측)
-        } else {
-          lastRow = bFlow(b, 'top', flowKeys, row);
-        }
-        row = lastRow + 1;
+      ['top', 'bottom'].forEach(sec => {
+        DEFAULT_LAYOUT_SPEC[sec].forEach(rowSpec => {
+          bDefaultFlow(b, sec, rowSpec.flow, rowSpec.row);
+          (rowSpec.right || []).forEach(key => { bDefaultRight(b, sec, key, rowSpec.row); });
+        });
       });
-      bFlow(b, 'bottom', ['photo', 'ai-cam'], 0);
-      bBottomRight(b);
       return b.out;
+    }
+    // 화면에 바로 적용할 기본 배치(도구함 기본 보관 도구는 툴바에서 제외)
+    function activeDefaultPositions() {
+      const p = computeDefaultLayout();
+      boxKeys.forEach(k => { delete p[k]; });
+      return p;
     }
 
     // 구버전(v3: 줄별 key 배열) → v2 자유 격자로 자동 변환
@@ -2821,9 +2896,9 @@
           }
         }
       } catch (e) {}
-      // 3) 처음 여는 사용자 — 현재 화면 폭 기준 기본 4줄 + 하단 1줄 자동 배치 (저장 전까지 유지)
-      boxKeys = [];
-      positions = computeDefaultLayout();
+      // 3) 처음 여는 사용자 — 현재 화면 폭 기준 새 기본 2+2줄 배치 + 도구함에 주황·노랑 2개 (저장 전까지 유지)
+      boxKeys = DEFAULT_TOOLBOX_KEYS.slice();
+      positions = activeDefaultPositions();
       usingDefault = true;
       return true;
     }
@@ -2955,27 +3030,77 @@
       saveLayout();
     }
 
+    // 도구함에서 꺼낼 때: 기존 버튼들의 (r, c) 좌표를 1칸도 건드리지 않고,
+    // Row 0 → 마지막 Row, 각 Row의 Column 0 → 끝까지 순서대로 탐색해
+    // 겹치지 않는 '첫 번째 연속 빈칸'에만 들어간다. 빈칸이 없으면 맨 아래 새 줄 (maxRow+1, 0).
+    function findFirstEmptySpot(key, sec) {
+      const info = gridInfo(sec);
+      const sp = spanOf(key);
+      const rows = {};
+      let maxRow = -1;
+      ALL_KEYS.forEach(k => {
+        if (k === key) return;
+        const p = positions[k];
+        if (!p || p.s !== sec) return;
+        (rows[p.r] = rows[p.r] || []).push({ key: k, c: p.c, span: spanOf(k) });
+        if (p.r > maxRow) maxRow = p.r;
+      });
+      const maxC = maxColFor(key, info);
+      for (let r = 0; r <= maxRow; r++) {
+        const list = rows[r] || [];
+        for (let c = 0; c <= maxC; c++) {
+          if (fitsAt(key, c, info) && !overlaps(list, c, sp)) return { s: sec, r: r, c: c };
+        }
+      }
+      return { s: sec, r: maxRow + 1, c: 0 };
+    }
+
     function takeFromBox(key) {
       const i = boxKeys.indexOf(key);
       if (i >= 0) boxKeys.splice(i, 1);
       const btn = getBtn(key);
       if (!btn) return;
-      const def = computeDefaultLayout();
-      const d = def[key] || { s: 'top', r: 0, c: 0 };
+      const sec = defaultSectionOf(key);
       clearItemGridStyle(btn);
-      (d.s === 'bottom' ? bottomGrid : topGrid).appendChild(btn);
+      (sec === 'bottom' ? bottomGrid : topGrid).appendChild(btn);
       delete widths[key];
       delete spans[key];
       measureInto(btn);
-      const res = resolveDrop(key, d.s, d.r, d.c);
-      positions[key] = { s: d.s, r: res.r, c: res.c };
-      (res.moved || []).forEach(m => {
-        if (positions[m.key]) { positions[m.key].s = d.s; positions[m.key].r = m.r; positions[m.key].c = m.c; }
-      });
+      // 다른 버튼 위치는 그대로 고정 — 빈칸에만 배치한다 (resolveDrop의 밀어내기 미사용)
+      const spot = findFirstEmptySpot(key, sec);
+      positions[key] = { s: spot.s, r: spot.r, c: spot.c };
       usingDefault = false;
       applyPositions();
       updateToolboxUI();
       saveLayout();
+    }
+
+    // '기본 배치로' 초기화: 모든 도구를 꺼내 새 기본 2+2줄 배치 + 도구함 [주황, 노랑]으로 되돌린다.
+    function resetToDefaultLayout() {
+      boxKeys = DEFAULT_TOOLBOX_KEYS.slice();
+      ALL_KEYS.forEach(key => {
+        const btn = getBtn(key);
+        if (!btn) return;
+        if (boxKeys.indexOf(key) >= 0) {
+          clearItemGridStyle(btn);
+          btn.style.transform = '';
+          btn.style.boxShadow = '';
+          btn.style.zIndex = '';
+          btn.style.opacity = '';
+          btn.style.borderStyle = '';
+          toolboxGrid.appendChild(btn);   // 기본 도구함 순서(주황 → 노랑)로 다시 정렬
+        } else {
+          const container = defaultSectionOf(key) === 'bottom' ? bottomGrid : topGrid;
+          clearItemGridStyle(btn);
+          if (btn.parentElement !== container) container.appendChild(btn);
+        }
+      });
+      try { localStorage.removeItem(LAYOUT_KEY); localStorage.removeItem(OLD_LAYOUT_KEY); } catch (e) {}
+      widths = {};
+      spans = {};
+      usingDefault = true;
+      positions = activeDefaultPositions();
+      applyPositions();
     }
 
     // ── 초기 배치 ──
@@ -2988,6 +3113,13 @@
     });
     if (toolboxCloseBtn) {
       toolboxCloseBtn.addEventListener('click', () => toolboxModal.classList.remove('open'));
+    }
+    if (toolboxResetLayoutBtn) {
+      toolboxResetLayoutBtn.addEventListener('click', () => {
+        resetToDefaultLayout();
+        toolboxModal.classList.remove('open');
+        if (typeof showSketchToast === 'function') showSketchToast('↺ 기본 배치로 되돌렸어요', 1200);
+      });
     }
     toolboxModal.addEventListener('click', (e) => {
       if (e.target === toolboxModal) toolboxModal.classList.remove('open');
@@ -3188,7 +3320,7 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         refreshMeasurements();
-        if (usingDefault) positions = computeDefaultLayout();
+        if (usingDefault) positions = activeDefaultPositions();
         else if (positions) normalizePositions();
         applyPositions();
       }, 120);
@@ -3196,7 +3328,7 @@
     if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
       document.fonts.ready.then(() => {
         refreshMeasurements();
-        if (usingDefault) positions = computeDefaultLayout();
+        if (usingDefault) positions = activeDefaultPositions();
         else if (positions) normalizePositions();
         applyPositions();
       }).catch(() => {});
@@ -3696,7 +3828,6 @@
         hideSignalPopover();
         hideVehicleStampPopover();
         autoPlaceStamp('crosswalk', {});
-        if (typeof showSketchToast === 'function') showSketchToast('횡단보도 — 좌측 상단에 놓았어요. 도로 위로 끌어다 놓으면 끝과 끝에 맞춰져요', 1600);
         return;
       }
       if (tool === clickedTool) {
@@ -3779,6 +3910,41 @@
     }
   });
 
+  // ── 캔버스 바깥(페이지 배경·다른 카드·약도 카드 빈 곳)을 누르면 지우개·펜 선택 해제 ──
+  // 툴바·색 점·직선/점선·손글씨·팝오버·모달·캔버스 내부 클릭은 선택을 유지한다.
+  (function initSketchToolOutsideDeselect() {
+    function isSketchUiTarget(t) {
+      if (!t || !t.closest) return false;
+      if (t.closest('.canvas-wrap')) return true;                  // 캔버스·휴지통 등 실제 그리기/지우기 영역
+      if (t.closest('#sketchToolbar, #sketchBottomRow')) return true; // 툴바 버튼(직선·점선·색 점·손글씨 포함)
+      if (t.closest('#roadMarkingPopover, #signalPopover, #vehicleStampPopover, #stampColorPopover')) return true;
+      if (t.closest('#toolboxModal, #toolboxToggleBtn')) return true;
+      if (t.closest('.modal-backdrop')) return true;               // 열려 있는 모달(텍스트 입력·도로·초기화 등)
+      if (t.closest('button, label, a, input, select, textarea, .chip')) return true;
+      return false;
+    }
+    function deselectPenOrEraser() {
+      const isPen = typeof tool === 'string' && tool.indexOf('pen-') === 0;
+      if (tool !== 'eraser' && !isPen && !dashedMode && !straightMode) return false;
+      tool = null;
+      pendingStampSide = null;
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+      dashedMode = false;
+      straightMode = false;
+      if (dashedBtn) dashedBtn.classList.remove('active');
+      if (straightBtn) straightBtn.classList.remove('active');
+      canvas.style.touchAction = 'pan-y';
+      selectedCar = null;
+      renderSketch();
+      return true;
+    }
+    document.addEventListener('pointerdown', (e) => {
+      if (sketchLocked) return;
+      if (isSketchUiTarget(e.target)) return;
+      deselectPenOrEraser();
+    });
+  })();
+
   applySketchLockUI();
 
   function getPos(e) {
@@ -3819,10 +3985,12 @@
     const isSpecial = String(kind).startsWith('sig-') || String(kind).startsWith('rm-');
     const vScale = isSpecial ? 1 : (kind === 'text' ? 1 : getSketchVehicleScale());
     const nw = fp.hw * vScale, nh = fp.hh * vScale;
-    const startX = 76;      // 첫 슬롯 중심(캔버스 내부 좌표, 좌측 상단 여백)
-    const startY = 110;     // 첫 줄 중심(버스·덤프도 위가 잘리지 않게)
-    const rowStep = 196;    // 다음 줄 간격
-    const maxCenterX = canvas.width - nw - 14;
+    const cw = canvas.width || 1056;
+    const ch = canvas.height || 936;
+    const centerX = cw / 2;      // 캔버스 정중앙 (1056×936 → 528, 468)
+    const centerY = ch / 2;
+    const EDGE = 6;
+    const inBounds = (x, y) => (x - nw >= EDGE) && (x + nw <= cw - EDGE) && (y - nh >= EDGE) && (y + nh <= ch - EDGE);
     const obstacles = [];
     sceneItems.forEach(it => {
       if (!it) return;
@@ -3832,32 +4000,51 @@
         obstacles.push({ x: it.x, y: it.y, r: Math.max(tW / 2, tSize * 0.7) + 8 });
         return;
       }
+      if (it.type === 'crosswalk') {
+        const mx = (it.x1 + it.x2) / 2, my = (it.y1 + it.y2) / 2;
+        const halfLen = Math.hypot(it.x2 - it.x1, it.y2 - it.y1) / 2;
+        const halfW = Number(it.width || 84) / 2;
+        obstacles.push({ x: mx, y: my, r: Math.max(halfLen, halfW) + 8 });
+        return;
+      }
       if (it.type !== 'car') return;
       const k = it.kind || (it.isMy ? 'my' : 'ot');
       const f = getStampFootprint(k);
       const sp = (String(k).startsWith('sig-') || String(k).startsWith('rm-')) ? 1 : getSketchVehicleScale();
       obstacles.push({ x: it.x, y: it.y, r: Math.max(f.hw, f.hh) * sp + 8 });
     });
-    const collide = (cx, cy) => obstacles.some(o => Math.abs(cx - o.x) < (nw + o.r + 6) && Math.abs(cy - o.y) < (nh + o.r + 14));
-    let y = startY;
-    for (let guard = 0; guard < 60; guard++) {
-      let x = Math.max(startX, nw + 14);
-      while (x <= maxCenterX) {
-        if (!collide(x, y)) return { x: Math.round(x), y: Math.round(y) };
-        let nextX = Infinity;
-        obstacles.forEach(o => {
-          if (Math.abs(y - o.y) < (nh + o.r + 14)) {
-            const cand = o.x + o.r + nw + 12;
-            if (cand > x && cand < nextX) nextX = cand;
-          }
-        });
-        if (!isFinite(nextX)) break;
-        x = nextX;
-      }
-      y += rowStep;
-      if (y + nh + 28 > canvas.height - 6) y = startY;   // 줄이 캔버스 아래를 넘으면 위쪽으로 순환
+    const collide = (x, y) => obstacles.some(o => Math.abs(x - o.x) < (nw + o.r + 6) && Math.abs(y - o.y) < (nh + o.r + 14));
+
+    // 1순위: 캔버스 정중앙
+    if (inBounds(centerX, centerY) && !collide(centerX, centerY)) {
+      return { x: Math.round(centerX), y: Math.round(centerY) };
     }
-    return { x: Math.round(Math.max(startX, nw + 14)), y: startY };
+
+    // 중앙이 차 있으면 중앙에서 바깥쪽으로 — 거리(반지름) 가까운 순, 같은 거리는 오른쪽 → 아래 → 왼쪽 → 위 순
+    const STEP = 8;
+    const maxKX = Math.ceil(Math.max(centerX, cw - centerX) / STEP) + 1;
+    const maxKY = Math.ceil(Math.max(centerY, ch - centerY) / STEP) + 1;
+    const cands = [];
+    for (let iy = -maxKY; iy <= maxKY; iy++) {
+      for (let ix = -maxKX; ix <= maxKX; ix++) {
+        if (ix === 0 && iy === 0) continue;
+        const dx = ix * STEP, dy = iy * STEP;
+        let ang = Math.atan2(dy, dx);
+        if (ang < 0) ang += Math.PI * 2;   // 오른쪽 0 → 아래 π/2 → 왼쪽 π → 위 3π/2
+        cands.push({ dx: dx, dy: dy, d2: dx * dx + dy * dy, ang: ang });
+      }
+    }
+    cands.sort((a, b) => (a.d2 - b.d2) || (a.ang - b.ang));
+    for (let i = 0; i < cands.length; i++) {
+      const tx = centerX + cands[i].dx, ty = centerY + cands[i].dy;
+      if (!inBounds(tx, ty)) continue;
+      if (!collide(tx, ty)) return { x: Math.round(tx), y: Math.round(ty) };
+    }
+    // 모든 자리가 찼으면 중앙을 캔버스 안으로 clamp
+    return {
+      x: Math.round(Math.max(nw + EDGE, Math.min(cw - nw - EDGE, centerX))),
+      y: Math.round(Math.max(nh + EDGE, Math.min(ch - nh - EDGE, centerY)))
+    };
   }
 
   let pendingStampSide = null; // 'my' | 'ot' — 캔버스 탭 방식(호환)에서 마지막으로 고른 진영
@@ -3957,11 +4144,12 @@
 
   function autoPlaceStamp(kind, opts) {
     opts = opts || {};
+    hideSketchToast();   // 소환 안내 토스트 없이 바로 모형만 배치
     const slot = findAutoPlacementSlot(kind);
     pushHistory();
     let item;
     if (kind === 'crosswalk') {
-      // 기본 크기: 길이 140px × 폭 84px (캔버스 위쪽이 잘리지 않게 중심 y 하한 90 보정)
+      // 기본 크기: 길이 140px × 폭 84px — 캔버스 정중앙이면 x=528, y1=398, y2=538
       const cwy = Math.max(slot.y, 90);
       item = { type: 'crosswalk', x1: slot.x, y1: cwy - 70, x2: slot.x, y2: cwy + 70, width: 84 };
     } else {
@@ -4072,6 +4260,60 @@
     if (wasOpen) cancelWaitingVehicleTool();
   }
 
+  // 차량 모형 팝오버 미리보기 — 수동 SVG 대신 실제 캔버스 모형을 그리는 drawVehicleStamp()를 그대로 호출해
+  // 모형과 100% 같은 비율·선 두께·색으로 그린다. (자차=빨강 고정, 대차=현재 선택색)
+  function renderVehicleStampPreviews(side) {
+    if (!vehicleStampPopover) return;
+    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 2));
+    const stampColor = side === 'my' ? '#DC2626' : otStampColor;
+    vehicleStampPopover.querySelectorAll('canvas.veh-prev-canvas').forEach(cv => {
+      const kindKey = cv.getAttribute('data-veh-prev');
+      if (!kindKey) return;
+      const CSS_SIZE = 42;
+      cv.width = Math.round(CSS_SIZE * dpr);
+      cv.height = Math.round(CSS_SIZE * dpr);
+      cv.style.width = CSS_SIZE + 'px';
+      cv.style.height = CSS_SIZE + 'px';
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      // 승용은 자차면 kind 'my'(빨강 고정), 대차면 kind 'ot'(선택색) — 나머지 모형은 같은 kind에 색으로 구분
+      const stampKind = (kindKey === 'my') ? (side === 'my' ? 'my' : 'ot') : kindKey;
+      // 1) 오프스크린에 1:1로 먼저 그려 실제 알파 영역(경계)을 잰다 → 종류별 크기·중심에 맞춰 여백 있게 맞춤
+      const off = document.createElement('canvas');
+      off.width = 400; off.height = 400;
+      const octx = off.getContext('2d');
+      octx.save();
+      drawVehicleStamp(octx, 200, 200, -Math.PI / 2, stampKind, false, null, stampColor);
+      octx.restore();
+      const data = octx.getImageData(0, 0, 400, 400).data;
+      let minX = 400, minY = 400, maxX = -1, maxY = -1;
+      for (let y = 0; y < 400; y++) {
+        const row = y * 400 * 4;
+        for (let x = 0; x < 400; x++) {
+          if (data[row + x * 4 + 3] > 8) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX) return;
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      const pad = 2 * dpr;   // CSS 2px 여백
+      const avail = cv.width - pad * 2;
+      const s = Math.min(avail / bw, avail / bh);
+      const bcx = (minX + maxX + 1) / 2, bcy = (minY + maxY + 1) / 2;
+      ctx.save();
+      ctx.translate(cv.width / 2, cv.height / 2);
+      ctx.scale(s, s);
+      ctx.translate(-bcx, -bcy);
+      drawVehicleStamp(ctx, 200, 200, -Math.PI / 2, stampKind, false, null, stampColor);
+      ctx.restore();
+    });
+  }
+
   function showVehicleStampPopover(side, anchorBtn) {
     if (!vehicleStampPopover || !anchorBtn || sketchLocked) return;
     closeVehiclePopoversOnly();
@@ -4080,6 +4322,7 @@
     applyStampColorVars(vehicleStampPopover, col);
     highlightVehicleOption(side, lastVehicleKind[side]);
     vehicleStampPopover.style.display = 'grid';
+    renderVehicleStampPreviews(side);
     const showColors = side === 'ot' && !!stampColorPopover;
     if (showColors) {
       updateStampColorDots();
@@ -4142,6 +4385,7 @@
         if (vehiclePopoverSide === 'ot') {
           applyStampColorVars(vehicleStampPopover, c);
           highlightVehicleOption('ot', lastVehicleKind.ot);
+          renderVehicleStampPreviews('ot');
         }
         updateStampColorDots();
         if (typeof showSketchToast === 'function') showSketchToast('대차 색: ' + (OT_COLOR_NAMES[c] || c), 900);
@@ -4164,9 +4408,6 @@
         hideVehicleStampPopover();
         if (side === 'my') autoPlaceStamp(placeKind, { side: 'my' });
         else autoPlaceStamp(placeKind, { side: 'ot', color: otStampColor });
-        if (typeof showSketchToast === 'function') {
-          showSketchToast((side === 'my' ? '자차: ' : '대차: ') + (VEH_KIND_LABELS[kindKey] || kindKey) + ' — 좌측 상단에 놓았어요', 1500);
-        }
       });
     });
   }
@@ -4254,7 +4495,6 @@
         highlightRoadMarkingOption(kind);
         hideRoadMarkingPopover();
         autoPlaceStamp(kind, {});
-        if (typeof showSketchToast === 'function') showSketchToast('노면표시: ' + (RM_KIND_LABELS[kind] || kind) + ' — 좌측 상단에 놓았어요', 1500);
       });
     });
   }
@@ -4335,7 +4575,6 @@
         highlightSignalOption(kind);
         hideSignalPopover();
         autoPlaceStamp(kind, {});
-        if (typeof showSketchToast === 'function') showSketchToast('신호등: ' + (SIG_KIND_LABELS[kind] || kind) + ' — 좌측 상단에 놓았어요', 1500);
       });
     });
   }
@@ -5654,6 +5893,7 @@
   function commitSketchText() {
     const val = (sketchTextInput.value || '').trim();
     if (!val) { closeSketchTextModal(); return; }
+    hideSketchToast();   // 텍스트 소환 시 안내 토스트 없음
     localStorage.setItem(PREFIX + 'sketch_text_color', sketchTextColor);
     localStorage.setItem(PREFIX + 'sketch_text_size', String(sketchTextSize));
     localStorage.setItem(PREFIX + 'sketch_text_border', sketchTextBorder ? '1' : '0');
@@ -5866,6 +6106,7 @@
       straight: tool !== 'eraser' && straightMode,
       rawStart: { x: p.x, y: p.y },
       straightAnchors: [{ x: p.x, y: p.y }],
+      straightAngle: null,
       straightDir: null,
       points: [p]
     };
@@ -5910,6 +6151,188 @@
     renderSketch();
     saveSketch();
   });
+
+  // ── 직선 모드 8방향(45° 배수) 스냅 ──
+  // 수평(0°·180°)·수직(90°·270°)에 더해 45°·135°·225°·315° 대각선도 스냅한다.
+  // 첫 세그먼트는 가장 가까운 45° 방향으로 반올림하되 길이는 hypot(dx, dy)를 그대로 유지하고,
+  // 이어 그릴 때는 현재 방향 선분을 연장하다가 충분히 꺾이면(45°·90°·135°) 새 45° 방향과의 교점에 코너를 만든다.
+  // 수평·수직일 때는 기존 차선·끝점 스냅을 그대로 유지한다.
+  function straightAngleDiff(a, b) {
+    let d = Math.abs(a - b) % (Math.PI * 2);
+    if (d > Math.PI) d = Math.PI * 2 - d;
+    return d;
+  }
+  function applyStraightSnap(st, p) {
+    const LANE_GAP = 100;
+    const SNAP_RANGE = 45;
+    const END_SNAP = 55;
+    const CORNER_SNAP = 32;
+    const TURN_THRESH = 85;
+    const MIN_SEG_LEN = 75;
+    const STEP = Math.PI / 4;
+
+    const raw0 = st.rawStart || st.points[0];
+    const prevRaw = st.lastRaw || raw0;
+    st.lastRaw = { x: p.x, y: p.y };
+
+    const horizRefs = [];
+    const vertRefs = [];
+    for (const it of sceneItems) {
+      if (it === st || it.type !== 'stroke' || !it.points || it.points.length < 2) continue;
+      for (let k = 0; k < it.points.length - 1; k++) {
+        const a = it.points[k], b = it.points[k + 1];
+        if (Math.abs(a.y - b.y) < 3 && Math.abs(a.x - b.x) > 20) horizRefs.push([a, b]);
+        else if (Math.abs(a.x - b.x) < 3 && Math.abs(a.y - b.y) > 20) vertRefs.push([a, b]);
+      }
+    }
+    const snapLaneY = (rawY) => {
+      let bestDiff = SNAP_RANGE, out = rawY;
+      for (const [a, b] of horizRefs) {
+        const refY = (a.y + b.y) / 2;
+        for (const sign of [-1, 1]) {
+          const target = refY + sign * LANE_GAP;
+          const diff = Math.abs(rawY - target);
+          if (diff < bestDiff) { bestDiff = diff; out = target; }
+        }
+      }
+      return out;
+    };
+    const snapLaneX = (rawX) => {
+      let bestDiff = SNAP_RANGE, out = rawX;
+      for (const [a, b] of vertRefs) {
+        const refX = (a.x + b.x) / 2;
+        for (const sign of [-1, 1]) {
+          const target = refX + sign * LANE_GAP;
+          const diff = Math.abs(rawX - target);
+          if (diff < bestDiff) { bestDiff = diff; out = target; }
+        }
+      }
+      return out;
+    };
+    const snapEndX = (xVal) => {
+      let best = END_SNAP, out = xVal;
+      for (const [ra, rb] of horizRefs) {
+        for (const rx of [ra.x, rb.x]) {
+          const d = Math.abs(xVal - rx);
+          if (d < best) { best = d; out = rx; }
+        }
+      }
+      for (const [va, vb] of vertRefs) {
+        const vx = (va.x + vb.x) / 2;
+        const d = Math.abs(xVal - vx);
+        if (d < CORNER_SNAP && d < best) { best = d; out = vx; }
+      }
+      return out;
+    };
+    const snapEndY = (yVal) => {
+      let best = END_SNAP, out = yVal;
+      for (const [ra, rb] of vertRefs) {
+        for (const ry of [ra.y, rb.y]) {
+          const d = Math.abs(yVal - ry);
+          if (d < best) { best = d; out = ry; }
+        }
+      }
+      for (const [ha, hb] of horizRefs) {
+        const hy = (ha.y + hb.y) / 2;
+        const d = Math.abs(yVal - hy);
+        if (d < CORNER_SNAP && d < best) { best = d; out = hy; }
+      }
+      return out;
+    };
+    const normAngle = (rad) => {
+      let a = rad % (Math.PI * 2);
+      if (a < 0) a += Math.PI * 2;
+      return a;
+    };
+    const snap8 = (rad) => normAngle(Math.round(rad / STEP) * STEP);
+    const isAxisAngle = (rad) => Math.abs(rad % (Math.PI / 2)) < 1e-6;
+
+    // 1) 첫 세그먼트 — 8방향 중 가장 가까운 방향으로 스냅, 길이는 hypot 그대로
+    if (st.straightAngle == null) {
+      const dx = p.x - raw0.x;
+      const dy = p.y - raw0.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 12) {
+        st.points = [raw0, p];
+        return;
+      }
+      const ang = snap8(Math.atan2(dy, dx));
+      let sx0 = raw0.x, sy0 = raw0.y;
+      let ex = raw0.x + Math.cos(ang) * dist;
+      let ey = raw0.y + Math.sin(ang) * dist;
+      if (isAxisAngle(ang)) {
+        if (Math.abs(Math.cos(ang)) > 0.5) {
+          const sy = snapLaneY(raw0.y);
+          sx0 = snapEndX(raw0.x);
+          sy0 = sy;
+          ex = snapEndX(ex);
+          ey = sy;
+        } else {
+          const sx = snapLaneX(raw0.x);
+          sy0 = snapEndY(raw0.y);
+          sx0 = sx;
+          ey = snapEndY(ey);
+          ex = sx;
+        }
+      } else {
+        ex = Math.round(ex);
+        ey = Math.round(ey);
+      }
+      st.straightAngle = ang;
+      st.straightAnchors = [{ x: sx0, y: sy0 }];
+      st.points = [{ x: sx0, y: sy0 }, { x: ex, y: ey }];
+      return;
+    }
+
+    // 2) 이어 그리기 — 현재 45° 방향 선분을 연장하거나, 충분히 꺾이면 새 45° 방향으로 코너를 만든다.
+    //    꺾임 방향은 '지금 손가락이 움직이는 방향'을 45° 배수로 스냅해 정한다 (45°·90°·135° 꺾임).
+    const anchors = st.straightAnchors && st.straightAnchors.length ? st.straightAnchors : [{ x: st.points[0].x, y: st.points[0].y }];
+    const last = anchors[anchors.length - 1];
+    const ang = st.straightAngle;
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    const vx = p.x - last.x, vy = p.y - last.y;
+    const along = vx * ux + vy * uy;
+    const perp = Math.abs(vx * (-uy) + vy * ux);
+    const mdx = p.x - prevRaw.x, mdy = p.y - prevRaw.y;
+    const mdist = Math.hypot(mdx, mdy);
+    const moveAng = mdist > 0.5 ? snap8(Math.atan2(mdy, mdx)) : ang;
+    const diff = straightAngleDiff(moveAng, ang);
+    const canTurn = (Date.now() - (st.lastTurnAt || 0)) > 180;
+    const isTurn = canTurn
+      && diff > STEP * 0.5 && diff < Math.PI - STEP * 0.5   // 45°·90°·135° 꺾임 (180° 반전은 같은 선 연장으로 처리)
+      && perp > TURN_THRESH && Math.abs(along) > MIN_SEG_LEN;
+
+    if (isTurn) {
+      const u2x = Math.cos(moveAng), u2y = Math.sin(moveAng);
+      const denom = ux * u2y - uy * u2x;
+      let corner;
+      if (Math.abs(denom) < 1e-6) {
+        corner = { x: p.x, y: p.y };
+      } else {
+        const t = (vx * u2y - vy * u2x) / denom;
+        corner = { x: Math.round(last.x + ux * t), y: Math.round(last.y + uy * t) };
+      }
+      anchors.push(corner);
+      st.straightAngle = moveAng;
+      st.lastTurnAt = Date.now();
+      const t2 = (p.x - corner.x) * u2x + (p.y - corner.y) * u2y;
+      st.points = [...anchors, { x: Math.round(corner.x + u2x * t2), y: Math.round(corner.y + u2y * t2) }];
+      return;
+    }
+
+    // 같은 방향으로 연장 (현재 방향 선에 포인터를 정사영)
+    if (isAxisAngle(ang)) {
+      if (Math.abs(ux) > 0.5) {
+        const rawEx = last.x + ux * along;
+        st.points = [...anchors, { x: snapEndX(rawEx), y: last.y }];
+      } else {
+        const rawEy = last.y + uy * along;
+        st.points = [...anchors, { x: last.x, y: snapEndY(rawEy) }];
+      }
+    } else {
+      st.points = [...anchors, { x: Math.round(last.x + ux * along), y: Math.round(last.y + uy * along) }];
+    }
+  }
 
   function moveDraw(e) {
     if (!drawing) return;
@@ -5965,125 +6388,7 @@
     }
     if (activeStroke) {
       if (activeStroke.straight && activeStroke.points.length > 0) {
-        const LANE_GAP = 100;
-        const SNAP_RANGE = 45;
-        const END_SNAP = 55;
-        const CORNER_SNAP = 32;
-        const TURN_THRESH = 85;
-        const MIN_SEG_LEN = 75;
-
-        const horizRefs = [];
-        const vertRefs = [];
-        for (const it of sceneItems) {
-          if (it === activeStroke || it.type !== 'stroke' || !it.points || it.points.length < 2) continue;
-          for (let k = 0; k < it.points.length - 1; k++) {
-            const a = it.points[k], b = it.points[k + 1];
-            if (Math.abs(a.y - b.y) < 3 && Math.abs(a.x - b.x) > 20) horizRefs.push([a, b]);
-            else if (Math.abs(a.x - b.x) < 3 && Math.abs(a.y - b.y) > 20) vertRefs.push([a, b]);
-          }
-        }
-        const snapLaneY = (rawY) => {
-          let bestDiff = SNAP_RANGE, out = rawY;
-          for (const [a, b] of horizRefs) {
-            const refY = (a.y + b.y) / 2;
-            for (const sign of [-1, 1]) {
-              const target = refY + sign * LANE_GAP;
-              const diff = Math.abs(rawY - target);
-              if (diff < bestDiff) { bestDiff = diff; out = target; }
-            }
-          }
-          return out;
-        };
-        const snapLaneX = (rawX) => {
-          let bestDiff = SNAP_RANGE, out = rawX;
-          for (const [a, b] of vertRefs) {
-            const refX = (a.x + b.x) / 2;
-            for (const sign of [-1, 1]) {
-              const target = refX + sign * LANE_GAP;
-              const diff = Math.abs(rawX - target);
-              if (diff < bestDiff) { bestDiff = diff; out = target; }
-            }
-          }
-          return out;
-        };
-        const snapEndX = (xVal) => {
-          let best = END_SNAP, out = xVal;
-          for (const [ra, rb] of horizRefs) {
-            for (const rx of [ra.x, rb.x]) {
-              const d = Math.abs(xVal - rx);
-              if (d < best) { best = d; out = rx; }
-            }
-          }
-          for (const [va, vb] of vertRefs) {
-            const vx = (va.x + vb.x) / 2;
-            const d = Math.abs(xVal - vx);
-            if (d < CORNER_SNAP && d < best) { best = d; out = vx; }
-          }
-          return out;
-        };
-        const snapEndY = (yVal) => {
-          let best = END_SNAP, out = yVal;
-          for (const [ra, rb] of vertRefs) {
-            for (const ry of [ra.y, rb.y]) {
-              const d = Math.abs(yVal - ry);
-              if (d < best) { best = d; out = ry; }
-            }
-          }
-          for (const [ha, hb] of horizRefs) {
-            const hy = (ha.y + hb.y) / 2;
-            const d = Math.abs(yVal - hy);
-            if (d < CORNER_SNAP && d < best) { best = d; out = hy; }
-          }
-          return out;
-        };
-
-        const raw0 = activeStroke.rawStart || activeStroke.points[0];
-        if (!activeStroke.straightDir) {
-          const dx = p.x - raw0.x;
-          const dy = p.y - raw0.y;
-          if (Math.hypot(dx, dy) < 12) {
-            activeStroke.points = [raw0, p];
-          } else if (Math.abs(dx) >= Math.abs(dy)) {
-            activeStroke.straightDir = 'H';
-            const sy = snapLaneY(raw0.y);
-            const sx0 = snapEndX(raw0.x);
-            activeStroke.straightAnchors = [{ x: sx0, y: sy }];
-            activeStroke.points = [{ x: sx0, y: sy }, { x: snapEndX(p.x), y: sy }];
-          } else {
-            activeStroke.straightDir = 'V';
-            const sx = snapLaneX(raw0.x);
-            const sy0 = snapEndY(raw0.y);
-            activeStroke.straightAnchors = [{ x: sx, y: sy0 }];
-            activeStroke.points = [{ x: sx, y: sy0 }, { x: sx, y: snapEndY(p.y) }];
-          }
-        } else {
-          const anchors = activeStroke.straightAnchors;
-          const last = anchors[anchors.length - 1];
-          const canTurn = (Date.now() - (activeStroke.lastTurnAt || 0)) > 180;
-          if (activeStroke.straightDir === 'H') {
-            if (canTurn && Math.abs(p.y - last.y) > TURN_THRESH && Math.abs(p.x - last.x) > MIN_SEG_LEN) {
-              const cx = snapLaneX(p.x) !== p.x ? snapLaneX(p.x) : snapEndX(p.x);
-              const corner = { x: cx, y: last.y };
-              anchors.push(corner);
-              activeStroke.straightDir = 'V';
-              activeStroke.lastTurnAt = Date.now();
-              activeStroke.points = [...anchors, { x: corner.x, y: snapEndY(p.y) }];
-            } else {
-              activeStroke.points = [...anchors, { x: snapEndX(p.x), y: last.y }];
-            }
-          } else {
-            if (canTurn && Math.abs(p.x - last.x) > TURN_THRESH && Math.abs(p.y - last.y) > MIN_SEG_LEN) {
-              const cy = snapLaneY(p.y) !== p.y ? snapLaneY(p.y) : snapEndY(p.y);
-              const corner = { x: last.x, y: cy };
-              anchors.push(corner);
-              activeStroke.straightDir = 'H';
-              activeStroke.lastTurnAt = Date.now();
-              activeStroke.points = [...anchors, { x: snapEndX(p.x), y: corner.y }];
-            } else {
-              activeStroke.points = [...anchors, { x: last.x, y: snapEndY(p.y) }];
-            }
-          }
-        }
+        applyStraightSnap(activeStroke, p);
       } else {
         activeStroke.points.push(p);
       }
@@ -6106,6 +6411,9 @@
     }
     if (!drawing) return;
     drawing = false;
+    if (activeStroke && activeStroke.straight && activeStroke.lastRaw && activeStroke.points.length >= 2) {
+      applyStraightSnap(activeStroke, activeStroke.lastRaw);   // 확정 좌표도 동일한 8방향 스냅으로 고정
+    }
     if (aimingCar) {
       aimingCar = null;
       selectedCar = null;
@@ -6444,6 +6752,10 @@
     sketchToastTimer = setTimeout(() => {
       sketchToast.classList.remove('show');
     }, ms);
+  }
+  function hideSketchToast() {
+    clearTimeout(sketchToastTimer);
+    if (sketchToast) sketchToast.classList.remove('show');
   }
 
   document.getElementById('undoBtn').addEventListener('click', () => {
