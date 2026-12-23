@@ -653,10 +653,34 @@
 
   /* Sketch Canvas */
   .sketch-toolbar {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 11px);
+    grid-auto-rows: 32px;
+    row-gap: 6px;
+    column-gap: 0;
+    align-items: center;
     margin-bottom: 10px;
+    position: relative;
+  }
+  .sketch-bottom-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 11px);
+    grid-auto-rows: 32px;
+    row-gap: 6px;
+    column-gap: 0;
+    align-items: center;
+    margin-top: 8px;
+    position: relative;
+  }
+  .sketch-drop-guide {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px dashed #2563EB;
+    border-radius: 9px;
+    background: rgba(37, 99, 235, 0.14);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+    pointer-events: none;
+    z-index: 8;
   }
 
   .tool-btn {
@@ -669,7 +693,8 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .sketch-toolbar .tool-btn {
+  .sketch-toolbar .tool-btn,
+  #sketchBottomRow .tool-btn {
     min-height: 32px;
     display: inline-flex;
     align-items: center;
@@ -677,6 +702,9 @@
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
+    justify-self: start;
+    align-self: center;
+    width: max-content;
   }
   .toolbox-drop-hover {
     background: #DBEAFE !important;
@@ -1108,7 +1136,6 @@
       <button type="button" class="tool-btn" id="toolboxToggleBtn" style="margin-left:auto; padding:6px 11px; font-size:13px;">🧰 도구함 <span id="toolboxCountBadge" style="display:none; margin-left:3px; background:var(--navy); color:#fff; border-radius:99px; padding:1px 6px; font-size:11px;">0</span></button>
     </div>
     <div class="sketch-toolbar" id="sketchToolbar">
-      <div id="sketchPenRow" data-row-key="pen" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
         <button type="button" class="tool-btn" data-tool-key="pen-black" data-tool="pen-black" aria-label="검정 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#181B20;">●</span></button>
         <button type="button" class="tool-btn" data-tool-key="pen-red" data-tool="pen-red" aria-label="빨강 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#DC2626;">●</span></button>
         <button type="button" class="tool-btn" data-tool-key="pen-blue" data-tool="pen-blue" aria-label="파랑 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#2563EB;">●</span></button>
@@ -1117,8 +1144,6 @@
         <button type="button" class="tool-btn" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#16A34A;">●</span></button>
         <button type="button" class="tool-btn" data-tool-key="dashed" id="dashedBtn" style="padding:5px 8px;">┄ 점선</button>
         <button type="button" class="tool-btn" data-tool-key="straight" id="straightBtn" style="padding:5px 8px;">─ 직선</button>
-      </div>
-      <div id="sketchCarRow" data-row-key="car" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
         <button type="button" class="tool-btn" data-tool-key="car-my" data-tool="car-my" aria-label="자차" style="color:#DC2626; padding:5px 8px; font-size:14px;">🚗</button>
         <button type="button" class="tool-btn" data-tool-key="car-ot" data-tool="car-ot" aria-label="대차" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚙</button>
         <button type="button" class="tool-btn" data-tool-key="car-moto" data-tool="car-moto" aria-label="이륜차" style="color:#0F766E; padding:5px 8px; font-size:14px;">🏍️</button>
@@ -1126,8 +1151,6 @@
         <button type="button" class="tool-btn" data-tool-key="car-bus" data-tool="car-bus" aria-label="버스" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚌</button>
         <button type="button" class="tool-btn" data-tool-key="car-porter" data-tool="car-porter" aria-label="포터" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚚</button>
         <button type="button" class="tool-btn" data-tool-key="car-dump" data-tool="car-dump" aria-label="덤프" style="color:#2563EB; padding:5px 8px; font-size:14px;">🚛</button>
-      </div>
-      <div id="sketchSigRow" data-row-key="sig" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
         <button type="button" class="tool-btn" data-tool-key="sig-red" data-tool="sig-red" aria-label="적신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#EF4444"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="sig-yellow" data-tool="sig-yellow" aria-label="황신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#FACC15"/><circle cx="27" cy="7" r="4" fill="#475569"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="sig-green" data-tool="sig-green" aria-label="녹신호" style="display:inline-flex;align-items:center;padding:5px 5px;"><svg width="28" height="12" viewBox="0 0 34 14"><rect x="0.5" y="0.5" width="33" height="13" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="7" cy="7" r="4" fill="#475569"/><circle cx="17" cy="7" r="4" fill="#475569"/><circle cx="27" cy="7" r="4" fill="#22C55E"/></svg></button>
@@ -1138,8 +1161,6 @@
         <button type="button" class="tool-btn" data-tool-key="sig-ped-red" data-tool="sig-ped-red" aria-label="보행자 적신호" style="display:inline-flex;align-items:center;padding:4px 5px;"><svg width="16" height="16" viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="10" cy="5.5" r="2" fill="#EF4444"/><path d="M7.2 9h5.6v4h-1.4v4.2h-2.8V13H7.2z" fill="#EF4444"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="sig-ped-green" data-tool="sig-ped-green" aria-label="보행자 녹신호" style="display:inline-flex;align-items:center;padding:4px 5px;"><svg width="16" height="16" viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4" fill="#1E293B" stroke="#0F172A"/><circle cx="10.5" cy="5.3" r="2" fill="#22C55E"/><path d="M10.5 8l3 2.5-1.2 1.4-1.8-1.4v2.6l2.4 3.8-1.8.9-1.7-2.8-1.9 2.8-1.7-.9 2-3.3V9.8L6.5 11.4 5.3 10.1z" fill="#22C55E"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="crosswalk" data-tool="crosswalk" aria-label="횡단보도" title="횡단보도" style="display:inline-flex;align-items:center;padding:4px 6px;"><svg width="18" height="15" viewBox="0 0 20 16" aria-hidden="true"><rect x="0.5" y="0.5" width="19" height="15" rx="2" fill="#475569"/><rect x="2.5" y="2.5" width="3.5" height="11" fill="#FFFFFF"/><rect x="8.25" y="2.5" width="3.5" height="11" fill="#FFFFFF"/><rect x="14" y="2.5" width="3.5" height="11" fill="#FFFFFF"/></svg></button>
-      </div>
-      <div id="sketchActRow" data-row-key="act" style="display:flex; align-items:center; gap:4px; width:100%; flex-wrap:wrap;">
         <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="eraser" data-tool="eraser" aria-label="지우개" title="지우개" style="display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;"><svg viewBox="0 0 64 64" width="18" height="18" style="display:block;" aria-hidden="true"><path d="M38 10 L54 26 L26 54 L10 38 Z" fill="#FB7185" stroke="#0F172A" stroke-width="4.5" stroke-linejoin="round"/><path d="M23 25 L39 41 L26 54 L10 38 Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="4.5" stroke-linejoin="round"/><line x1="26" y1="54" x2="54" y2="54" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round"/></svg></button>
         <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="undo" id="undoBtn" aria-label="되돌리기" title="되돌리기" style="display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="11 6 5 12 11 18"/></svg></button>
         <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="redo" id="redoBtn" aria-label="앞으로 가기" title="앞으로 가기" style="display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></button>
@@ -1149,8 +1170,7 @@
           <input type="checkbox" id="hwAutoToggle" style="width:13px; height:13px; accent-color:var(--accent); margin:0; cursor:pointer;">
           <span>손글씨</span>
         </label>
-        <button type="button" class="tool-btn" data-tool-key="lock" id="sketchLockBtn" style="margin-left:auto; background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:5px 9px;">완료</button>
-      </div>
+        <button type="button" class="tool-btn" data-tool-key="lock" id="sketchLockBtn" style="background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:5px 9px;">완료</button>
     </div>
     <div id="stampColorPopover" style="display:none; position:fixed; z-index:45; background:#fff; border:1px solid #CBD5E1; border-radius:999px; padding:8px 12px; box-shadow:0 6px 18px rgba(15,23,42,0.18); align-items:center; gap:8px;">
       <button type="button" class="stamp-col-dot" data-stamp-color="#2563EB" aria-label="파랑" style="width:28px; height:28px; border-radius:50%; border:2px solid transparent; background:#2563EB; padding:0; cursor:pointer;"></button>
@@ -1166,7 +1186,7 @@
       <div class="sketch-toast" id="sketchToast"></div>
       <button type="button" class="sketch-trash" id="sketchTrashBtn" aria-label="선택 모형 삭제" title="선택한 모형 삭제 또는 여기로 끌어다 놓기">🗑️</button>
     </div>
-    <div id="sketchBottomRow" data-row-key="bottom" style="display:flex; align-items:center; justify-content:flex-start; gap:6px; margin-top:8px; flex-wrap:wrap;">
+    <div id="sketchBottomRow" class="sketch-bottom-row" data-row-key="bottom">
       <label class="tool-btn" data-tool-key="photo" style="display:inline-flex;align-items:center;padding:6px 10px;">
         사진 넣기
         <input type="file" id="sketchPhoto" accept="image/*" style="display:none;">
@@ -1175,8 +1195,8 @@
         📷 AI카메라
         <input type="file" id="sketchAiCamInput" accept="image/*" capture="environment" style="display:none;">
       </label>
-      <button type="button" class="tool-btn sketch-edit-ctrl" id="saveRoadBtn" style="margin-left:auto; padding:6px 10px;" title="도로 저장" aria-label="도로 저장">💾</button>
-      <button type="button" class="tool-btn sketch-edit-ctrl" id="loadRoadBtn" style="padding:6px 10px;" title="도로 불러오기" aria-label="도로 불러오기">📂</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="save-road" id="saveRoadBtn" style="padding:6px 10px;" title="도로 저장" aria-label="도로 저장">💾</button>
+      <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="load-road" id="loadRoadBtn" style="padding:6px 10px;" title="도로 불러오기" aria-label="도로 불러오기">📂</button>
     </div>
   </div>
 </div>
@@ -2348,36 +2368,273 @@
   const sketchToolbar = document.getElementById('sketchToolbar');
   const sketchHint = document.getElementById('sketchHint');
 
-  // 모든 약도 도구 꾸욱 눌러 순서 옮기기 + 🧰 도구함 보관/꺼내기 + 저장
+  // 모든 약도 도구 꾸욱 눌러 자유 격자 이동 + 🧰 도구함 보관/꺼내기 + 저장
+  // (빈칸을 남긴 채 자유롭게 배치 — 11px 칸 격자에 스냅하고 놓은 칸(row, col)을 그대로 유지)
   (function initAllToolReorderAndToolbox() {
-    const penRow = document.getElementById('sketchPenRow');
-    const carRow = document.getElementById('sketchCarRow');
-    const sigRow = document.getElementById('sketchSigRow');
-    const actRow = document.getElementById('sketchActRow');
-    const bottomRow = document.getElementById('sketchBottomRow');
+    const topGrid = sketchToolbar;
+    const bottomGrid = document.getElementById('sketchBottomRow');
     const toolboxToggleBtn = document.getElementById('toolboxToggleBtn');
     const toolboxCountBadge = document.getElementById('toolboxCountBadge');
     const toolboxModal = document.getElementById('toolboxModal');
     const toolboxCloseBtn = document.getElementById('toolboxCloseBtn');
     const toolboxGrid = document.getElementById('toolboxGrid');
     const toolboxEmptyMsg = document.getElementById('toolboxEmptyMsg');
-    if (!penRow || !carRow || !sigRow || !actRow || !bottomRow || !toolboxToggleBtn || !toolboxModal || !toolboxGrid) return;
+    if (!topGrid || !bottomGrid || !toolboxToggleBtn || !toolboxModal || !toolboxGrid) return;
 
-    const rows = [penRow, carRow, sigRow, actRow, bottomRow];
-    const rowByKey = { pen: penRow, car: carRow, sig: sigRow, act: actRow, bottom: bottomRow };
-    const LAYOUT_KEY = PREFIX + 'sketch_tool_layout_v3';
+    const GRID_COL = 11;            // 격자 한 칸(px) — CSS: grid-template-columns: repeat(auto-fill, 11px)
+    const ROW_H = 32;
+    const ROW_GAP = 6;
+    const ROW_PITCH = ROW_H + ROW_GAP;
+    const DRAG_DELAY = 180;         // 길게 누름 대기 (기존 340ms → 180ms)
+    const DRAG_TOLERANCE = 16;      // 대기 중 허용 흔들림 (기존 10px → 16px)
+    const LAYOUT_KEY = PREFIX + 'sketch_tool_layout_v4';     // v2 자유 격자 포맷
+    const OLD_LAYOUT_KEY = PREFIX + 'sketch_tool_layout_v3'; // 구버전 줄 순서 배열(자동 변환용)
 
-    const lockBtn = document.getElementById('sketchLockBtn');
-    const saveRoadBtnEl = document.getElementById('saveRoadBtn');
-    const loadRoadBtnEl = document.getElementById('loadRoadBtn');
-    function keepLockAtEnd() {
-      if (saveRoadBtnEl && saveRoadBtnEl.parentElement === bottomRow) {
-        bottomRow.appendChild(saveRoadBtnEl);
-      }
-      if (loadRoadBtnEl && loadRoadBtnEl.parentElement === bottomRow) {
-        bottomRow.appendChild(loadRoadBtnEl);
+    // 기본 배치 그룹 — 기존 4줄(펜/차량/신호/동작) + 하단 1줄(사진/AI카메라/도로 저장·불러오기)
+    const TOP_GROUPS = [
+      ['pen-black', 'pen-red', 'pen-blue', 'pen-orange', 'pen-yellow', 'pen-green', 'dashed', 'straight'],
+      ['car-my', 'car-ot', 'car-moto', 'car-ped', 'car-bus', 'car-porter', 'car-dump'],
+      ['sig-red', 'sig-yellow', 'sig-green', 'sig-left', 'sig-straight-left', 'sig-blink-red', 'sig-blink-yellow', 'sig-ped-red', 'sig-ped-green', 'crosswalk'],
+      ['eraser', 'undo', 'redo', 'clear', 'text', 'hw-auto', 'lock']
+    ];
+    const OLD_ROW_NAMES = ['pen', 'car', 'sig', 'act'];
+    const BOTTOM_KEYS = ['photo', 'ai-cam', 'save-road', 'load-road'];
+    const ALL_TOP_KEYS = [].concat.apply([], TOP_GROUPS);
+    const ALL_KEYS = ALL_TOP_KEYS.concat(BOTTOM_KEYS);
+
+    let positions = null;        // key → { s: 'top'|'bottom', r, c }
+    let boxKeys = [];            // 도구함에 들어간 도구 key (순서)
+    let usingDefault = true;     // 사용자가 아직 손대지 않은 기본 자동 배치
+    let widths = {};
+    let spans = {};
+
+    // ── 격자 측정 ──
+    function gridInfo(sec) {
+      const el = sec === 'bottom' ? bottomGrid : topGrid;
+      const rect = el.getBoundingClientRect();
+      const W = rect.width || el.clientWidth || 332;
+      return { el: el, W: W, N: Math.max(1, Math.floor((W + 0.01) / GRID_COL)) };
+    }
+    function getBtn(key) {
+      return document.querySelector('.tool-btn[data-tool-key="' + key + '"]');
+    }
+    function allBtns() {
+      return Array.prototype.slice.call(document.querySelectorAll('#sketchToolbar .tool-btn[data-tool-key], #sketchBottomRow .tool-btn[data-tool-key], #toolboxGrid .tool-btn[data-tool-key]'));
+    }
+    function measureInto(btn) {
+      const k = btn.getAttribute('data-tool-key');
+      const w = btn.getBoundingClientRect().width;
+      if (w > 0) {
+        widths[k] = w;
+        spans[k] = Math.max(1, Math.ceil((w + 2) / GRID_COL));
       }
     }
+    function refreshMeasurements() {
+      widths = {};
+      spans = {};
+      allBtns().forEach(measureInto);
+    }
+    function widthOf(key) {
+      if (widths[key] == null) {
+        const b = getBtn(key);
+        const w = b ? b.getBoundingClientRect().width : 0;
+        widths[key] = w > 0 ? w : 30;
+        spans[key] = Math.max(1, Math.ceil((widths[key] + 2) / GRID_COL));
+      }
+      return widths[key];
+    }
+    function spanOf(key) {
+      widthOf(key);
+      return spans[key] || 3;
+    }
+    function overlaps(list, c, span) {
+      for (let i = 0; i < list.length; i++) {
+        const it = list[i];
+        if (c < it.c + it.span && it.c < c + span) return true;
+      }
+      return false;
+    }
+    function fitsAt(key, c, info) {
+      if (c < 0 || c >= info.N) return false;
+      return (c * GRID_COL + widthOf(key)) <= info.W + 0.6;
+    }
+    function maxColFor(key, info) {
+      return Math.max(0, Math.min(info.N - 1, Math.floor((info.W - widthOf(key) + 0.6) / GRID_COL)));
+    }
+
+    // ── 배치 빌더 (점유 occ + 결과 out) ──
+    function makeBuilder() {
+      return { occ: { top: {}, bottom: {} }, out: {} };
+    }
+    function bAdd(b, sec, key, r, c) {
+      b.out[key] = { s: sec, r: r, c: c };
+      (b.occ[sec][r] = b.occ[sec][r] || []).push({ key: key, c: c, span: spanOf(key) });
+    }
+    function bRowList(b, sec, r) { return b.occ[sec][r] || []; }
+    function bFlow(b, sec, keys, startRow) {
+      const info = gridInfo(sec);
+      let r = startRow, c = 0;
+      keys.forEach(key => {
+        const sp = spanOf(key);
+        if (!fitsAt(key, c, info)) { r += 1; c = 0; }
+        let guard = 0;
+        while (overlaps(bRowList(b, sec, r), c, sp)) {
+          c += 1; guard += 1;
+          if (!fitsAt(key, c, info) || guard > 400) { r += 1; c = 0; }
+        }
+        bAdd(b, sec, key, r, c);
+        c = c + sp;
+      });
+      return r;
+    }
+    function bRight(b, sec, key, fromRow, maxTry) {
+      const info = gridInfo(sec);
+      const sp = spanOf(key);
+      const maxC = maxColFor(key, info);
+      const tries = maxTry == null ? 1 : maxTry;
+      for (let r = fromRow; r <= fromRow + tries; r++) {
+        const list = bRowList(b, sec, r);
+        for (let c = maxC; c >= 0; c--) {
+          if (!overlaps(list, c, sp) && fitsAt(key, c, info)) { bAdd(b, sec, key, r, c); return r; }
+        }
+      }
+      const nr = fromRow + tries + 1;
+      bAdd(b, sec, key, nr, Math.max(0, maxC));
+      return nr;
+    }
+    function bBottomRight(b) {
+      const info = gridInfo('bottom');
+      const loadSpan = spanOf('load-road');
+      const saveSpan = spanOf('save-road');
+      let loadC = maxColFor('load-road', info);
+      while (loadC > 0 && overlaps(bRowList(b, 'bottom', 0), loadC, loadSpan)) loadC--;
+      bAdd(b, 'bottom', 'load-road', 0, loadC);
+      let saveC = Math.min(maxColFor('save-road', info), loadC - saveSpan);
+      while (saveC > 0 && overlaps(bRowList(b, 'bottom', 0), saveC, saveSpan)) saveC--;
+      bAdd(b, 'bottom', 'save-road', 0, saveC);
+    }
+
+    function computeDefaultLayout() {
+      refreshMeasurements();
+      const b = makeBuilder();
+      let row = 0;
+      TOP_GROUPS.forEach((keys) => {
+        const flowKeys = keys.slice();
+        let lastRow = row;
+        const li = flowKeys.indexOf('lock');
+        if (li >= 0) {
+          flowKeys.splice(li, 1);
+          lastRow = bFlow(b, 'top', flowKeys, row);
+          lastRow = bRight(b, 'top', 'lock', lastRow, 1);   // 기본 위치: 동작 줄 우측 끝 (공간이 없으면 다음 줄 우측)
+        } else {
+          lastRow = bFlow(b, 'top', flowKeys, row);
+        }
+        row = lastRow + 1;
+      });
+      bFlow(b, 'bottom', ['photo', 'ai-cam'], 0);
+      bBottomRight(b);
+      return b.out;
+    }
+
+    // 구버전(v3: 줄별 key 배열) → v2 자유 격자로 자동 변환
+    function migrateOldLayout(old) {
+      refreshMeasurements();
+      const b = makeBuilder();
+      let row = 0;
+      TOP_GROUPS.forEach((defKeys, gi) => {
+        const savedArr = Array.isArray(old[OLD_ROW_NAMES[gi]]) ? old[OLD_ROW_NAMES[gi]] : [];
+        const order = [];
+        savedArr.forEach(k => { if (defKeys.indexOf(k) >= 0 && order.indexOf(k) < 0) order.push(k); });
+        defKeys.forEach(k => { if (order.indexOf(k) < 0) order.push(k); });
+        let flowKeys = order.slice();
+        let lastRow = row;
+        if (gi === 3 && flowKeys[flowKeys.length - 1] === 'lock') {
+          flowKeys.pop();
+          lastRow = bFlow(b, 'top', flowKeys, row);
+          lastRow = bRight(b, 'top', 'lock', lastRow, 1);
+        } else {
+          lastRow = bFlow(b, 'top', flowKeys, row);
+        }
+        row = lastRow + 1;
+      });
+      const savedBottom = Array.isArray(old.bottom) ? old.bottom : [];
+      const bOrder = [];
+      savedBottom.forEach(k => { if ((k === 'photo' || k === 'ai-cam') && bOrder.indexOf(k) < 0) bOrder.push(k); });
+      ['photo', 'ai-cam'].forEach(k => { if (bOrder.indexOf(k) < 0) bOrder.push(k); });
+      bFlow(b, 'bottom', bOrder, 0);
+      bBottomRight(b);
+      return b.out;
+    }
+
+    // 저장된 배치가 화면 폭이 달라진 경우에도 겹치지 않게 보정
+    function normalizePositions() {
+      ['top', 'bottom'].forEach(sec => {
+        const info = gridInfo(sec);
+        const rows = {};
+        ALL_KEYS.forEach(k => {
+          const p = positions[k];
+          if (!p || p.s !== sec || boxKeys.indexOf(k) >= 0) return;
+          (rows[p.r] = rows[p.r] || []).push(k);
+        });
+        let maxRow = -1;
+        Object.keys(rows).forEach(rk => { if (+rk > maxRow) maxRow = +rk; });
+        Object.keys(rows).map(Number).sort((a, b) => a - b).forEach(r => {
+          const list = rows[r].map(k => ({ key: k, c: Math.min(positions[k].c, maxColFor(k, info)) })).sort((a, b) => a.c - b.c);
+          let cur = 0;
+          list.forEach(it => { it.c = Math.max(it.c, cur); cur = it.c + spanOf(it.key); });
+          for (let i = list.length - 1; i >= 0; i--) {
+            const mc = maxColFor(list[i].key, info);
+            if (list[i].c > mc) list[i].c = mc;
+            if (i > 0) {
+              const prevMax = list[i].c - spanOf(list[i - 1].key);
+              if (list[i - 1].c > prevMax) list[i - 1].c = prevMax;
+            }
+          }
+          const carry = [];
+          list.forEach((it, i) => {
+            const before = list.slice(0, i).map(o => ({ c: o.c, span: spanOf(o.key) }));
+            if (it.c < 0 || overlaps(before, it.c, spanOf(it.key))) carry.push(it.key);
+            else { positions[it.key].r = r; positions[it.key].c = it.c; }
+          });
+          if (carry.length) {
+            maxRow += 1;
+            let c = 0;
+            carry.forEach(k => { positions[k].r = maxRow; positions[k].c = c; c += spanOf(k); });
+            rows[maxRow] = carry;
+          }
+        });
+      });
+    }
+
+    function applyPositions() {
+      if (!positions || !Object.keys(positions).length) return;
+      const infoTop = gridInfo('top'), infoBot = gridInfo('bottom');
+      ALL_KEYS.forEach(key => {
+        const p = positions[key];
+        if (!p || boxKeys.indexOf(key) >= 0) return;
+        const btn = getBtn(key);
+        if (!btn) return;
+        const info = p.s === 'bottom' ? infoBot : infoTop;
+        const container = p.s === 'bottom' ? bottomGrid : topGrid;
+        if (btn.parentElement !== container) container.appendChild(btn);
+        const span = Math.min(spanOf(key), Math.max(1, info.N - p.c));
+        btn.style.gridRow = String(p.r + 1);
+        btn.style.gridColumn = (p.c + 1) + ' / span ' + span;
+        btn.style.justifySelf = 'start';
+        btn.style.alignSelf = 'center';
+      });
+      boxKeys.forEach(key => {
+        const btn = getBtn(key);
+        if (!btn) return;
+        if (btn.parentElement !== toolboxGrid) toolboxGrid.appendChild(btn);
+        btn.style.gridRow = '';
+        btn.style.gridColumn = '';
+        btn.style.justifySelf = '';
+        btn.style.alignSelf = '';
+      });
+      updateToolboxUI();
+    }
+
     function updateToolboxUI() {
       const count = toolboxGrid.querySelectorAll('.tool-btn[data-tool-key]').length;
       if (toolboxCountBadge) {
@@ -2388,46 +2645,223 @@
         toolboxEmptyMsg.style.display = count === 0 ? 'block' : 'none';
       }
     }
+
     function saveLayout() {
       try {
-        const layout = {
-          pen: Array.from(penRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
-          car: Array.from(carRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
-          sig: Array.from(sigRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
-          act: Array.from(actRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
-          bottom: Array.from(bottomRow.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key')),
-          box: Array.from(toolboxGrid.querySelectorAll('.tool-btn[data-tool-key]')).map(b => b.getAttribute('data-tool-key'))
-        };
-        localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+        const items = {};
+        ALL_KEYS.forEach(k => {
+          const p = positions && positions[k];
+          if (p && boxKeys.indexOf(k) < 0) items[k] = { s: p.s, r: p.r, c: p.c };
+        });
+        localStorage.setItem(LAYOUT_KEY, JSON.stringify({ v: 2, items: items, box: boxKeys.slice() }));
       } catch (e) {}
     }
-    function applySavedLayout() {
+
+    function loadLayout() {
+      // 1) v2 자유 격자 저장본
       try {
         const raw = localStorage.getItem(LAYOUT_KEY);
-        if (!raw) { updateToolboxUI(); return; }
-        const saved = JSON.parse(raw);
-        if (!saved || typeof saved !== 'object') { updateToolboxUI(); return; }
-        const map = {};
-        rows.forEach(r => {
-          r.querySelectorAll('.tool-btn[data-tool-key]').forEach(b => {
-            map[b.getAttribute('data-tool-key')] = b;
-          });
-        });
-        ['pen', 'car', 'sig', 'act'].forEach(rk => {
-          if (Array.isArray(saved[rk])) {
-            saved[rk].forEach(k => { if (map[k]) { rowByKey[rk].appendChild(map[k]); delete map[k]; } });
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && saved.v === 2 && saved.items && typeof saved.items === 'object') {
+            const pos = {};
+            let n = 0;
+            ALL_KEYS.forEach(k => {
+              const p = saved.items[k];
+              if (p && (p.s === 'top' || p.s === 'bottom') && typeof p.r === 'number' && typeof p.c === 'number') {
+                pos[k] = { s: p.s, r: Math.max(0, Math.round(p.r)), c: Math.max(0, Math.round(p.c)) };
+                n++;
+              }
+            });
+            boxKeys = Array.isArray(saved.box) ? saved.box.filter(k => ALL_KEYS.indexOf(k) >= 0) : [];
+            boxKeys.forEach(k => { delete pos[k]; });
+            if (n > 0) {
+              const def = computeDefaultLayout();   // 새로 생긴 도구는 기본 자리에 채움
+              ALL_KEYS.forEach(k => { if (!pos[k] && boxKeys.indexOf(k) < 0) pos[k] = def[k]; });
+              positions = pos;
+              usingDefault = false;
+              normalizePositions();
+              return true;
+            }
           }
-        });
-        if (Array.isArray(saved.box)) {
-          saved.box.forEach(k => { if (map[k]) { toolboxGrid.appendChild(map[k]); delete map[k]; } });
         }
-        keepLockAtEnd();
-        updateToolboxUI();
-      } catch (e) {
-        updateToolboxUI();
-      }
+      } catch (e) {}
+      // 2) 구버전 v3 저장본 자동 변환
+      try {
+        const rawOld = localStorage.getItem(OLD_LAYOUT_KEY);
+        if (rawOld) {
+          const old = JSON.parse(rawOld);
+          if (old && typeof old === 'object') {
+            positions = migrateOldLayout(old);
+            boxKeys = Array.isArray(old.box) ? old.box.filter(k => ALL_KEYS.indexOf(k) >= 0) : [];
+            boxKeys.forEach(k => { delete positions[k]; });
+            usingDefault = false;
+            normalizePositions();
+            saveLayout();
+            return true;
+          }
+        }
+      } catch (e) {}
+      // 3) 처음 여는 사용자 — 현재 화면 폭 기준 기본 4줄 + 하단 1줄 자동 배치 (저장 전까지 유지)
+      boxKeys = [];
+      positions = computeDefaultLayout();
+      usingDefault = true;
+      return true;
     }
-    applySavedLayout();
+
+    // ── 드롭 위치 계산 ──
+    function collectRowExcluding(sec, row, excludeKey) {
+      const list = [];
+      ALL_KEYS.forEach(k => {
+        if (k === excludeKey) return;
+        const p = positions[k];
+        if (p && p.s === sec && p.r === row) list.push({ key: k, c: p.c, span: spanOf(k) });
+      });
+      return list.sort((a, b) => a.c - b.c);
+    }
+    function maxRowIn(sec, excludeKey) {
+      let m = -1;
+      ALL_KEYS.forEach(k => {
+        if (k === excludeKey) return;
+        const p = positions[k];
+        if (p && p.s === sec && p.r > m) m = p.r;
+      });
+      return m;
+    }
+
+    function resolveDrop(key, sec, wantRow, wantCol) {
+      const info = gridInfo(sec);
+      const sp = spanOf(key);
+      const maxC = maxColFor(key, info);
+      const maxRow = Math.max(0, maxRowIn(sec, key) + 1);   // 맨 끝에 새 줄 하나까지 허용
+      const r = Math.max(0, Math.min(Math.round(wantRow), maxRow));
+      const c0 = Math.max(0, Math.min(Math.round(wantCol), maxC));
+      const oldPos = positions[key] ? { s: positions[key].s, r: positions[key].r, c: positions[key].c } : null;
+      const rowItems = collectRowExcluding(sec, r, key);
+
+      // 1) 원하는 자리가 비었으면 그 자리에 그대로
+      if (!overlaps(rowItems, c0, sp)) return { s: sec, r: r, c: c0, moved: [] };
+
+      // 2) 겹치면 놓을 자리부터 오른쪽으로 살짝 밀어내기
+      const simList = rowItems.concat([{ key: key, c: c0, span: sp }])
+        .sort((a, b) => (a.c - b.c) || (a.key === key ? -1 : (b.key === key ? 1 : 0)));
+      let cur = 0, ok = true, myCol = c0;
+      const moved = [];
+      for (let i = 0; i < simList.length; i++) {
+        const it = simList[i];
+        const c = Math.max(it.c, cur);
+        if (c > maxColFor(it.key, info)) { ok = false; break; }
+        if (it.key === key) myCol = c;
+        else if (c !== it.c) moved.push({ key: it.key, c: c });
+        cur = c + it.span;
+      }
+      if (ok) {
+        const others = moved.map(m => ({ key: m.key, r: r, c: m.c }));
+        return { s: sec, r: r, c: myCol, moved: others };
+      }
+
+      // 3) 같은 줄의 버튼 위에 떨어뜨리면 그 버튼과 자리 맞바꾸기 (드래그 전 빈자리로)
+      if (oldPos && oldPos.s === sec && oldPos.r === r) {
+        let hit = rowItems.filter(it => c0 < it.c + it.span && it.c < c0 + sp);
+        let cSwap = c0;
+        if (hit.length > 1) {
+          const nearest = hit.slice().sort((a, b) => Math.abs(a.c - c0) - Math.abs(b.c - c0))[0];
+          cSwap = nearest.c;
+          hit = rowItems.filter(it => cSwap < it.c + it.span && it.c < cSwap + sp);
+        }
+        if (hit.length === 1) {
+          const t = hit[0];
+          const rest = rowItems.filter(it => it.key !== t.key);
+          if (oldPos.c <= maxColFor(t.key, info) && !overlaps(rest, oldPos.c, t.span) && !overlaps(rest, cSwap, sp)) {
+            return { s: sec, r: r, c: cSwap, moved: [{ key: t.key, r: r, c: oldPos.c }] };
+          }
+        }
+      }
+
+      // 4) 가까운 빈 칸으로 스냅 (같은 줄 우선 → 위아래 줄)
+      let best = null;
+      const rowRank = [];
+      for (let d = 0; d <= maxRow + 1; d++) {
+        if (r - d >= 0) rowRank.push(r - d);
+        if (d > 0 && r + d <= maxRow) rowRank.push(r + d);
+      }
+      rowRank.forEach(rr2 => {
+        const rl = collectRowExcluding(sec, rr2, key);
+        for (let c = 0; c <= maxC; c++) {
+          if (!overlaps(rl, c, sp)) {
+            const score = Math.abs(rr2 - r) * 70 + Math.abs(c - c0) * GRID_COL;
+            if (!best || score < best.score) best = { r: rr2, c: c, score: score };
+          }
+        }
+      });
+      if (best) return { s: sec, r: best.r, c: best.c, moved: [] };
+
+      // 5) 자리가 없으면 맨 끝에 새 줄
+      return { s: sec, r: maxRowIn(sec, key) + 1, c: c0, moved: [] };
+    }
+
+    function commitDrop(key, target) {
+      if (!positions[key]) return;
+      positions[key] = { s: target.s, r: target.r, c: target.c };
+      (target.moved || []).forEach(m => {
+        if (positions[m.key]) { positions[m.key].s = target.s; positions[m.key].r = m.r; positions[m.key].c = m.c; }
+      });
+      usingDefault = false;
+      applyPositions();
+      saveLayout();
+    }
+
+    function clearItemGridStyle(btn) {
+      btn.style.gridRow = '';
+      btn.style.gridColumn = '';
+      btn.style.justifySelf = '';
+      btn.style.alignSelf = '';
+    }
+
+    function moveToBox(key) {
+      if (boxKeys.indexOf(key) < 0) boxKeys.push(key);
+      delete positions[key];
+      usingDefault = false;
+      const btn = getBtn(key);
+      if (btn) {
+        clearItemGridStyle(btn);
+        btn.style.transform = '';
+        btn.style.boxShadow = '';
+        btn.style.zIndex = '';
+        btn.style.opacity = '';
+        btn.style.borderStyle = '';
+        toolboxGrid.appendChild(btn);
+      }
+      updateToolboxUI();
+      saveLayout();
+    }
+
+    function takeFromBox(key) {
+      const i = boxKeys.indexOf(key);
+      if (i >= 0) boxKeys.splice(i, 1);
+      const btn = getBtn(key);
+      if (!btn) return;
+      const def = computeDefaultLayout();
+      const d = def[key] || { s: 'top', r: 0, c: 0 };
+      clearItemGridStyle(btn);
+      (d.s === 'bottom' ? bottomGrid : topGrid).appendChild(btn);
+      delete widths[key];
+      delete spans[key];
+      measureInto(btn);
+      const res = resolveDrop(key, d.s, d.r, d.c);
+      positions[key] = { s: d.s, r: res.r, c: res.c };
+      (res.moved || []).forEach(m => {
+        if (positions[m.key]) { positions[m.key].s = d.s; positions[m.key].r = m.r; positions[m.key].c = m.c; }
+      });
+      usingDefault = false;
+      applyPositions();
+      updateToolboxUI();
+      saveLayout();
+    }
+
+    // ── 초기 배치 ──
+    loadLayout();
+    applyPositions();
 
     toolboxToggleBtn.addEventListener('click', () => {
       updateToolboxUI();
@@ -2440,31 +2874,56 @@
       if (e.target === toolboxModal) toolboxModal.classList.remove('open');
     });
 
-    // 도구함 안의 도구를 짧게 누르면 원래 줄(또는 알맞은 줄)로 꺼내기
+    // 도구함 안의 도구를 짧게 누르면 원래 그룹 자리(또는 가까운 빈 칸)로 꺼내기
     toolboxGrid.addEventListener('click', (e) => {
       const btn = e.target.closest('.tool-btn[data-tool-key]');
       if (!btn) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const k = btn.getAttribute('data-tool-key') || '';
-      let targetRow = carRow;
-      if (k.startsWith('pen-') || k === 'dashed' || k === 'straight') targetRow = penRow;
-      else if (k.startsWith('sig-') || k === 'crosswalk') targetRow = sigRow;
-      else if (k === 'eraser' || k === 'undo' || k === 'redo' || k === 'clear' || k === 'text' || k === 'hw-auto' || k === 'lock') targetRow = actRow;
-      else if (k === 'photo' || k === 'ai-cam') targetRow = bottomRow;
-      targetRow.appendChild(btn);
-      keepLockAtEnd();
-      updateToolboxUI();
-      saveLayout();
+      takeFromBox(btn.getAttribute('data-tool-key'));
     }, true);
 
+    // ── 자유 격자 드래그 ──
     let pressTimer = null;
     let draggingBtn = null;
+    let draggingKey = null;
     let ghostEl = null;
+    let guideEl = null;
     let dragOffX = 0, dragOffY = 0;
     let startX = 0, startY = 0;
+    let lastPt = { x: 0, y: 0 };
+    let dragTarget = null;
     let suppressClick = false;
 
+    function getCoords(e) {
+      if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      if (e.changedTouches && e.changedTouches[0]) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+      return { x: e.clientX, y: e.clientY };
+    }
+    function isOverElement(el, x, y) {
+      const r = el.getBoundingClientRect();
+      return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8;
+    }
+    function getGuide() {
+      if (!guideEl) {
+        guideEl = document.createElement('div');
+        guideEl.className = 'sketch-drop-guide';
+        guideEl.setAttribute('aria-hidden', 'true');
+      }
+      return guideEl;
+    }
+    function hideGuide() {
+      if (guideEl && guideEl.parentElement) guideEl.parentElement.removeChild(guideEl);
+    }
+    function showGuide(sec, r, c, span) {
+      const info = gridInfo(sec);
+      const g = getGuide();
+      if (g.parentElement !== info.el) info.el.appendChild(g);
+      g.style.left = (c * GRID_COL - 2) + 'px';
+      g.style.top = (r * ROW_PITCH - 2) + 'px';
+      g.style.width = Math.max(span * GRID_COL + 2, 22) + 'px';
+      g.style.height = (ROW_H + 4) + 'px';
+    }
     function clearDragVisual(btn) {
       if (ghostEl) {
         ghostEl.remove();
@@ -2479,120 +2938,150 @@
     }
     function positionGhost(x, y) {
       if (!ghostEl) return;
-      ghostEl.style.transform = `translate3d(${x - dragOffX}px, ${y - dragOffY}px, 0) scale(1.12)`;
+      ghostEl.style.transform = 'translate3d(' + (x - dragOffX) + 'px, ' + (y - dragOffY) + 'px, 0) scale(1.08)';
     }
-    function getCoords(e) {
-      if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      if (e.changedTouches && e.changedTouches[0]) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
-      return { x: e.clientX, y: e.clientY };
+
+    function startDrag(btn) {
+      pressTimer = null;
+      if (sketchLocked) return;
+      draggingBtn = btn;
+      draggingKey = btn.getAttribute('data-tool-key');
+      suppressClick = true;
+      const rect = btn.getBoundingClientRect();
+      dragOffX = Math.max(0, Math.min(rect.width, startX - rect.left));
+      dragOffY = Math.max(0, Math.min(rect.height, startY - rect.top));
+      ghostEl = btn.cloneNode(true);
+      ghostEl.removeAttribute('id');
+      ghostEl.style.position = 'fixed';
+      ghostEl.style.left = '0px';
+      ghostEl.style.top = '0px';
+      ghostEl.style.width = rect.width + 'px';
+      ghostEl.style.height = rect.height + 'px';
+      ghostEl.style.margin = '0';
+      ghostEl.style.pointerEvents = 'none';
+      ghostEl.style.zIndex = '9999';
+      ghostEl.style.boxShadow = '0 8px 20px rgba(0,0,0,0.24)';
+      ghostEl.style.opacity = '0.92';
+      ghostEl.style.transformOrigin = 'center center';
+      ghostEl.style.justifySelf = '';
+      ghostEl.style.alignSelf = '';
+      ghostEl.style.gridRow = '';
+      ghostEl.style.gridColumn = '';
+      document.body.appendChild(ghostEl);
+      positionGhost(startX, startY);
+      btn.style.opacity = '0.25';
+      btn.style.borderStyle = 'dashed';
+      const p = positions[draggingKey];
+      if (p) showGuide(p.s, p.r, p.c, Math.min(spanOf(draggingKey), Math.max(1, gridInfo(p.s).N - p.c)));
+      if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
     }
-    function isOverElement(el, x, y) {
-      const r = el.getBoundingClientRect();
-      return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8;
+
+    function computeDropTarget(x, y) {
+      const bottomRect = bottomGrid.getBoundingClientRect();
+      const sec = (y >= bottomRect.top - 28) ? 'bottom' : 'top';
+      const info = gridInfo(sec);
+      const rect = info.el.getBoundingClientRect();
+      const key = draggingKey;
+      const sp = spanOf(key);
+      const maxC = maxColFor(key, info);
+      let wantCol = Math.round((x - dragOffX - rect.left) / GRID_COL);
+      wantCol = Math.max(0, Math.min(wantCol, maxC));
+      let wantRow = Math.round((y - dragOffY - rect.top) / ROW_PITCH);
+      const res = resolveDrop(key, sec, wantRow, wantCol);
+      return { s: sec, r: res.r, c: res.c, moved: res.moved, span: Math.min(sp, Math.max(1, info.N - res.c)) };
     }
+
     function onStart(e) {
       if (sketchLocked) return;
+      if (e.type === 'mousedown' && e.button != null && e.button !== 0) return;
       const btn = e.target.closest('#sketchToolbar .tool-btn[data-tool-key], #sketchBottomRow .tool-btn[data-tool-key]');
       if (!btn) return;
       const pt = getCoords(e);
       startX = pt.x; startY = pt.y;
+      lastPt = pt;
       clearTimeout(pressTimer);
-      pressTimer = setTimeout(() => {
-        draggingBtn = btn;
-        suppressClick = true;
-        const rect = btn.getBoundingClientRect();
-        dragOffX = startX - rect.left;
-        dragOffY = startY - rect.top;
-        ghostEl = btn.cloneNode(true);
-        ghostEl.removeAttribute('id');
-        ghostEl.style.position = 'fixed';
-        ghostEl.style.left = '0px';
-        ghostEl.style.top = '0px';
-        ghostEl.style.width = rect.width + 'px';
-        ghostEl.style.height = rect.height + 'px';
-        ghostEl.style.margin = '0';
-        ghostEl.style.pointerEvents = 'none';
-        ghostEl.style.zIndex = '9999';
-        ghostEl.style.boxShadow = '0 8px 20px rgba(0,0,0,0.24)';
-        ghostEl.style.opacity = '0.95';
-        ghostEl.style.transformOrigin = 'center center';
-        document.body.appendChild(ghostEl);
-        positionGhost(startX, startY);
-        btn.style.opacity = '0.28';
-        btn.style.borderStyle = 'dashed';
-        if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
-      }, 340);
+      pressTimer = setTimeout(() => startDrag(btn), DRAG_DELAY);
     }
+
     function onMove(e) {
       const pt = getCoords(e);
       if (!draggingBtn) {
-        if (pressTimer && Math.hypot(pt.x - startX, pt.y - startY) > 10) {
+        if (pressTimer && Math.hypot(pt.x - startX, pt.y - startY) > DRAG_TOLERANCE) {
           clearTimeout(pressTimer);
           pressTimer = null;
         }
         return;
       }
       if (e.cancelable) e.preventDefault();
+      lastPt = pt;
       positionGhost(pt.x, pt.y);
       if (isOverElement(toolboxToggleBtn, pt.x, pt.y)) {
         toolboxToggleBtn.classList.add('toolbox-drop-hover');
+        hideGuide();
+        dragTarget = null;
         return;
-      } else {
-        toolboxToggleBtn.classList.remove('toolbox-drop-hover');
       }
-      draggingBtn.style.pointerEvents = 'none';
-      const over = document.elementFromPoint(pt.x, pt.y);
-      draggingBtn.style.pointerEvents = '';
-      if (!over) return;
-      const targetBtn = over.closest('#sketchToolbar .tool-btn[data-tool-key], #sketchBottomRow .tool-btn[data-tool-key]');
-      if (targetBtn && targetBtn !== draggingBtn) {
-        const targetRow = targetBtn.parentElement;
-        const rect = targetBtn.getBoundingClientRect();
-        if (pt.x > rect.left + rect.width / 2) {
-          targetRow.insertBefore(draggingBtn, targetBtn.nextSibling);
-        } else {
-          targetRow.insertBefore(draggingBtn, targetBtn);
-        }
-        keepLockAtEnd();
-      } else {
-        const targetRow = over.closest('#sketchPenRow, #sketchCarRow, #sketchSigRow, #sketchActRow, #sketchBottomRow');
-        if (targetRow && draggingBtn.parentElement !== targetRow) {
-          targetRow.appendChild(draggingBtn);
-          keepLockAtEnd();
-        }
-      }
+      toolboxToggleBtn.classList.remove('toolbox-drop-hover');
+      const t = computeDropTarget(pt.x, pt.y);
+      dragTarget = t;
+      showGuide(t.s, t.r, t.c, t.span);
     }
+
     function onEnd(e) {
       clearTimeout(pressTimer);
       pressTimer = null;
-      if (draggingBtn) {
-        const pt = getCoords(e || {});
-        if (typeof pt.x === 'number' && typeof pt.y === 'number' && isOverElement(toolboxToggleBtn, pt.x, pt.y)) {
-          toolboxGrid.appendChild(draggingBtn);
-        }
-        toolboxToggleBtn.classList.remove('toolbox-drop-hover');
-        clearDragVisual(draggingBtn);
-        draggingBtn = null;
-        keepLockAtEnd();
-        updateToolboxUI();
-        saveLayout();
-        setTimeout(() => { suppressClick = false; }, 120);
+      if (!draggingBtn) return;
+      const btn = draggingBtn;
+      const key = draggingKey;
+      const overBox = isOverElement(toolboxToggleBtn, lastPt.x, lastPt.y);
+      toolboxToggleBtn.classList.remove('toolbox-drop-hover');
+      hideGuide();
+      clearDragVisual(btn);
+      draggingBtn = null;
+      draggingKey = null;
+      if (overBox) {
+        moveToBox(key);
+      } else if (dragTarget) {
+        commitDrop(key, dragTarget);
       }
+      dragTarget = null;
+      updateToolboxUI();
+      setTimeout(() => { suppressClick = false; }, 150);
     }
 
-    rows.forEach(row => {
-      row.addEventListener('touchstart', onStart, { passive: true });
-      row.addEventListener('mousedown', onStart);
-      row.addEventListener('click', (e) => {
+    [topGrid, bottomGrid].forEach(grid => {
+      grid.addEventListener('touchstart', onStart, { passive: true });
+      grid.addEventListener('mousedown', onStart);
+      grid.addEventListener('click', (e) => {
         if (suppressClick) { e.preventDefault(); e.stopImmediatePropagation(); }
       }, true);
-      row.addEventListener('contextmenu', (e) => { if (draggingBtn) e.preventDefault(); });
+      grid.addEventListener('contextmenu', (e) => { if (draggingBtn) e.preventDefault(); });
     });
     window.addEventListener('touchmove', onMove, { passive: false });
     window.addEventListener('mousemove', onMove);
     window.addEventListener('touchend', onEnd);
     window.addEventListener('touchcancel', onEnd);
     window.addEventListener('mouseup', onEnd);
+
+    // 화면 폭이 바뀌면 칸 수/스팬을 다시 계산 (기본 배치는 자동 재배치, 사용자 배치는 겹침만 보정)
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        refreshMeasurements();
+        if (usingDefault) positions = computeDefaultLayout();
+        else if (positions) normalizePositions();
+        applyPositions();
+      }, 120);
+    });
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      document.fonts.ready.then(() => {
+        refreshMeasurements();
+        if (usingDefault) positions = computeDefaultLayout();
+        else if (positions) normalizePositions();
+        applyPositions();
+      }).catch(() => {});
+    }
   })();
 
   function applySketchLockUI() {
