@@ -480,6 +480,35 @@
     white-space: nowrap;
     flex-shrink: 0;
   }
+  /* 자차 헤더 단일 복사 드롭다운 (출동 정산 settleCopyDropdown과 동일한 톤) */
+  .copy-vehicle-wrap { position: relative; display: inline-block; flex-shrink: 0; }
+  .copy-vehicle-dropdown {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 118px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    z-index: 60;
+    overflow: hidden;
+  }
+  .copy-vehicle-item {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .copy-vehicle-item + .copy-vehicle-item { border-top: 1px solid var(--border); }
+  .copy-vehicle-item:active { background: var(--surface-2); }
   /* 390px 폭에서도 자차 헤더 3버튼(⇄ 대차와 바꾸기 · AI카메라 · 복사)이 한 줄에 들어가도록 미세 조정 */
   @media (max-width: 430px) {
     .vehicle-panel .panel-header { gap: 5px; }
@@ -1048,7 +1077,14 @@
         <div class="panel-head-actions">
           <button type="button" class="tool-btn" id="swapMyOtherBtn" style="padding:5px 9px; font-size:12px;">⇄ 대차와 바꾸기</button>
           <button type="button" class="tool-btn ai-cam-btn" data-cam-target="my" style="padding:5px 10px; font-size:12px;">📷 AI카메라</button>
-          <button type="button" class="tool-btn copy-vehicle-btn" data-copy-target="my" aria-label="자차 정보 복사" style="padding:5px 9px; font-size:12px;">📋 복사</button>
+          <div class="copy-vehicle-wrap" id="vehicleCopyWrap">
+            <button type="button" class="tool-btn" id="vehicleCopyBtn" aria-haspopup="true" aria-expanded="false" aria-label="자차·대차 복사" style="padding:5px 9px; font-size:12px;">📋 복사 ▾</button>
+            <div class="copy-vehicle-dropdown" id="vehicleCopyDropdown" style="display:none;">
+              <button type="button" class="copy-vehicle-item" data-copy-mode="both">자차,대차</button>
+              <button type="button" class="copy-vehicle-item" data-copy-mode="my">자차</button>
+              <button type="button" class="copy-vehicle-item" data-copy-mode="ot">대차</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="form-grid">
@@ -1109,7 +1145,6 @@
         <h2><span class="dot-other"></span> 대차</h2>
         <div class="panel-head-actions">
           <button type="button" class="tool-btn ai-cam-btn" data-cam-target="ot" style="padding:5px 10px; font-size:12px;">📷 AI카메라</button>
-          <button type="button" class="tool-btn copy-vehicle-btn" data-copy-target="ot" aria-label="대차 정보 복사" style="padding:5px 9px; font-size:12px;">📋 복사</button>
         </div>
       </div>
       <div class="form-grid">
@@ -2274,7 +2309,6 @@
         <h2><span class="dot-other"></span> 대차 ${n}</h2>
         <div class="panel-head-actions">
           <button type="button" class="tool-btn ai-cam-btn" data-cam-target="${p}" style="padding:4px 9px; font-size:12px;">📷 AI카메라</button>
-          <button type="button" class="tool-btn copy-vehicle-btn" data-copy-target="${p}" aria-label="대차 ${n} 정보 복사" style="padding:4px 9px; font-size:12px;">📋 복사</button>
           <button type="button" class="tool-btn remove-ot-btn" data-num="${n}" style="color:var(--danger); border-color:var(--danger-border); padding:4px 10px; font-size:12px;">삭제</button>
         </div>
       </div>
@@ -2472,28 +2506,97 @@
     } catch (e2) { return false; }
   }
 
-  document.addEventListener('click', async (e) => {
-    const btn = e.target.closest ? e.target.closest('.copy-vehicle-btn') : null;
-    if (!btn) return;
-    const prefix = btn.getAttribute('data-copy-target') || 'my';
-    const data = buildVehicleCopyText(prefix);
-    if (!data.lines.length) {
-      showVehicleCopyToast('입력된 내용이 없어요', btn);
+  // ── 자차 헤더 [📋 복사 ▾] 단일 드롭다운: 자차,대차 / 자차 / 대차 (+ 대차 2, 3 …) ──
+  const vehicleCopyWrap = document.getElementById('vehicleCopyWrap');
+  const vehicleCopyBtn = document.getElementById('vehicleCopyBtn');
+  const vehicleCopyDropdown = document.getElementById('vehicleCopyDropdown');
+  const VEHICLE_COPY_LABEL = '📋 복사 ▾';
+
+  function rebuildVehicleCopyMenu() {
+    if (!vehicleCopyDropdown) return;
+    Array.from(vehicleCopyDropdown.querySelectorAll('.copy-vehicle-item[data-dynamic="1"]')).forEach(el => el.remove());
+    (extraOtherNums || []).slice().sort((a, b) => a - b).forEach(n => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'copy-vehicle-item';
+      item.setAttribute('data-copy-mode', 'ot' + n);
+      item.setAttribute('data-dynamic', '1');
+      item.textContent = '대차 ' + n;
+      vehicleCopyDropdown.appendChild(item);
+    });
+  }
+
+  function closeVehicleCopyMenu() {
+    if (vehicleCopyDropdown) vehicleCopyDropdown.style.display = 'none';
+    if (vehicleCopyBtn) vehicleCopyBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function vehicleCopyPrefixes(mode) {
+    if (mode === 'both') {
+      return ['my', 'ot'].concat((extraOtherNums || []).slice().sort((a, b) => a - b).map(n => 'ot' + n));
+    }
+    return [mode];
+  }
+
+  function buildVehicleCopyBlocks(prefixes) {
+    const blocks = [];
+    prefixes.forEach(prefix => {
+      const data = buildVehicleCopyText(prefix);
+      if (data.lines.length) blocks.push([data.title].concat(data.lines).join('\n'));
+    });
+    return blocks;
+  }
+
+  function vehicleCopySuccessLabel(mode) {
+    if (mode === 'both') return '자차,대차 내용을 복사했어요';
+    if (mode === 'my') return '자차 내용을 복사했어요';
+    if (mode === 'ot') return '대차 내용을 복사했어요';
+    const m = /^ot(\d+)$/.exec(mode);
+    return m ? '대차 ' + m[1] + ' 내용을 복사했어요' : '내용을 복사했어요';
+  }
+
+  async function handleVehicleCopyMode(mode) {
+    const prefixes = vehicleCopyPrefixes(mode);
+    const blocks = buildVehicleCopyBlocks(prefixes);
+    if (!blocks.length) {
+      showVehicleCopyToast('입력된 내용이 없어요', vehicleCopyBtn);
       return;
     }
-    const ok = await copyVehicleText([data.title].concat(data.lines).join('\n'));
+    const ok = await copyVehicleText(blocks.join('\n\n'));
     if (!ok) {
-      showVehicleCopyToast('복사에 실패했어요. 다시 한 번 눌러 주세요', btn);
+      showVehicleCopyToast('복사에 실패했어요. 다시 한 번 눌러 주세요', vehicleCopyBtn);
       return;
     }
-    if (!btn.getAttribute('data-copy-label')) btn.setAttribute('data-copy-label', btn.textContent);
-    btn.textContent = '✓ 복사됨!';
-    clearTimeout(btn._copyTimer);
-    btn._copyTimer = setTimeout(() => {
-      btn.textContent = btn.getAttribute('data-copy-label') || '📋 복사';
-    }, 1800);
-    showVehicleCopyToast(data.title.replace(/^\[|\]$/g, '') + ' 내용을 복사했어요', btn);
-  });
+    if (vehicleCopyBtn) {
+      vehicleCopyBtn.textContent = '✓ 복사됨!';
+      clearTimeout(vehicleCopyBtn._copyTimer);
+      vehicleCopyBtn._copyTimer = setTimeout(() => {
+        vehicleCopyBtn.textContent = VEHICLE_COPY_LABEL;
+      }, 1800);
+    }
+    showVehicleCopyToast(vehicleCopySuccessLabel(mode), vehicleCopyBtn);
+  }
+
+  if (vehicleCopyBtn && vehicleCopyDropdown) {
+    vehicleCopyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = vehicleCopyDropdown.style.display === 'block';
+      if (isOpen) { closeVehicleCopyMenu(); return; }
+      rebuildVehicleCopyMenu();
+      vehicleCopyDropdown.style.display = 'block';
+      vehicleCopyBtn.setAttribute('aria-expanded', 'true');
+    });
+    vehicleCopyDropdown.addEventListener('click', async (e) => {
+      const item = e.target.closest ? e.target.closest('.copy-vehicle-item') : null;
+      if (!item) return;
+      e.stopPropagation();
+      closeVehicleCopyMenu();
+      await handleVehicleCopyMode(item.getAttribute('data-copy-mode') || 'my');
+    });
+    document.addEventListener('click', (e) => {
+      if (!vehicleCopyWrap.contains(e.target)) closeVehicleCopyMenu();
+    });
+  }
 
   // Phone formatting
   function formatPhone(val) {
