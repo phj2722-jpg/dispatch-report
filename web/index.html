@@ -2463,7 +2463,8 @@
     const lines = [];
     const ins = val('ins');
     const carPlate = joinPair(val('car'), val('plate'), ' / ');
-    const nameSsn = joinPair(val('name'), val('ssn'), ' / ');
+    // 주민번호 입력·표시 체크가 꺼져 있으면 입력칸에 값이 남아 있어도 복사 텍스트에서 제외
+    const nameSsn = joinPair(val('name'), showSsn ? val('ssn') : '', ' / ');
     const phone = val('phone');
     const repair = val('repair');
     const injury = val('injury');
