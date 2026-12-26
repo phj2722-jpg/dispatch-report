@@ -2281,6 +2281,13 @@
               else if (c === '#2563EB') it.color = '#DC2626';
             }
           });
+          // 단일 차량 진행방향 화살표는 바뀐 차량의 표시 색을 다시 따라간다(자차 빨강 ↔ 대차 파랑·초록·보라 등)
+          sceneItems.forEach(it => {
+            if (it.type === 'car-arrow' && !it.toUid) {
+              const fromCar = sceneItems.find(x => x && x.type === 'car' && x.uid && x.uid === it.fromUid);
+              if (fromCar && typeof vehicleDisplayColor === 'function') it.color = vehicleDisplayColor(fromCar);
+            }
+          });
           if (typeof renderSketch === 'function') renderSketch();
           if (typeof saveSketch === 'function') saveSketch();
         }
@@ -3810,6 +3817,38 @@
   // 화살표 선 길이(차체 앞 돌출)는 예전 전진 길이 그대로, 후진도 같은 길이로 통일
   const SKETCH_CAR_LEN_SCALE = 1.1;
   const SKETCH_ARROW_SCALE = 1.3;
+
+  // 차량 모형의 '보이는 색'(drawVehicleStamp 기준) — 진행방향 화살표 색·같은 색 연결 판정에 쓴다.
+  const VEHICLE_DISPLAY_COLORS = {
+    '#2563EB': '#2563EB', '#0F766E': '#0F766E', '#16A34A': '#16A34A', '#DC2626': '#DC2626',
+    '#EAB308': '#CA8A04', '#EA580C': '#EA580C', '#9333EA': '#9333EA', '#475569': '#475569',
+    '#64748B': '#64748B', '#181B20': '#181B20'
+  };
+  function vehicleKindOf(car) {
+    if (!car) return '';
+    return car.kind || (car.isMy ? 'my' : 'ot');
+  }
+  // 신호등(sig-)·노면표시(rm-)는 차량 모형이 아니다 — 진행방향 화살표 연결 대상에서 제외
+  function isVehicleStampItem(item) {
+    if (!item || item.type !== 'car') return false;
+    const k = vehicleKindOf(item);
+    return !String(k).startsWith('sig-') && !String(k).startsWith('rm-');
+  }
+  function vehicleDisplayColor(car) {
+    if (!car) return '';
+    const kind = vehicleKindOf(car);
+    const isMyCar = kind === 'my' || !!car.isMy || car.customLabel === '자차';
+    if (isMyCar) return '#DC2626';
+    const cc = String(car.customColor || '').toUpperCase();
+    return VEHICLE_DISPLAY_COLORS[cc] || '#2563EB';
+  }
+  // 진행방향 2대 연결 화살표는 '같은 차종 + 같은 색' 차량끼리만 허용한다.
+  function canConnectVehicles(a, b) {
+    if (!a || !b || a === b) return false;
+    if (!isVehicleStampItem(a) || !isVehicleStampItem(b)) return false;
+    if (vehicleKindOf(a) !== vehicleKindOf(b)) return false;
+    return vehicleDisplayColor(a) === vehicleDisplayColor(b);
+  }
   function getCarArrowHalfLen(kind) {
     return (kind === 'bus' || kind === 'dump') ? 88 : (kind === 'porter' ? 66 : (kind === 'moto' ? 48 : (kind === 'ped' ? 28 : Math.round(49 * SKETCH_CAR_LEN_SCALE))));
   }
@@ -3819,6 +3858,69 @@
   }
   function getCarArrowReach(kind, isReversing) {
     return getCarArrowFrontReach(kind);
+  }
+
+  // ── 선택된 차량의 '방향 회전 핸들'(차체 앞쪽 둥근 손잡이) ──
+  // 선택한 차량 앞머리 바깥에 작은 파란 손잡이를 띄우고, 그 손잡이를 끌면 차량이 손가락 방향을 따라 회전한다.
+  // 확대(핀치 줌) 상태에서도 차체 드래그=모형 이동, 손잡이 드래그=방향 회전, 빈 곳 드래그=화면 이동으로 서로 겹치지 않는다.
+  function getCarRotateHandleMetrics(item) {
+    const kind = vehicleKindOf(item);
+    const au = sketchUserScale * getSketchVehicleScale();
+    const rectW = canvas.getBoundingClientRect().width || canvas.offsetWidth || 1;
+    const logicalPerCss = (canvas.width || 1056) / rectW;   // 1 CSS px 이 몇 논리 px 인지(확대 배율 포함)
+    const halfLen = getCarArrowHalfLen(kind) * au;
+    const gap = 20 * au;
+    const R = Math.max(12 * au, 8 * logicalPerCss);          // 보이는 반지름(확대·축소해도 화면상 최소 8px)
+    const hitR = Math.max(R + 8 * au, 24 * logicalPerCss);   // 터치 반경(화면상 최소 24px)
+    const rad = ((item.angleDeg || 0) * Math.PI) / 180;
+    const dx = Math.cos(rad), dy = Math.sin(rad);
+    return {
+      x: item.x + dx * (halfLen + gap + R), y: item.y + dy * (halfLen + gap + R),
+      r: R, hitR: hitR, halfLen: halfLen, dx: dx, dy: dy, au: au
+    };
+  }
+  function getCarRotateHandlePos(item) {
+    if (!isVehicleStampItem(item)) return null;
+    const m = getCarRotateHandleMetrics(item);
+    return { x: m.x, y: m.y, hitR: m.hitR, r: m.r };
+  }
+  function drawCarRotateHandle(item) {
+    const m = getCarRotateHandleMetrics(item);
+    const frontX = item.x + m.dx * (m.halfLen + 6 * m.au);
+    const frontY = item.y + m.dy * (m.halfLen + 6 * m.au);
+    const backX = m.x - m.dx * (m.r + 3 * m.au);
+    const backY = m.y - m.dy * (m.r + 3 * m.au);
+    ctx.save();
+    // 차체 앞 → 손잡이 연결 점선
+    ctx.strokeStyle = '#2563EB';
+    ctx.lineWidth = Math.max(2, 2.2 * m.au);
+    ctx.setLineDash([5 * m.au, 4 * m.au]);
+    ctx.beginPath(); ctx.moveTo(frontX, frontY); ctx.lineTo(backX, backY); ctx.stroke();
+    ctx.setLineDash([]);
+    // 손잡이 원
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#2563EB'; ctx.fill();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(2, 2.4 * m.au); ctx.stroke();
+    // 회전 화살표(↻) 표시
+    const rr = m.r * 0.52;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = Math.max(1.6, m.r * 0.2);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, rr, -Math.PI * 0.15, Math.PI * 1.15);
+    ctx.stroke();
+    const aEnd = Math.PI * 1.15;
+    const ex = m.x + Math.cos(aEnd) * rr, ey = m.y + Math.sin(aEnd) * rr;
+    const tx = -Math.sin(aEnd), ty = Math.cos(aEnd);   // 호 진행 방향
+    const nx = Math.cos(aEnd), ny = Math.sin(aEnd);
+    const ah = Math.max(1.8, m.r * 0.34);
+    ctx.beginPath();
+    ctx.moveTo(ex + tx * ah * 0.9, ey + ty * ah * 0.9);
+    ctx.lineTo(ex - nx * ah * 0.7, ey - ny * ah * 0.7);
+    ctx.lineTo(ex + nx * ah * 0.7, ey + ny * ah * 0.7);
+    ctx.closePath();
+    ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.restore();
   }
 
   function renderSketch(showSelection = true) {
@@ -3855,12 +3957,80 @@
       sceneItems.forEach(item => {
         if (item.type !== 'car-arrow') return;
         const a = carByUid.get(item.fromUid);
+        if (!a) return;
+        const au = sketchUserScale * getSketchVehicleScale();   // −/＋ 비율 × 차량·주차장 배율(주차장 1.5배, 넓은 도로 1 미만)에 맞춰 함께 축소·확대
+        if (!item.toUid) {
+          // ── 단일 차량 진행방향 화살표: 차량(fromUid) 중심에서 목표점(targetX,targetY)까지 곡선 + 화살촉 ──
+          const kindA = a.kind || (a.isMy ? 'my' : 'ot');
+          const tx = Number(item.targetX), ty = Number(item.targetY);
+          if (!isFinite(tx) || !isFinite(ty)) return;
+          const arrowColS = item.color || vehicleDisplayColor(a);
+          const dxT = tx - a.x, dyT = ty - a.y;
+          const distT = Math.hypot(dxT, dyT);
+          if (distT < 10 * au) return;
+          const halfAs = getCarArrowHalfLen(kindA) * au;
+          const startTailS = halfAs + 16 * au;
+          const cxS = (item.ctrlX != null && isFinite(Number(item.ctrlX))) ? Number(item.ctrlX) : (a.x + tx) / 2;
+          const cyS = (item.ctrlY != null && isFinite(Number(item.ctrlY))) ? Number(item.ctrlY) : (a.y + ty) / 2;
+          // 꼬리 시작 방향: 차량 중심 → 곡선 제어점 방향 (곡선의 시작 접선)
+          let sdx = cxS - a.x, sdy = cyS - a.y;
+          let sdl = Math.hypot(sdx, sdy);
+          if (sdl < 1e-3) { sdx = dxT; sdy = dyT; sdl = distT; }
+          sdx /= sdl; sdy /= sdl;
+          const p0xS = a.x - sdx * startTailS, p0yS = a.y - sdy * startTailS;
+          // 화살촉: 곡선의 끝(t=1) 접선 = T − C
+          let hdx = tx - cxS, hdy = ty - cyS;
+          let hdl = Math.hypot(hdx, hdy);
+          if (hdl < 1e-3) { hdx = dxT; hdy = dyT; hdl = distT; }
+          hdx /= hdl; hdy /= hdl;
+          const headLenS = 22 * SKETCH_ARROW_SCALE * au;
+          const halfWS = 9.5 * SKETCH_ARROW_SCALE * au;
+          const baseXS = tx - hdx * headLenS, baseYS = ty - hdy * headLenS;
+          const pxS = -hdy, pyS = hdx;
+          // 곡선 샘플(라벨 회피용) + 화살촉 밑면 앞에서 shaft 를 끊을 지점 찾기
+          const NS = 28;
+          const samp = [];
+          for (let i = 0; i <= NS; i++) {
+            const t = i / NS, u = 1 - t;
+            samp.push({ x: u * u * a.x + 2 * u * t * cxS + t * t * tx, y: u * u * a.y + 2 * u * t * cyS + t * t * ty });
+          }
+          for (let i = 0; i <= NS; i++) arrowPathSamples.push(samp[i]);
+          let iCut = NS;
+          for (let i = NS; i >= 1; i--) {
+            if (Math.hypot(samp[i].x - tx, samp[i].y - ty) >= headLenS * 0.85) { iCut = i; break; }
+          }
+          const tCut = iCut / NS;
+          const qxCut = samp[iCut].x, qyCut = samp[iCut].y;
+          // tCut 지점에서 자른 앞쪽 곡선(De Casteljau): P0=A, P1=lerp(A,C,tCut), P2=samp[iCut]
+          const q1x = a.x + (cxS - a.x) * tCut, q1y = a.y + (cyS - a.y) * tCut;
+          ctx.save();
+          ctx.strokeStyle = arrowColS;
+          ctx.fillStyle = arrowColS;
+          ctx.lineWidth = 5 * SKETCH_ARROW_SCALE * au;
+          ctx.lineCap = 'butt';
+          ctx.lineJoin = 'round';
+          if (item.dashed) ctx.setLineDash([14 * au, 11 * au]);
+          ctx.beginPath();
+          ctx.moveTo(p0xS, p0yS);
+          ctx.lineTo(a.x, a.y);
+          ctx.quadraticCurveTo(q1x, q1y, qxCut, qyCut);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(baseXS + pxS * halfWS, baseYS + pyS * halfWS);
+          ctx.lineTo(baseXS - pxS * halfWS, baseYS - pyS * halfWS);
+          ctx.closePath();
+          ctx.fill();
+          arrowPathSamples.push({ x: tx, y: ty });
+          ctx.restore();
+          return;
+        }
         const b = carByUid.get(item.toUid);
-        if (!a || !b || a === b) return;
+        if (!b || a === b) return;
         const kindA = a.kind || (a.isMy ? 'my' : 'ot');
         const kind = b.kind || (b.isMy ? 'my' : 'ot');
         const arrowCol = b.customColor || a.customColor || (kind === 'my' ? '#DC2626' : '#2563EB');
-        const au = sketchUserScale * getSketchVehicleScale();   // −/＋ 비율 × 차량·주차장 배율(주차장 1.5배, 넓은 도로 1 미만)에 맞춰 함께 축소·확대
         const halfA = getCarArrowHalfLen(kindA) * au;
         const halfB = getCarArrowHalfLen(kind) * au;
         const startTailA = halfA + 16 * au;
@@ -4086,6 +4256,10 @@
       }
     }
     drawConnectedCarArrows();
+    // 선택된 차량의 방향 회전 핸들(편집 중에만 표시 — 내보내기·A4 캡처에는 안 보임)
+    if (showSelection && selectedCar && selectedCar.type === 'car' && isVehicleStampItem(selectedCar)) {
+      drawCarRotateHandle(selectedCar);
+    }
     drawSketchVehicleLabels(arrowPathSamples, arrowTextRects);
   }
 
@@ -4164,8 +4338,18 @@
         item.x = roundSketch2(cx + (item.x - cx) * ratio);
         item.y = roundSketch2(cy + (item.y - cy) * ratio);
         if (item.size != null) item.size = Math.max(10, roundSketch2(Number(item.size) * ratio));
+      } else if (item.type === 'car-arrow' && !item.toUid) {
+        // 단일 차량 진행방향 화살표: 목표점·곡률 제어점도 캔버스 중심 기준으로 같은 비율로 옮긴다
+        if (isFinite(Number(item.targetX)) && isFinite(Number(item.targetY))) {
+          const tp = sp({ x: Number(item.targetX), y: Number(item.targetY) });
+          item.targetX = tp.x; item.targetY = tp.y;
+        }
+        if (item.ctrlX != null && isFinite(Number(item.ctrlX)) && item.ctrlY != null && isFinite(Number(item.ctrlY))) {
+          const cp = sp({ x: Number(item.ctrlX), y: Number(item.ctrlY) });
+          item.ctrlX = cp.x; item.ctrlY = cp.y;
+        }
       }
-      // photo·bg·car-arrow(참조만 함)는 그대로 둔다
+      // photo·bg·2대 연결 car-arrow(차량 참조만 함)는 그대로 둔다
     });
   }
   function setSketchUserScale(next, opts) {
@@ -4459,6 +4643,33 @@
     const wr = sketchWrap.getBoundingClientRect();
     return { x: wr.left + sketchWrap.clientLeft, y: wr.top + sketchWrap.clientTop };
   }
+  // 현재 약도 화면(확대 중이면 지금 보이는 화면) 정중앙의 논리 좌표 — 모형 소환 위치로 쓴다.
+  // 1.0× 이면 기존처럼 캔버스 정중앙(528, 468), 확대 상태면 .canvas-wrap 뷰포트 정중앙을 캔버스 논리 좌표로 역변환.
+  function getSketchViewCenter() {
+    const cw = canvas.width || 1056;
+    const ch = canvas.height || 936;
+    if (!isSketchViewZoomed()) return { x: Math.round(cw / 2), y: Math.round(ch / 2) };
+    const wrapRect = sketchWrap.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    const wrapCX = wrapRect.left + sketchWrap.clientLeft + sketchWrap.clientWidth / 2;
+    const wrapCY = wrapRect.top + sketchWrap.clientTop + sketchWrap.clientHeight / 2;
+    const rectW = canvasRect.width || 1, rectH = canvasRect.height || 1;
+    let x = (wrapCX - canvasRect.left) * (cw / rectW);
+    let y = (wrapCY - canvasRect.top) * (ch / rectH);
+    x = Math.max(60, Math.min(cw - 60, x));
+    y = Math.max(60, Math.min(ch - 60, y));
+    return { x: Math.round(x), y: Math.round(y) };
+  }
+  // 핀치·드래그 중간 상태가 실기기에서 누적되지 않도록 터치 관련 상태를 한 번에 정리
+  function resetSketchTouchGestureState() {
+    isPinching = false;
+    pinchState = null;
+    suppressSingleTouchUntilLift = false;
+    sketchTouchPointers.clear();
+    viewPanning = false;
+    viewPanStart = null;
+    viewPanMoved = false;
+  }
   function beginSketchPinch(t0, t1) {
     const o = sketchWrapOrigin();
     const mid = { x: (t0.clientX + t1.clientX) / 2 - o.x, y: (t0.clientY + t1.clientY) / 2 - o.y };
@@ -4533,8 +4744,9 @@
     const nw = fp.hw * vScale, nh = fp.hh * vScale;
     const cw = canvas.width || 1056;
     const ch = canvas.height || 936;
-    const centerX = cw / 2;      // 캔버스 정중앙 (1056×936 → 528, 468)
-    const centerY = ch / 2;
+    const vCenter = getSketchViewCenter();   // 1.0×이면 캔버스 정중앙(528, 468), 확대 중이면 지금 보이는 화면 한가운데
+    const centerX = vCenter.x;
+    const centerY = vCenter.y;
     const EDGE = 6;
     const inBounds = (x, y) => (x - nw >= EDGE) && (x + nw <= cw - EDGE) && (y - nh >= EDGE) && (y + nh <= ch - EDGE);
     const obstacles = [];
@@ -4761,8 +4973,8 @@
     pushHistory();
     let item;
     if (kind === 'crosswalk') {
-      // 기본 크기: 길이 140px × 폭 84px — 캔버스 정중앙이면 x=528, y1=398, y2=538 (현재 −/＋ 비율을 곱해 소환)
-      const cwy = Math.max(slot.y, 90);
+      // 기본 크기: 길이 140px × 폭 84px — 기본 1.0× 캔버스 정중앙이면 x=528, y1=398, y2=538 (현재 −/＋ 비율을 곱해 소환)
+      const cwy = Math.max(90, Math.min((canvas.height || 936) - 90, slot.y));
       const cws = sketchUserScale;
       item = { type: 'crosswalk', x1: slot.x, y1: cwy - 70 * cws, x2: slot.x, y2: cwy + 70 * cws, width: roundSketch2(84 * cws) };
     } else {
@@ -6608,6 +6820,52 @@
     return null;
   }
 
+  // ── 단일 차량 진행방향 화살표 기하 계산 ─────────────────────────────
+  // 손으로 그린 선(pts)의 시작이 차량(carA)에 닿아 있을 때, 끝의 꺾쇠(^)·되돌림 훅을 걷어내고
+  // 깔끔한 곡선 화살표의 목표점(targetX,targetY)과 곡률 제어점(ctrlX,ctrlY)을 구한다.
+  function buildSingleCarArrowGeometry(pts, carA, au) {
+    if (!pts || pts.length < 2) return null;
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) {
+      cum[i] = cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    }
+    const total = cum[cum.length - 1];
+    if (total < 20 * au) return null;
+    const distFromCar = (p) => Math.hypot(p.x - carA.x, p.y - carA.y);
+
+    // 1) 끝쪽 되돌림 훅(손으로 덧그린 꺾쇠 '^' 등) 감지:
+    //    마지막 구간에서 차량 중심에서 가장 먼 점을 화살촉 끝 후보로 두고,
+    //    그 뒤가 짧게 되돌아온 구간이면 그 훅을 버리고 후보를 화살촉 끝으로 사용한다.
+    let iPeak = pts.length - 1;
+    let dPeak = distFromCar(pts[iPeak]);
+    for (let i = pts.length - 2; i >= 0; i--) {
+      if (cum[i] < total * 0.45) break;
+      const d = distFromCar(pts[i]);
+      if (d > dPeak + 4) { dPeak = d; iPeak = i; }
+    }
+    let iTip = pts.length - 1;
+    const backLen = total - cum[iPeak];
+    if (iPeak < pts.length - 1 && backLen > 8 * au && backLen <= Math.max(120 * au, total * 0.4)
+        && dPeak - distFromCar(pts[pts.length - 1]) > 6 * au) {
+      iTip = iPeak;
+    }
+
+    const tip = pts[iTip];
+    const tipArc = cum[iTip];
+    if (tipArc < 16 * au) return null;
+
+    // 2) 곡선 중간점(그린 선의 절반 지점)을 지나도록 2차 베지에 제어점 계산:
+    //    B(0.5) = (A + 2C + T) / 4 = M  →  C = 2M − (A + T)/2
+    let mid = pts[0];
+    for (let i = 0; i <= iTip; i++) {
+      mid = pts[i];
+      if (cum[i] >= tipArc * 0.5) break;
+    }
+    const ctrlX = 2 * mid.x - (carA.x + tip.x) / 2;
+    const ctrlY = 2 * mid.y - (carA.y + tip.y) / 2;
+    return { targetX: tip.x, targetY: tip.y, ctrlX: ctrlX, ctrlY: ctrlY };
+  }
+
   function startDraw(e) {
     if (sketchLocked) return;
     if (isPinching || suppressSingleTouchUntilLift) return;
@@ -6662,7 +6920,23 @@
         return;
       }
 
+      // 선택된 차량의 방향 회전 핸들(앞쪽 둥근 손잡이)을 잡으면 회전 모드 — 확대 상태에서도 동작
+      // (차체 위를 잡았을 때는 위의 findCarAt(hit) 가지가 먼저라 모형 이동이 우선)
+      if (!tool && selectedCar && isVehicleStampItem(selectedCar)) {
+        const knob = getCarRotateHandlePos(selectedCar);
+        if (knob && Math.hypot(p.x - knob.x, p.y - knob.y) <= knob.hitR) {
+          e.preventDefault();
+          pushHistory();
+          drawing = true;
+          aimingCar = selectedCar;
+          canvas.style.touchAction = 'none';
+          renderSketch();
+          return;
+        }
+      }
+
       // 확대 상태에서 도구 없이 빈 캔버스 배경을 1손가락으로 끌면 화면 상하좌우 이동(pan)
+      // 선택된 모형이 있으면 '톡' 탭일 때만 그 방향으로 회전(aim)하고, 길게 끌면 화면 이동(endDraw 참고)
       if (!tool && isSketchViewZoomed()) {
         e.preventDefault();
         viewPanning = true;
@@ -6982,17 +7256,22 @@
     }
   }
 
+  // 확대 상태에서 빈 곳을 누른 1손가락이 '톡' 탭인지 '끌기(화면 이동)'인지 가르는 손가락 이동 허용 범위(CSS px)
+  const VIEW_PAN_TAP_SLOP = 12;
   function moveDraw(e) {
     if (isPinching || suppressSingleTouchUntilLift) return;
     if (viewPanning) {
       e.preventDefault();
       const dx = e.clientX - viewPanStart.clientX;
       const dy = e.clientY - viewPanStart.clientY;
-      if (Math.hypot(dx, dy) > 3) viewPanMoved = true;
-      viewPanX = viewPanStart.panX + dx;
-      viewPanY = viewPanStart.panY + dy;
-      clampViewPan();
-      applySketchViewTransform(false);
+      // 손가락 미세 흔들림(탭) 동안에는 화면을 움직이지 않고, 허용 범위를 넘어야 화면 이동(pan) 시작
+      if (!viewPanMoved && Math.hypot(dx, dy) > VIEW_PAN_TAP_SLOP) viewPanMoved = true;
+      if (viewPanMoved) {
+        viewPanX = viewPanStart.panX + dx;
+        viewPanY = viewPanStart.panY + dy;
+        clampViewPan();
+        applySketchViewTransform(false);
+      }
       return;
     }
     if (!drawing) return;
@@ -7163,13 +7442,16 @@
     if (activeStroke && activeStroke.type === 'stroke' && activeStroke.points && activeStroke.points.length >= 2) {
       const col = (activeStroke.color || '').toUpperCase();
       if (col && col !== '#FFFFFF') {
+        const vScaleHit = getSketchVehicleScale();
+        const uScaleHit = sketchUserScale;
         const findVehicleNear = (pt) => {
           let best = null, bestD = Infinity;
           for (const it of sceneItems) {
             if (it.type !== 'car') continue;
             const k = it.kind || (it.isMy ? 'my' : 'ot');
-            if (k.startsWith('sig-') || k.startsWith('rm-')) continue;
-            const hitR = (k === 'bus' || k === 'dump') ? 96 : (k === 'porter' ? 76 : (k === 'ped' ? 46 : ((k === 'my' || k === 'ot') ? 70 : 64)));
+            if (k.startsWith('sig-') || k.startsWith('rm-')) continue;   // 신호등·노면표시는 차량이 아니다
+            // 주차장(1.5배)·큰 차종·−/＋ 비율까지 반영한 히트 반경
+            const hitR = ((k === 'bus' || k === 'dump') ? 96 : (k === 'porter' ? 76 : (k === 'ped' ? 46 : ((k === 'my' || k === 'ot') ? 70 : 64)))) * vScaleHit * uScaleHit;
             const d = Math.hypot(pt.x - it.x, pt.y - it.y);
             if (d <= hitR && d < bestD) { best = it; bestD = d; }
           }
@@ -7186,27 +7468,57 @@
           const startIdx = Math.max(0, Math.floor(pts.length * 0.75));
           for (let idx = pts.length - 2; idx >= startIdx && !carB; idx--) carB = findVehicleNear(pts[idx]);
         }
-        if (carA && carB && carA !== carB) {
-          convertedToCarArrow = true;
+        const au = uScaleHit * vScaleHit;
+        let convertedArrowItem = null;
+        if (carA && carB && carA !== carB && canConnectVehicles(carA, carB)) {
+          // 같은 차종 + 같은 색 차량끼리만 2대 연결 화살표
           if (!carA.uid) carA.uid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           if (!carB.uid) carB.uid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           sceneItems = sceneItems.filter(it => {
             if (it === activeStroke) return false;
-            if (it.type === 'car-arrow' &&
+            if (it.type === 'car-arrow' && !it.toUid && it.fromUid === carA.uid) return false;   // 같은 차의 단독 화살표는 교체
+            if (it.type === 'car-arrow' && it.toUid &&
                 ((it.fromUid === carA.uid && it.toUid === carB.uid) ||
                  (it.fromUid === carB.uid && it.toUid === carA.uid))) {
               return false;
             }
             return true;
           });
-          const kB = carB.kind || (carB.isMy ? 'my' : 'ot');
-          const autoArrowCol = carB.customColor || carA.customColor || (kB === 'my' ? '#DC2626' : '#2563EB');
-          sceneItems.push({
+          convertedArrowItem = {
             type: 'car-arrow',
             fromUid: carA.uid,
             toUid: carB.uid,
-            color: autoArrowCol
-          });
+            color: vehicleDisplayColor(carB)
+          };
+          sceneItems.push(convertedArrowItem);
+        } else if (carA) {
+          // 1대 단독 진행방향 화살표 — 끝이 빈 곳이거나, 다른 차종·다른 색 차량/다른 모형 근처에 닿았어도 그곳에는 연결하지 않는다
+          const geo = buildSingleCarArrowGeometry(pts, carA, au);
+          const kindA = vehicleKindOf(carA);
+          const minTargetDist = Math.max(55 * vScaleHit * uScaleHit, getCarArrowHalfLen(kindA) * au + 4 * au);
+          if (geo && Math.hypot(geo.targetX - carA.x, geo.targetY - carA.y) >= minTargetDist) {
+            if (!carA.uid) carA.uid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            sceneItems = sceneItems.filter(it => {
+              if (it === activeStroke) return false;
+              if (it.type === 'car-arrow' && !it.toUid && it.fromUid === carA.uid) return false;   // 같은 차량 단독 화살표는 교체
+              return true;
+            });
+            convertedArrowItem = {
+              type: 'car-arrow',
+              fromUid: carA.uid,
+              toUid: null,
+              targetX: Math.round(geo.targetX * 10) / 10,
+              targetY: Math.round(geo.targetY * 10) / 10,
+              ctrlX: Math.round(geo.ctrlX * 10) / 10,
+              ctrlY: Math.round(geo.ctrlY * 10) / 10,
+              color: vehicleDisplayColor(carA),
+              dashed: !!activeStroke.dashed
+            };
+            sceneItems.push(convertedArrowItem);
+          }
+        }
+        if (convertedArrowItem) {
+          convertedToCarArrow = true;
           tool = null;
           dashedMode = false;
           straightMode = false;
@@ -7226,8 +7538,25 @@
       sceneItems = sceneItems.filter(it => {
         if (it.type !== 'car-arrow') return true;
         const a = carByUid.get(it.fromUid);
+        if (!a) return false;
+        if (!it.toUid) {
+          // 단일 차량 진행방향 화살표: 곡선 위(중간·화살촉 끝 포함)를 문지르면 삭제
+          const tx = Number(it.targetX), ty = Number(it.targetY);
+          if (!isFinite(tx) || !isFinite(ty)) return true;
+          const cxS = (it.ctrlX != null && isFinite(Number(it.ctrlX))) ? Number(it.ctrlX) : (a.x + tx) / 2;
+          const cyS = (it.ctrlY != null && isFinite(Number(it.ctrlY))) ? Number(it.ctrlY) : (a.y + ty) / 2;
+          for (let i = 0; i <= 12; i++) {
+            const t = i / 12, u = 1 - t;
+            const qx = u * u * a.x + 2 * u * t * cxS + t * t * tx;
+            const qy = u * u * a.y + 2 * u * t * cyS + t * t * ty;
+            for (const ep of ePts) {
+              if (Math.hypot(ep.x - qx, ep.y - qy) < 30) return false;
+            }
+          }
+          return true;
+        }
         const b = carByUid.get(it.toUid);
-        if (!a || !b) return false;
+        if (!b) return false;
         const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
         const bk = b.kind || (b.isMy ? 'my' : 'ot');
         const bRad = ((b.angleDeg || 0) * Math.PI) / 180;
@@ -7443,6 +7772,9 @@
       return;
     }
     if (sketchLocked) return;
+    // 1손가락만 새로 닿은 경우(핀치 중이 아님)에는 이전 핀치의 잔여 억제 플래그를 해제한다
+    // (핀치 뒤 남아 있던 손가락은 새 touchstart 없이 움직이므로 계속 무시된다)
+    if (e.touches.length === 1 && !isPinching && !viewPanning) suppressSingleTouchUntilLift = false;
     if (suppressSingleTouchUntilLift || viewPanning || (isSketchViewZoomed() && !tool)) { e.preventDefault(); return; }
     if (tool || activeCar || aimingCar || activeCrosswalk || findCarAt(getPos(e).x, getPos(e).y)) {
       e.preventDefault();
@@ -7477,6 +7809,11 @@
   canvas.addEventListener('touchcancel', onSketchTouchEnd);
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') {
+      if (e.isPrimary) {
+        // 새 1손가락 터치가 처음부터 시작됨 — 실기기에서 pointerup·touchend가 누락돼 남을 수 있는
+        // 핀치·억제 상태를 확실히 정리한 뒤 시작한다(확대 상태 모형 이동·회전이 막히지 않도록)
+        resetSketchTouchGestureState();
+      }
       sketchTouchPointers.add(e.pointerId);
       if (sketchTouchPointers.size >= 2) {
         // 두 번째 손가락이 닿는 순간: 1손가락 그리기·드래그 취소하고 핀치로 전환
@@ -7506,6 +7843,9 @@
   }
   window.addEventListener('pointerup', onSketchPointerEnd);
   window.addEventListener('pointercancel', onSketchPointerEnd);
+  // 앱 전환·화면 꺼짐 등으로 터치 끝 이벤트가 끊겨도 상태가 남지 않도록 안전 초기화
+  window.addEventListener('blur', () => resetSketchTouchGestureState());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetSketchTouchGestureState(); });
   if (sketchZoomResetBtn) {
     sketchZoomResetBtn.addEventListener('click', () => {
       if (viewZoom <= 1.01) return;
