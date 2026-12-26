@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 교차로(사거리·삼거리·T자) 점선이 교차로 경계에서 시작해 끝의 점 조각이 사라집니다 · 줌아웃(60~99%)에서도 한 손가락으로 약도를 상하좌우 이동할 수 있습니다 · 대차 색 팔레트가 컴팩트한 알약으로 팝업 오른쪽 위로 옮겨졌습니다 · 자차·대차·신호등·노면표시 팝업 버튼과 상단 툴바 10개 버튼을 1.2배 키웠습니다 · 팝업 버튼을 누르는 순간 선택 강조와 눌림 효과가 바로 나타납니다 · 신호등·노면표시는 소환 후 캔버스를 탭해도 방향이 바뀌지 않습니다(충분히 끌면 회전) · 자동 충돌 별은 자차↔대차·다른 색 대차끼리·차↔보행자처럼 서로 다른 당사자일 때만 뜹니다">
+<meta name="update-notes" content="• 자동 충돌 별(주황 톱니) 크기가 절반으로 줄어 차량 배지를 가리지 않습니다 · 신호등 10종(적색·황색·녹색·좌회전·직좌·적색점멸·황색점멸·보행 적/녹·비보호)이 1.2배 커졌습니다 · 두 손가락 핀치가 손가락 사이 중간점을 기준으로 확대·축소되며, 줌아웃 화면의 여백을 포함해 약도 어디서든 핀치 확대와 상하좌우 이동이 됩니다">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -916,6 +916,8 @@
     transition: none;
   }
   #sketchCanvas.view-zoomed { touch-action: none !important; }
+  /* 2026-12-27: 줌아웃(<100%)·확대 상태에서는 축소된 캔버스 바깥 여백(약도 카드 안)에서도 핀치·이동 제스처를 받도록 카드 전체의 브라우저 스크롤·확대를 막는다 */
+  .canvas-wrap.view-zoomed { touch-action: none; }
 
   .sketch-hint {
     font-size: 12px;
@@ -4479,7 +4481,8 @@ window.__VEH_SPRITE_DATA = {
             py = ax[1] * cm + perp[1] * pm;
           }
           const wmin = Math.min(A.wid, B.wid);
-          const size = Math.max(40, Math.min(260, wmin * 2.1));
+          // 2026-12-27: 사용자 요청("이펙트 너무 커 반으로 줄여줘") — 이전 식(최소 40·최대 260·계수 2.1)의 정확히 절반
+          const size = Math.max(20, Math.min(130, wmin * 1.05));
           impacts.push({ x: px, y: py, size });
         }
       }
@@ -4563,6 +4566,7 @@ window.__VEH_SPRITE_DATA = {
     canvas.style.transition = 'none';
     canvas.style.transform = 'none';
     canvas.classList.toggle('view-zoomed', isSketchViewModified());
+    sketchWrap.classList.toggle('view-zoomed', isSketchViewModified());
     // 비트맵 px / CSS px = canvas.width / css.w (bw 를 정수로 반올림한 실제 비율)
     const p = canvas.width / (css.w || 1);
     viewRenderMatrix = {
@@ -4823,8 +4827,10 @@ window.__VEH_SPRITE_DATA = {
     'sig-blink-yellow': 'sig_flash_yellow', 'sig-blink': 'sig_flash_yellow',
     'sig-ped-red': 'sig_ped_red', 'sig-ped-green': 'sig_ped_green'
   };
-  // 신호등 스프라이트 공통 표시 단위: 원본 픽셀 1px → 캔버스 0.418u (3구 171px → 71.5u) — 2026-12-26 사용자 요청으로 0.38 에서 1.1배 확대
-  const SIG_SPRITE_UNIT = 0.418;
+  // 신호등 스프라이트 공통 표시 단위: 원본 픽셀 1px → 캔버스 0.5016u (3구 171px → 85.8u)
+  //  2026-12-26: 0.38 → 0.418(1.1배) · 2026-12-27: 사용자 요청("신호등 1.2배 키워줘 · 모든 신호등")으로 0.418 → 0.5016(1.2배)
+  const SIG_RENDER_SCALE = 1.2;   // 2026-12-27 신호등 10종 공통 1.2배 배율 — 스프라이트 단위·비보호 표지·선택 링·라벨·히트 반경·소환 자리에 함께 적용
+  const SIG_SPRITE_UNIT = 0.418 * SIG_RENDER_SCALE;
   const VEH_SPRITE_IMG = {};
   const VEH_SPRITE_RECOLOR_CACHE = new Map();
   let vehSpriteRerenderScheduled = false;
@@ -5644,10 +5650,10 @@ window.__VEH_SPRITE_DATA = {
     c.restore();
   }
   function vhDrawSignalStamp(c, cx, cy, angleRad, kind, isSelected) {
-    // 비보호 좌회전 표지(329) — 파란 사각 표지 + 흰 좌회전 화살표 + '비보호' (2026-12-26: 신호등 1.1배 확대에 맞춰 같이 1.1배)
+    // 비보호 좌회전 표지(329) — 파란 사각 표지 + 흰 좌회전 화살표 + '비보호' (2026-12-26: 1.1배 · 2026-12-27: 다른 신호등과 함께 1.2배 더 → 1.32배)
     if (kind === 'sig-unprotected-left') {
       const w = 62, h = 74;
-      const SIG_UNPROTECTED_SCALE = 1.1;
+      const SIG_UNPROTECTED_SCALE = 1.1 * SIG_RENDER_SCALE;
       if (isSelected) {
         c.save();
         c.strokeStyle = '#F59E0B'; c.lineWidth = 3; c.setLineDash([8, 6]);
@@ -5685,11 +5691,11 @@ window.__VEH_SPRITE_DATA = {
           c.save();
           c.strokeStyle = '#F59E0B'; c.lineWidth = 3; c.setLineDash([8, 6]);
           c.beginPath();
-          c.arc(cx, cy, isPedSig0 ? 29 : (isBlinkSig0 ? 34 : 40), 0, Math.PI * 2);
+          c.arc(cx, cy, (isPedSig0 ? 29 : (isBlinkSig0 ? 34 : 40)) * SIG_RENDER_SCALE, 0, Math.PI * 2);
           c.stroke();
           c.restore();
         }
-        // 모든 신호등 스프라이트를 같은 픽셀 배율(0.38u/px)로 그려 3구·2구(점멸)·보행자 전구 크기를 통일
+        // 모든 신호등 스프라이트를 같은 픽셀 배율(SIG_SPRITE_UNIT = 0.418 × 1.2)로 그려 3구·2구(점멸)·보행자 전구 크기를 통일
         const dw = simg.naturalWidth * SIG_SPRITE_UNIT;
         const dh = simg.naturalHeight * SIG_SPRITE_UNIT;
         c.save();
@@ -5711,13 +5717,14 @@ window.__VEH_SPRITE_DATA = {
       c.save();
       c.strokeStyle = '#F59E0B'; c.lineWidth = 3; c.setLineDash([8, 6]);
       c.beginPath();
-      c.arc(cx, cy, isPedSig ? 29 : 40, 0, Math.PI * 2);
+      c.arc(cx, cy, (isPedSig ? 29 : 40) * SIG_RENDER_SCALE, 0, Math.PI * 2);
       c.stroke();
       c.restore();
     }
     c.save();
     c.translate(cx, cy);
     c.rotate(angleRad + Math.PI / 2);
+    c.scale(SIG_RENDER_SCALE, SIG_RENDER_SCALE);   // 2026-12-27: 스프라이트가 없을 때의 벡터 대체 그림도 1.2배
     // 그림자 + 하우징
     c.fillStyle = 'rgba(15, 23, 42, 0.18)';
     c.beginPath(); c.roundRect(-w / 2 + 0.8, -h / 2 + 1.1, w, h, 3); c.fill();
@@ -6093,6 +6100,7 @@ window.__VEH_SPRITE_DATA = {
     // 확대·축소(60~99%) 어느 쪽이든 화면 배율이 바뀐 상태(100% 기본이 아닐 때)에는 pan·핀치를 막지 않도록 touch-action: none
     const zoomed = isSketchViewModified();
     canvas.classList.toggle('view-zoomed', zoomed);
+    sketchWrap.classList.toggle('view-zoomed', zoomed);
     if (sketchZoomResetBtn) {
       // 확대·축소·이동 상태(100% 기본이 아닐 때)에만 100% 복귀 배지 표시 — DOM 배지라 내보내기 이미지에는 절대 안 찍힌다
       sketchZoomResetBtn.classList.toggle('show', isSketchViewModified());
@@ -6215,8 +6223,9 @@ window.__VEH_SPRITE_DATA = {
       const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
       const isPedSig = kind === 'sig-ped-red' || kind === 'sig-ped-green';
       const isUnprot = kind === 'sig-unprotected-left';
-      const w = isUnprot ? 68.2 : (isPedSig ? 20 : (isBlink ? 46 : 65));   // 비보호 표지 62×74 → 1.1배(68.2×81.4)
-      const h = isUnprot ? 81.4 : (isPedSig ? 44 : (isBlink ? 20.9 : (isFourBulb ? 15.6 : 20.9)));
+      // 2026-12-27: 모든 신호등 1.2배 확대(SIG_RENDER_SCALE) — 비보호 표지 62×74 × 1.1(2d20f03) × 1.2
+      const w = (isUnprot ? 68.2 : (isPedSig ? 20 : (isBlink ? 46 : 65))) * SIG_RENDER_SCALE;
+      const h = (isUnprot ? 81.4 : (isPedSig ? 44 : (isBlink ? 20.9 : (isFourBulb ? 15.6 : 20.9)))) * SIG_RENDER_SCALE;
       return { hw: w / 2, hh: h / 2 };
     }
     if (kind && kind.startsWith('rm-')) return { hw: 34, hh: kind === 'rm-no-straight' ? 76 : 58 };
@@ -7005,8 +7014,9 @@ window.__VEH_SPRITE_DATA = {
         const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
         const isPedSig = kind === 'sig-ped-red' || kind === 'sig-ped-green';
         const isUnprotSign = kind === 'sig-unprotected-left';
-        const w = isUnprotSign ? 68.2 : (isPedSig ? 20 : (isBlink ? 46 : 65));   // 비보호 표지도 1.1배
-        const h = isUnprotSign ? 81.4 : (isPedSig ? 44 : (isBlink ? 20.9 : (isFourBulb ? 15.6 : 20.9)));
+        // 2026-12-27: 모든 신호등 1.2배 확대(SIG_RENDER_SCALE) — 라벨 위치도 커진 모형 아래에 맞춘다
+        const w = (isUnprotSign ? 68.2 : (isPedSig ? 20 : (isBlink ? 46 : 65))) * SIG_RENDER_SCALE;
+        const h = (isUnprotSign ? 81.4 : (isPedSig ? 44 : (isBlink ? 20.9 : (isFourBulb ? 15.6 : 20.9)))) * SIG_RENDER_SCALE;
         const meta = SIG_LABELS[kind] || { label: '신호등', textCol: '#334155' };
         text = meta.label; color = meta.textCol; fontSize = 17;
         halfL = (w / 2) * uScale; halfW = (h / 2) * uScale; rot = angleRad + Math.PI / 2;
@@ -7434,7 +7444,7 @@ window.__VEH_SPRITE_DATA = {
         const kind = it.kind || (it.isMy ? 'my' : 'ot');
         const isRm = kind.startsWith('rm-');
         const vScale = (kind && (kind.startsWith('sig-') || isRm)) ? 1 : getSketchVehicleScale();
-        const reach = (isRm ? ((kind === 'rm-unprotected-left') ? 78 : 56) : ((String(kind).startsWith('sig-') ? 46 : getVehicleHitRadius(kind)) * vScale)) * sketchUserScale;
+        const reach = (isRm ? ((kind === 'rm-unprotected-left') ? 78 : 56) : ((String(kind).startsWith('sig-') ? 46 * SIG_RENDER_SCALE : getVehicleHitRadius(kind)) * vScale)) * sketchUserScale;
         if (Math.hypot(x - it.x, y - it.y) <= reach) {
           return it;
         }
@@ -8434,8 +8444,15 @@ window.__VEH_SPRITE_DATA = {
     }, 1550);
   }
 
-  // ── 약도 캔버스 터치: 두 손가락 핀치 줌·이동 + 1손가락 화면 이동 + 오터치 방지 ──
-  canvas.addEventListener('touchstart', (e) => {
+  // ── 약도 카드 터치: 두 손가락 핀치 줌·이동 + 1손가락 화면 이동 + 오터치 방지 ──
+  // 2026-12-27: 리스너를 캔버스가 아닌 약도 카드(.canvas-wrap) 전체에 단다.
+  //   줌아웃(<100%) 중에는 캔버스가 CSS transform 으로 0.6~0.99배 축소돼 카드 안쪽에 작게 들어가고,
+  //   그 바깥 여백에 손가락이 닿으면 예전엔 캔버스가 이벤트를 못 받아 두 손가락 핀치가 시작되지 않았다
+  //   (→ "확대하면 중간만 확대" 증상). 이제 카드 안 어디에 손가락을 대고 벌려도 그 중간점 기준으로 핀치 확대·이동된다.
+  //   단, 카드 안의 버튼(🔍 복귀 배지·🗑 휴지통)에서 시작한 터치는 버튼 몫으로 넘긴다.
+  const isSketchGestureButtonTarget = (e) => !!(e && e.target && e.target.closest && e.target.closest('button'));
+  sketchWrap.addEventListener('touchstart', (e) => {
+    if (isSketchGestureButtonTarget(e)) return;
     if (e.touches.length >= 2) {
       if (sketchLocked) return;
       e.preventDefault();   // 모바일 페이지 전체 브라우저 줌 방지
@@ -8457,7 +8474,8 @@ window.__VEH_SPRITE_DATA = {
       e.preventDefault();
     }
   }, { passive: false });
-  canvas.addEventListener('touchmove', (e) => {
+  sketchWrap.addEventListener('touchmove', (e) => {
+    if (isSketchGestureButtonTarget(e)) return;
     if (e.touches.length >= 2) {
       if (sketchLocked) return;
       e.preventDefault();
@@ -8483,9 +8501,10 @@ window.__VEH_SPRITE_DATA = {
     }
     settleSketchView();   // 핀치 확정 → 즉시 벡터 재렌더(자동 해상도 보정)
   }
-  canvas.addEventListener('touchend', onSketchTouchEnd);
-  canvas.addEventListener('touchcancel', onSketchTouchEnd);
-  canvas.addEventListener('pointerdown', (e) => {
+  sketchWrap.addEventListener('touchend', onSketchTouchEnd);
+  sketchWrap.addEventListener('touchcancel', onSketchTouchEnd);
+  sketchWrap.addEventListener('pointerdown', (e) => {
+    if (isSketchGestureButtonTarget(e)) return;
     if (e.pointerType === 'touch') {
       if (e.isPrimary) {
         // 새 1손가락 터치가 처음부터 시작됨 — 실기기에서 pointerup·touchend가 누락돼 남을 수 있는
@@ -8503,7 +8522,8 @@ window.__VEH_SPRITE_DATA = {
     if (isPinching || suppressSingleTouchUntilLift) return;
     startDraw(e);
   });
-  canvas.addEventListener('pointermove', (e) => {
+  sketchWrap.addEventListener('pointermove', (e) => {
+    if (isSketchGestureButtonTarget(e)) return;
     if (isPinching || suppressSingleTouchUntilLift) return;
     moveDraw(e);
   });
