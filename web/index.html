@@ -3811,7 +3811,7 @@
         const kindA = a.kind || (a.isMy ? 'my' : 'ot');
         const kind = b.kind || (b.isMy ? 'my' : 'ot');
         const arrowCol = b.customColor || a.customColor || (kind === 'my' ? '#DC2626' : '#2563EB');
-        const au = sketchUserScale;   // 연결 화살표도 −/＋ 비율에 맞춰 함께 축소·확대
+        const au = sketchUserScale * getSketchVehicleScale();   // −/＋ 비율 × 차량·주차장 배율(주차장 1.5배, 넓은 도로 1 미만)에 맞춰 함께 축소·확대
         const halfA = getCarArrowHalfLen(kindA) * au;
         const halfB = getCarArrowHalfLen(kind) * au;
         const startTailA = halfA + 16 * au;
@@ -4879,7 +4879,7 @@
         lastVehicleKind[side] = kindKey;
         // 승용은 자차면 kind 'my', 대차면 kind 'ot' — 나머지 모형은 같은 kind를 쓰고 색·라벨(자차/대차)로 구분
         const placeKind = (kindKey === 'my') ? (side === 'my' ? 'my' : 'ot') : kindKey;
-        hideVehicleStampPopover();
+        // 모형을 골라도 팝오버는 열어 둔다 — 연속으로 여러 개 고를 수 있고, 캔버스·바깥 화면을 누르면 document pointerdown 핸들러가 닫는다
         if (side === 'my') autoPlaceStamp(placeKind, { side: 'my' });
         else autoPlaceStamp(placeKind, { side: 'ot', color: otStampColor });
       });
@@ -4967,7 +4967,7 @@
         if (!kind) return;
         lastRoadMarkingKind = kind;
         highlightRoadMarkingOption(kind);
-        hideRoadMarkingPopover();
+        // 연속 선택을 위해 팝오버 유지 (캔버스·바깥 클릭 시 document pointerdown 핸들러가 닫는다)
         autoPlaceStamp(kind, {});
       });
     });
@@ -5047,7 +5047,7 @@
         if (!kind) return;
         lastSignalKind = kind;
         highlightSignalOption(kind);
-        hideSignalPopover();
+        // 연속 선택을 위해 팝오버 유지 (캔버스·바깥 클릭 시 document pointerdown 핸들러가 닫는다)
         autoPlaceStamp(kind, {});
       });
     });
@@ -7023,7 +7023,7 @@
           tool = null;
           dashedMode = false;
           straightMode = false;
-          document.querySelectorAll('#sketchToolbar .tool-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('#sketchToolbar .tool-btn, #sketchBottomRow .tool-btn, #toolboxGrid .tool-btn').forEach(b => b.classList.remove('active'));
           if (typeof dashedBtn !== 'undefined' && dashedBtn) dashedBtn.classList.remove('active');
           if (typeof straightBtn !== 'undefined' && straightBtn) straightBtn.classList.remove('active');
           canvas.style.touchAction = 'pan-y';
@@ -7047,7 +7047,7 @@
         const abdx = b.x - a.x, abdy = b.y - a.y;
         const abDist = Math.hypot(abdx, abdy);
         const revB = (abdx * Math.cos(bRad) + abdy * Math.sin(bRad)) < -abDist * 0.25 ? -1 : 1;
-        const tipDist = getCarArrowReach(bk, revB < 0);
+        const tipDist = getCarArrowReach(bk, revB < 0) * getSketchVehicleScale() * sketchUserScale;
         const tipX = b.x + Math.cos(bRad) * revB * tipDist, tipY = b.y + Math.sin(bRad) * revB * tipDist;
         for (const ep of ePts) {
           if (Math.hypot(ep.x - midX, ep.y - midY) < 28 || Math.hypot(ep.x - tipX, ep.y - tipY) < 28) {
@@ -7197,7 +7197,7 @@
       tool = null;
       dashedMode = false;
       straightMode = false;
-      document.querySelectorAll('#sketchToolbar .tool-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#sketchToolbar .tool-btn, #sketchBottomRow .tool-btn, #toolboxGrid .tool-btn').forEach(b => b.classList.remove('active'));
       if (typeof dashedBtn !== 'undefined' && dashedBtn) dashedBtn.classList.remove('active');
       if (typeof straightBtn !== 'undefined' && straightBtn) straightBtn.classList.remove('active');
       canvas.style.touchAction = 'pan-y';
