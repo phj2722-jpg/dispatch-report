@@ -855,6 +855,31 @@
     transform: scale(1.12);
   }
 
+  .sketch-zoom-reset {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--navy);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    z-index: 5;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .sketch-zoom-reset.show { display: inline-flex; }
+
   #sketchCanvas {
     display: block;
     width: 100%;
@@ -863,7 +888,11 @@
     background: #FFFFFF;
     touch-action: pan-y;
     cursor: crosshair;
+    transform-origin: 0 0;
+    will-change: transform;
+    transition: none;
   }
+  #sketchCanvas.view-zoomed { touch-action: none !important; }
 
   .sketch-hint {
     font-size: 12px;
@@ -1276,6 +1305,7 @@
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
+      <button type="button" class="sketch-zoom-reset" id="sketchZoomResetBtn" aria-label="화면 100%로 복귀" title="눌러서 100%로 복귀">🔍 100% ↺</button>
       <div class="sketch-toast" id="sketchToast"></div>
       <button type="button" class="sketch-trash" id="sketchTrashBtn" aria-label="선택 모형 삭제" title="선택한 모형 삭제 또는 여기로 끌어다 놓기">🗑️</button>
     </div>
@@ -2650,6 +2680,23 @@
   let history = [];
   let redoHistory = [];
 
+  // 약도 화면(뷰포트) 두 손가락 확대·축소·이동 — 저장 이미지(canvas 1056×936)·−/＋ 비율(sketchUserScale)과는 완전히 별개
+  const sketchWrap = canvas.parentElement;
+  const sketchZoomResetBtn = document.getElementById('sketchZoomResetBtn');
+  const SKETCH_VIEW_ZOOM_MIN = 1;
+  const SKETCH_VIEW_ZOOM_MAX = 3;
+  let viewZoom = 1;                 // 화면 배율 (1.0 ~ 3.0)
+  let viewPanX = 0;                 // .canvas-wrap 콘텐츠 기준 px
+  let viewPanY = 0;
+  let isPinching = false;
+  let pinchState = null;            // { startZoom, startDist, fx, fy }
+  let suppressSingleTouchUntilLift = false;  // 핀치 뒤 남은 1손가락 오터치 방지
+  const sketchTouchPointers = new Set();     // 현재 내려가 있는 터치 포인터 id
+  let viewPanning = false;          // 확대 상태에서 1손가락 빈 곳 드래그 이동
+  let viewPanStart = null;          // { clientX, clientY, panX, panY, px, py }
+  let viewPanMoved = false;
+  let viewTransformTimer = null;
+
   // 횡단보도 양 끝 수동 길이/각도 조절 핸들 (선택 중일 때만 표시·드래그 가능)
   const CROSSWALK_HANDLE_RADIUS = 16;       // 시각 반경(캔버스 좌표)
   const CROSSWALK_HANDLE_HIT_RADIUS = 32;   // 터치/마우스 히트 여유(캔버스 좌표)
@@ -3631,6 +3678,7 @@
     if (sketchLocked) {
       tool = null;
       selectedCar = null;
+      resetSketchView(false);   // 완료(잠금) 시 화면 배율도 1.0×로 초기화
       const rmPopEl = document.getElementById('roadMarkingPopover');
       if (rmPopEl) rmPopEl.style.display = 'none';
       const vehPopEl = document.getElementById('vehicleStampPopover');
@@ -3675,6 +3723,7 @@
     sceneItems = [];
     sketchUserScale = 1;
     selectedCar = null;
+    resetSketchView(false);   // 새로고침(초기화) 시 화면 배율도 1.0×로 초기화
     renderSketch();
   }
 
@@ -4362,6 +4411,96 @@
       x: (clientX - rect.left) * (canvas.width / rect.width),
       y: (clientY - rect.top) * (canvas.height / rect.height)
     };
+  }
+
+  // ── 약도 화면(뷰포트) 두 손가락 핀치 줌 + 이동 · 1탭 100% 복귀 ──
+  // CSS transform은 화면 표시에만 적용되고 canvas.width×height·toDataURL() 저장 이미지는 그대로다.
+  function isSketchViewZoomed() { return viewZoom > 1.01; }
+  function clampViewPan() {
+    const wrapW = canvas.offsetWidth || 1;
+    const wrapH = canvas.offsetHeight || 1;
+    const minX = wrapW * (1 - viewZoom);
+    const minY = wrapH * (1 - viewZoom);
+    viewPanX = Math.max(minX, Math.min(0, viewPanX));
+    viewPanY = Math.max(minY, Math.min(0, viewPanY));
+    if (viewZoom <= 1.0001) { viewPanX = 0; viewPanY = 0; }
+  }
+  function applySketchViewTransform(animate) {
+    clearTimeout(viewTransformTimer);
+    viewTransformTimer = null;
+    if (animate) {
+      canvas.style.transition = 'transform 0.18s ease-out';
+      viewTransformTimer = setTimeout(() => { canvas.style.transition = 'none'; viewTransformTimer = null; }, 220);
+    } else {
+      canvas.style.transition = 'none';
+    }
+    canvas.style.transform = 'translate(' + viewPanX.toFixed(2) + 'px, ' + viewPanY.toFixed(2) + 'px) scale(' + viewZoom.toFixed(4) + ')';
+    const zoomed = isSketchViewZoomed();
+    canvas.classList.toggle('view-zoomed', zoomed);
+    if (sketchZoomResetBtn) {
+      sketchZoomResetBtn.classList.toggle('show', zoomed);
+      const pct = Math.round(viewZoom * 100);
+      sketchZoomResetBtn.textContent = '🔍 ' + pct + '% ↺';
+      sketchZoomResetBtn.setAttribute('aria-label', '화면 ' + pct + '% · 눌러서 100% 복귀');
+    }
+  }
+  function resetSketchView(animate) {
+    viewZoom = 1;
+    viewPanX = 0;
+    viewPanY = 0;
+    isPinching = false;
+    pinchState = null;
+    viewPanning = false;
+    viewPanStart = null;
+    viewPanMoved = false;
+    applySketchViewTransform(!!animate);
+  }
+  function sketchWrapOrigin() {
+    const wr = sketchWrap.getBoundingClientRect();
+    return { x: wr.left + sketchWrap.clientLeft, y: wr.top + sketchWrap.clientTop };
+  }
+  function beginSketchPinch(t0, t1) {
+    const o = sketchWrapOrigin();
+    const mid = { x: (t0.clientX + t1.clientX) / 2 - o.x, y: (t0.clientY + t1.clientY) / 2 - o.y };
+    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+    pinchState = {
+      startZoom: viewZoom,
+      startDist: dist,
+      fx: (mid.x - viewPanX) / viewZoom,   // 두 손가락 중심점 아래의 콘텐츠 좌표(고정점)
+      fy: (mid.y - viewPanY) / viewZoom
+    };
+  }
+  function updateSketchPinch(t0, t1) {
+    if (!pinchState) return;
+    const o = sketchWrapOrigin();
+    const mid = { x: (t0.clientX + t1.clientX) / 2 - o.x, y: (t0.clientY + t1.clientY) / 2 - o.y };
+    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+    const z = Math.max(SKETCH_VIEW_ZOOM_MIN, Math.min(SKETCH_VIEW_ZOOM_MAX, pinchState.startZoom * (dist / pinchState.startDist)));
+    viewZoom = z;
+    viewPanX = mid.x - pinchState.fx * z;
+    viewPanY = mid.y - pinchState.fy * z;
+    clampViewPan();
+    applySketchViewTransform(false);
+  }
+  function cancelSketchInteractionForPinch() {
+    pendingTextTap = null;
+    pendingTextEditItem = null;
+    const hadActive = !!drawing;
+    drawing = false;
+    activeCar = null;
+    aimingCar = null;
+    activeCrosswalk = null;
+    activeStroke = null;
+    resizingCrosswalk = null;
+    dragStartPos = null;
+    dragPrevPos = null;
+    dragMoved = false;
+    viewPanning = false;
+    viewPanStart = null;
+    viewPanMoved = false;
+    if (sketchTrashBtn) sketchTrashBtn.classList.remove('hot');
+    // 방금 시작된 1손가락 그리기·모형 드래그를 깔끔하게 되돌리기(미완성 선 제거 포함)
+    if (hadActive && history.length) restoreState(history.pop());
   }
 
   // ── 약도 스탬프 자동 배치(캔버스 좌측 상단 → 오른쪽 순서) ─────────────────
@@ -6471,6 +6610,7 @@
 
   function startDraw(e) {
     if (sketchLocked) return;
+    if (isPinching || suppressSingleTouchUntilLift) return;
     if (tool === 'road-marking') { hideRoadMarkingPopover(); return; }
     if (tool === 'signal') { hideSignalPopover(); return; }
     if (vehiclePopoverSide !== null) { hideVehicleStampPopover(); return; }
@@ -6519,6 +6659,15 @@
         selectedCar = hit;
         canvas.style.touchAction = 'none';
         renderSketch();
+        return;
+      }
+
+      // 확대 상태에서 도구 없이 빈 캔버스 배경을 1손가락으로 끌면 화면 상하좌우 이동(pan)
+      if (!tool && isSketchViewZoomed()) {
+        e.preventDefault();
+        viewPanning = true;
+        viewPanMoved = false;
+        viewPanStart = { clientX: e.clientX, clientY: e.clientY, panX: viewPanX, panY: viewPanY, px: p.x, py: p.y };
         return;
       }
 
@@ -6834,6 +6983,18 @@
   }
 
   function moveDraw(e) {
+    if (isPinching || suppressSingleTouchUntilLift) return;
+    if (viewPanning) {
+      e.preventDefault();
+      const dx = e.clientX - viewPanStart.clientX;
+      const dy = e.clientY - viewPanStart.clientY;
+      if (Math.hypot(dx, dy) > 3) viewPanMoved = true;
+      viewPanX = viewPanStart.panX + dx;
+      viewPanY = viewPanStart.panY + dy;
+      clampViewPan();
+      applySketchViewTransform(false);
+      return;
+    }
     if (!drawing) return;
     e.preventDefault();
     const p = getPos(e);
@@ -6904,6 +7065,32 @@
   }
 
   function endDraw() {
+    if (viewPanning) {
+      const ps = viewPanStart;
+      const wasTap = !viewPanMoved;
+      viewPanning = false;
+      viewPanStart = null;
+      viewPanMoved = false;
+      if (!tool && !selectedCar) canvas.style.touchAction = 'pan-y';
+      if (wasTap && ps) {
+        // 확대 중 빈 곳을 '톡' 누른 경우: 선택 모형 해제(선택 모형이 있으면 그 방향으로 돌림)
+        if (selectedCar) {
+          if (selectedCar.type === 'text' || selectedCar.type === 'crosswalk') {
+            selectedCar = null;
+            renderSketch();
+          } else {
+            pushHistory();
+            const rad = Math.atan2(ps.py - selectedCar.y, ps.px - selectedCar.x);
+            selectedCar.angleDeg = (rad * 180) / Math.PI;
+            selectedCar = null;
+            renderSketch();
+            saveSketch();
+          }
+        }
+      }
+      return;
+    }
+    if (isPinching || suppressSingleTouchUntilLift) return;
     if (pendingTextEditItem) {
       const target = pendingTextEditItem;
       pendingTextEditItem = null;
@@ -7242,22 +7429,89 @@
     }, 1550);
   }
 
+  // ── 약도 캔버스 터치: 두 손가락 핀치 줌·이동 + 1손가락 화면 이동 + 오터치 방지 ──
   canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length >= 2) {
+      if (sketchLocked) return;
+      e.preventDefault();   // 모바일 페이지 전체 브라우저 줌 방지
+      if (!isPinching) {
+        cancelSketchInteractionForPinch();
+        isPinching = true;
+        suppressSingleTouchUntilLift = true;
+        beginSketchPinch(e.touches[0], e.touches[1]);
+      }
+      return;
+    }
     if (sketchLocked) return;
+    if (suppressSingleTouchUntilLift || viewPanning || (isSketchViewZoomed() && !tool)) { e.preventDefault(); return; }
     if (tool || activeCar || aimingCar || activeCrosswalk || findCarAt(getPos(e).x, getPos(e).y)) {
       e.preventDefault();
     }
   }, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length >= 2) {
+      if (sketchLocked) return;
+      e.preventDefault();
+      if (isPinching) updateSketchPinch(e.touches[0], e.touches[1]);
+      return;
+    }
     if (sketchLocked) return;
+    if (suppressSingleTouchUntilLift) { e.preventDefault(); return; }
+    if (viewPanning) { e.preventDefault(); return; }   // 1손가락 화면 이동은 pointermove가 처리
     if (drawing || activeCar || aimingCar || activeCrosswalk || tool) {
       e.preventDefault();
     }
   }, { passive: false });
-  canvas.addEventListener('pointerdown', startDraw);
-  canvas.addEventListener('pointermove', moveDraw);
-  window.addEventListener('pointerup', endDraw);
-  window.addEventListener('pointercancel', endDraw);
+  function onSketchTouchEnd(e) {
+    if (isPinching && e.touches.length >= 2) {
+      beginSketchPinch(e.touches[0], e.touches[1]);   // 손가락이 바뀌면 새 기준점으로 재고정
+      return;
+    }
+    if (e.touches.length < 2) { isPinching = false; pinchState = null; }
+    if (e.touches.length === 0) {
+      suppressSingleTouchUntilLift = false;
+      sketchTouchPointers.clear();
+    }
+  }
+  canvas.addEventListener('touchend', onSketchTouchEnd);
+  canvas.addEventListener('touchcancel', onSketchTouchEnd);
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      sketchTouchPointers.add(e.pointerId);
+      if (sketchTouchPointers.size >= 2) {
+        // 두 번째 손가락이 닿는 순간: 1손가락 그리기·드래그 취소하고 핀치로 전환
+        suppressSingleTouchUntilLift = true;
+        cancelSketchInteractionForPinch();
+        return;
+      }
+    }
+    if (isPinching || suppressSingleTouchUntilLift) return;
+    startDraw(e);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (isPinching || suppressSingleTouchUntilLift) return;
+    moveDraw(e);
+  });
+  function onSketchPointerEnd(e) {
+    if (e && e.pointerType === 'touch') {
+      sketchTouchPointers.delete(e.pointerId);
+      if (sketchTouchPointers.size === 0) {
+        isPinching = false;
+        pinchState = null;
+        suppressSingleTouchUntilLift = false;
+      }
+    }
+    if (isPinching || suppressSingleTouchUntilLift) return;
+    endDraw(e);
+  }
+  window.addEventListener('pointerup', onSketchPointerEnd);
+  window.addEventListener('pointercancel', onSketchPointerEnd);
+  if (sketchZoomResetBtn) {
+    sketchZoomResetBtn.addEventListener('click', () => {
+      if (viewZoom <= 1.01) return;
+      resetSketchView(true);   // 1탭으로 100%(1.0×, pan 0,0) 복귀
+    });
+  }
 
   const sketchToast = document.getElementById('sketchToast');
   let sketchToastTimer = null;
