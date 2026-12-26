@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="update-notes" content="• 차량·보행자·신호등 모형과 툴바 자차·대차·신호등 아이콘을 원본 출동약도 그림 그대로 교체했습니다 · 선택한 차량의 회전 핸들을 진행 방향 화살표로 표시합니다">
+<meta name="update-notes" content="• 300% 확대 화면을 실시간 벡터 재렌더로 다시 그려 선·글씨가 칼처럼 선명해집니다 · 최소 축소(60%)에서도 도로가 화면 위·아래 끝까지 끊기지 않고 이어집니다 · 도로를 바꾸면 화면 배율이 100%로 리셋됩니다 · 보고서 미리보기 현장 약도에 상·하·좌·우 흰 여백을 넣었습니다 · 신호등 크기를 1.1배 키우고 툴바 신호등 아이콘을 녹색 신호등으로 바꿨습니다 · 자차·대차·신호등 팝업은 5×2, 노면표시 팝업은 4×2 두 줄로 정리했습니다 · 팝업에서 모형을 소환하면 팝업을 피해 아래 보이는 곳에 나옵니다 · 대차 색을 파랑·노랑·녹색·보라로, 펜 버튼을 사선 펜 아이콘으로 바꿨습니다">
 <title>출동 보고서</title>
 <style>
   :root {
@@ -795,6 +795,14 @@
     color: #FFFFFF;
     border-color: var(--navy);
   }
+  /* 2026-12-26: 펜 색 버튼 — 심플 사선 펜 아이콘 + 선택(.active) 시 색별 테두리·은은한 배경 */
+  .tool-btn.pen-key.active { box-shadow: inset 0 -3px 0 var(--pen-acc, #1E293B); }
+  .tool-btn.pen-key[data-tool-key="pen-black"].active { background: #F1F5F9; border-color: #1E293B; --pen-acc: #1E293B; }
+  .tool-btn.pen-key[data-tool-key="pen-red"].active { background: #FEF2F2; border-color: #DC2626; --pen-acc: #DC2626; }
+  .tool-btn.pen-key[data-tool-key="pen-blue"].active { background: #EFF6FF; border-color: #2563EB; --pen-acc: #2563EB; }
+  .tool-btn.pen-key[data-tool-key="pen-green"].active { background: #F0FDF4; border-color: #16A34A; --pen-acc: #16A34A; }
+  .tool-btn.pen-key[data-tool-key="pen-orange"].active { background: #FFF7ED; border-color: #EA580C; --pen-acc: #EA580C; }
+  .tool-btn.pen-key[data-tool-key="pen-yellow"].active { background: #FEFCE8; border-color: #CA8A04; --pen-acc: #CA8A04; }
   .tool-btn[data-stamp-col].active {
     background: var(--stamp-bg, var(--navy));
     color: var(--stamp-col, #FFFFFF);
@@ -1241,12 +1249,12 @@
       <button type="button" class="tool-btn" id="toolboxToggleBtn" style="margin-left:auto; padding:6px 11px; font-size:13px;">🧰 도구함 <span id="toolboxCountBadge" style="display:none; margin-left:3px; background:var(--navy); color:#fff; border-radius:99px; padding:1px 6px; font-size:11px;">0</span></button>
     </div>
     <div class="sketch-toolbar" id="sketchToolbar">
-        <button type="button" class="tool-btn" data-tool-key="pen-black" data-tool="pen-black" aria-label="검정 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#181B20;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-red" data-tool="pen-red" aria-label="빨강 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#DC2626;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-blue" data-tool="pen-blue" aria-label="파랑 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#2563EB;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-orange" data-tool="pen-orange" aria-label="주황 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#EA580C;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-yellow" data-tool="pen-yellow" aria-label="노랑 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#EAB308;">●</span></button>
-        <button type="button" class="tool-btn" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:5px 8px; font-size:13px;"><span style="color:#16A34A;">●</span></button>
+        <button type="button" class="tool-btn pen-key" data-tool-key="pen-black" data-tool="pen-black" aria-label="검정 펜" style="padding:4px 5px; font-size:13px;"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M21.5 4.5a3.5 3.5 0 0 1 5 5L12 24l-7 2 2-7L21.5 4.5Z" fill="#1F2937" stroke="#1F2937" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.5 7.5l5 5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/><path d="M7 19l5 5" stroke="#FFFFFF" stroke-width="1.6"/></svg></button>
+        <button type="button" class="tool-btn pen-key" data-tool-key="pen-red" data-tool="pen-red" aria-label="빨강 펜" style="padding:4px 5px; font-size:13px;"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M21.5 4.5a3.5 3.5 0 0 1 5 5L12 24l-7 2 2-7L21.5 4.5Z" fill="#DC2626" stroke="#991B1B" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.5 7.5l5 5" stroke="#FECACA" stroke-width="1.8" stroke-linecap="round"/><path d="M7 19l5 5" stroke="#FFFFFF" stroke-width="1.6"/></svg></button>
+        <button type="button" class="tool-btn pen-key" data-tool-key="pen-blue" data-tool="pen-blue" aria-label="파랑 펜" style="padding:4px 5px; font-size:13px;"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M21.5 4.5a3.5 3.5 0 0 1 5 5L12 24l-7 2 2-7L21.5 4.5Z" fill="#2563EB" stroke="#1E40AF" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.5 7.5l5 5" stroke="#BFDBFE" stroke-width="1.8" stroke-linecap="round"/><path d="M7 19l5 5" stroke="#FFFFFF" stroke-width="1.6"/></svg></button>
+        <button type="button" class="tool-btn pen-key" data-tool-key="pen-orange" data-tool="pen-orange" aria-label="주황 펜" style="padding:4px 5px; font-size:13px;"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M21.5 4.5a3.5 3.5 0 0 1 5 5L12 24l-7 2 2-7L21.5 4.5Z" fill="#EA580C" stroke="#9A3412" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.5 7.5l5 5" stroke="#FED7AA" stroke-width="1.8" stroke-linecap="round"/><path d="M7 19l5 5" stroke="#FFFFFF" stroke-width="1.6"/></svg></button>
+        <button type="button" class="tool-btn pen-key" data-tool-key="pen-yellow" data-tool="pen-yellow" aria-label="노랑 펜" style="padding:4px 5px; font-size:13px;"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M21.5 4.5a3.5 3.5 0 0 1 5 5L12 24l-7 2 2-7L21.5 4.5Z" fill="#EAB308" stroke="#A16207" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.5 7.5l5 5" stroke="#FEF08A" stroke-width="1.8" stroke-linecap="round"/><path d="M7 19l5 5" stroke="#FFFFFF" stroke-width="1.6"/></svg></button>
+        <button type="button" class="tool-btn pen-key" data-tool-key="pen-green" data-tool="pen-green" aria-label="초록 펜" style="padding:4px 5px; font-size:13px;"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" style="display:block;flex-shrink:0;"><path d="M21.5 4.5a3.5 3.5 0 0 1 5 5L12 24l-7 2 2-7L21.5 4.5Z" fill="#16A34A" stroke="#166534" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.5 7.5l5 5" stroke="#BBF7D0" stroke-width="1.8" stroke-linecap="round"/><path d="M7 19l5 5" stroke="#FFFFFF" stroke-width="1.6"/></svg></button>
         <button type="button" class="tool-btn" data-tool-key="dashed" id="dashedBtn" style="padding:5px 8px;">┄ 점선</button>
         <button type="button" class="tool-btn" data-tool-key="straight" id="straightBtn" style="padding:5px 8px;">─ 직선</button>
         <button type="button" class="tool-btn" data-tool-key="car-my" data-tool="car-my" aria-label="자차" title="자차" style="flex-direction:column; gap:0.6px; padding:3px 1.2px 0; width:37.2px; height:38.4px; color:#DC2626; border-width:1.2px; border-radius:10.8px;"><canvas class="tool-sprite-icon" data-tool-sprite="my" width="44" height="44" style="width:22px;height:22px;display:block;" aria-hidden="true"></canvas><span style="font-size:8px; line-height:9.2px; font-weight:500; letter-spacing:-0.02em;">자차</span></button>
@@ -1265,45 +1273,45 @@
         </label>
         <button type="button" class="tool-btn" data-tool-key="lock" id="sketchLockBtn" style="background:var(--accent); color:#FFFFFF; border-color:var(--accent); padding:5px 9px;">완료</button>
     </div>
-    <div id="stampColorPopover" role="menu" aria-label="대차 색상" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:999px; padding:5px 8px; box-shadow:0 6px 18px rgba(15,23,42,0.18); flex-direction:row; align-items:center; gap:7px;">
+    <div id="stampColorPopover" role="menu" aria-label="대차 색상" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:999px; padding:5px 8px; box-shadow:0 6px 18px rgba(15,23,42,0.18); flex-direction:row; align-items:center; justify-content:space-around; gap:0; width:298px; box-sizing:border-box;">
       <button type="button" class="stamp-col-dot" data-stamp-color="#2563EB" aria-label="파랑" title="파랑" style="width:24px; height:24px; border-radius:50%; border:0; background:#2563EB; padding:0; cursor:pointer;"></button>
+      <button type="button" class="stamp-col-dot" data-stamp-color="#EAB308" aria-label="노랑" title="노랑" style="width:24px; height:24px; border-radius:50%; border:0; background:#EAB308; padding:0; cursor:pointer;"></button>
       <button type="button" class="stamp-col-dot" data-stamp-color="#16A34A" aria-label="녹색" title="녹색" style="width:24px; height:24px; border-radius:50%; border:0; background:#16A34A; padding:0; cursor:pointer;"></button>
       <button type="button" class="stamp-col-dot" data-stamp-color="#9333EA" aria-label="보라" title="보라" style="width:24px; height:24px; border-radius:50%; border:0; background:#9333EA; padding:0; cursor:pointer;"></button>
-      <button type="button" class="stamp-col-dot" data-stamp-color="#64748B" aria-label="회색" title="회색" style="width:24px; height:24px; border-radius:50%; border:0; background:#64748B; padding:0; cursor:pointer;"></button>
     </div>
-    <div id="roadMarkingPopover" role="menu" aria-label="노면표시 종류" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:14px; padding:8px; box-shadow:0 6px 18px rgba(15,23,42,0.18); grid-template-columns:repeat(4, 60px); gap:6px;">
-      <button type="button" class="rm-opt" data-rm-kind="rm-straight" aria-label="직진" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(18 18) rotate(-90) scale(0.33)"><path d="M10 -10.5 L50 0 L10 10.5 L10 2.75 L-50 2.75 L-50 -2.75 L10 -2.75 Z" fill="#181B20"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">직진</span></button>
-      <button type="button" class="rm-opt" data-rm-kind="rm-straight-left" aria-label="직좌" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(19.94 18) rotate(-90) scale(0.33)"><path d="M50 0 L10 10.5 L10 2.75 L-50 2.75 L-50 -2.75 L-31.5 -2.75 L-25 -10.25 L-41 -10.25 L-18.5 -22.25 L2 -10.25 L-14.5 -10.25 L-19 -2.75 L10 -2.75 L10 -10.5 Z" fill="#181B20"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">직좌</span></button>
-      <button type="button" class="rm-opt" data-rm-kind="rm-straight-right" aria-label="직우" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(16.06 18) rotate(-90) scale(0.33)"><path d="M50 0 L10 -10.5 L10 -2.75 L-50 -2.75 L-50 2.75 L-31.5 2.75 L-25 10.25 L-41 10.25 L-18.5 22.25 L2 10.25 L-14.5 10.25 L-19 2.75 L10 2.75 L10 10.5 Z" fill="#181B20"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">직우</span></button>
-      <button type="button" class="rm-opt" data-rm-kind="rm-left" aria-label="좌회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(21.42 18) rotate(-90) scale(0.33)"><path d="M-50 -2.75 L22 -2.75 A5.75 5.75 0 0 0 27.75 -8.5 L27.75 -11 L11 -11 L30.5 -23.5 L50 -11 L33.25 -11 L33.25 -8.5 A11.25 11.25 0 0 1 22 2.75 L-50 2.75 Z" fill="#181B20"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">좌회전</span></button>
-      <button type="button" class="rm-opt" data-rm-kind="rm-right" aria-label="우회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(14.58 18) rotate(-90) scale(0.33)"><path d="M-50 2.75 L22 2.75 A5.75 5.75 0 0 1 27.75 8.5 L27.75 11 L11 11 L30.5 23.5 L50 11 L33.25 11 L33.25 8.5 A11.25 11.25 0 0 0 22 -2.75 L-50 -2.75 Z" fill="#181B20"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">우회전</span></button>
-      <button type="button" class="rm-opt" data-rm-kind="rm-uturn" aria-label="유턴" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(19.32 18) rotate(-90) scale(0.33)"><path d="M-10 -23 L-50 -12.25 L-10 -2 L-10 -9.5 L35 -9.5 A9.5 9.5 0 0 1 35 9.5 L-50 9.5 L-50 15 L35 15 A15 15 0 0 0 35 -15 L-10 -15 Z" fill="#181B20"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">유턴</span></button>
-      <button type="button" class="rm-opt" data-rm-kind="rm-no-straight" aria-label="직진금지" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(18 14.86) rotate(-90) scale(0.2672)"><path d="M10 -10.5 L50 0 L10 10.5 L10 2.75 L-15.5 2.75 L-15.5 -2.75 L10 -2.75 Z M-17.93 -13.14 L-41.03 16.66 L-45.57 13.14 L-22.47 -16.66 Z M-22.47 16.66 L-45.57 -13.14 L-41.03 -16.66 L-17.93 13.14 Z M-48 -2.75 L-48 2.75 L-73.5 2.75 L-73.5 -2.75 Z" fill="#181B20"/></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">직진금지</span></button>
-      <button type="button" class="rm-opt" data-rm-kind="rm-unprotected-left" aria-label="비보호 좌회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:5px 2px 4px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(18 18) rotate(-90) scale(0.24)"><g transform="translate(21.5 10.375)"><path d="M-50 -2.75 L22 -2.75 A5.75 5.75 0 0 0 27.75 -8.5 L27.75 -11 L11 -11 L30.5 -23.5 L50 -11 L33.25 -11 L33.25 -8.5 A11.25 11.25 0 0 1 22 2.75 L-50 2.75 Z" fill="#181B20"/></g><text x="-54.5" y="0" transform="rotate(90 -54.5 0)" text-anchor="middle" dominant-baseline="central" font-size="36" font-weight="800" fill="#181B20" font-family="Pretendard, 'Malgun Gothic', sans-serif">비보호</text></g></svg><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">비보호</span></button>
+    <div id="roadMarkingPopover" role="menu" aria-label="노면표시 종류" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:12px; padding:6px; box-shadow:0 6px 18px rgba(15,23,42,0.18); grid-template-columns:repeat(4, 46px); gap:4px;">
+      <button type="button" class="rm-opt" data-rm-kind="rm-straight" aria-label="직진" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.5px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(18 18) rotate(-90) scale(0.33)"><path d="M10 -10.5 L50 0 L10 10.5 L10 2.75 L-50 2.75 L-50 -2.75 L10 -2.75 Z" fill="#181B20"/></g></svg><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">직진</span></button>
+      <button type="button" class="rm-opt" data-rm-kind="rm-no-straight" aria-label="직진금지" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.5px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(18 14.86) rotate(-90) scale(0.2672)"><path d="M10 -10.5 L50 0 L10 10.5 L10 2.75 L-15.5 2.75 L-15.5 -2.75 L10 -2.75 Z M-17.93 -13.14 L-41.03 16.66 L-45.57 13.14 L-22.47 -16.66 Z M-22.47 16.66 L-45.57 -13.14 L-41.03 -16.66 L-17.93 13.14 Z M-48 -2.75 L-48 2.75 L-73.5 2.75 L-73.5 -2.75 Z" fill="#181B20"/></g></svg><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">직진금지</span></button>
+      <button type="button" class="rm-opt" data-rm-kind="rm-straight-left" aria-label="직좌" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.5px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(19.94 18) rotate(-90) scale(0.33)"><path d="M50 0 L10 10.5 L10 2.75 L-50 2.75 L-50 -2.75 L-31.5 -2.75 L-25 -10.25 L-41 -10.25 L-18.5 -22.25 L2 -10.25 L-14.5 -10.25 L-19 -2.75 L10 -2.75 L10 -10.5 Z" fill="#181B20"/></g></svg><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">직좌</span></button>
+      <button type="button" class="rm-opt" data-rm-kind="rm-straight-right" aria-label="직우" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.5px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(16.06 18) rotate(-90) scale(0.33)"><path d="M50 0 L10 -10.5 L10 -2.75 L-50 -2.75 L-50 2.75 L-31.5 2.75 L-25 10.25 L-41 10.25 L-18.5 22.25 L2 10.25 L-14.5 10.25 L-19 2.75 L10 2.75 L10 10.5 Z" fill="#181B20"/></g></svg><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">직우</span></button>
+      <button type="button" class="rm-opt" data-rm-kind="rm-left" aria-label="좌회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.5px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(21.42 18) rotate(-90) scale(0.33)"><path d="M-50 -2.75 L22 -2.75 A5.75 5.75 0 0 0 27.75 -8.5 L27.75 -11 L11 -11 L30.5 -23.5 L50 -11 L33.25 -11 L33.25 -8.5 A11.25 11.25 0 0 1 22 2.75 L-50 2.75 Z" fill="#181B20"/></g></svg><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">좌회전</span></button>
+      <button type="button" class="rm-opt" data-rm-kind="rm-right" aria-label="우회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.5px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(14.58 18) rotate(-90) scale(0.33)"><path d="M-50 2.75 L22 2.75 A5.75 5.75 0 0 1 27.75 8.5 L27.75 11 L11 11 L30.5 23.5 L50 11 L33.25 11 L33.25 8.5 A11.25 11.25 0 0 0 22 -2.75 L-50 -2.75 Z" fill="#181B20"/></g></svg><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">우회전</span></button>
+      <button type="button" class="rm-opt" data-rm-kind="rm-uturn" aria-label="유턴" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.5px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(19.32 18) rotate(-90) scale(0.33)"><path d="M-10 -23 L-50 -12.25 L-10 -2 L-10 -9.5 L35 -9.5 A9.5 9.5 0 0 1 35 9.5 L-50 9.5 L-50 15 L35 15 A15 15 0 0 0 35 -15 L-10 -15 Z" fill="#181B20"/></g></svg><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">유턴</span></button>
+      <button type="button" class="rm-opt" data-rm-kind="rm-unprotected-left" aria-label="비보호 좌회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.5px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><svg width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(18 18) rotate(-90) scale(0.24)"><g transform="translate(21.5 10.375)"><path d="M-50 -2.75 L22 -2.75 A5.75 5.75 0 0 0 27.75 -8.5 L27.75 -11 L11 -11 L30.5 -23.5 L50 -11 L33.25 -11 L33.25 -8.5 A11.25 11.25 0 0 1 22 2.75 L-50 2.75 Z" fill="#181B20"/></g><text x="-54.5" y="0" transform="rotate(90 -54.5 0)" text-anchor="middle" dominant-baseline="central" font-size="36" font-weight="800" fill="#181B20" font-family="Pretendard, 'Malgun Gothic', sans-serif">비보호</text></g></svg><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">비보호</span></button>
     </div>
-    <div id="signalPopover" role="menu" aria-label="신호등 종류" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:14px; padding:8px; box-shadow:0 6px 18px rgba(15,23,42,0.18); grid-template-columns:repeat(3, 84px); gap:6px;">
-      <button type="button" class="sig-opt" data-sig-kind="sig-red" aria-label="적색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_red" width="104" height="34" style="width:52px;height:17px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">적색</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-yellow" aria-label="황색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_yellow" width="104" height="34" style="width:52px;height:17px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">황색</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-green" aria-label="녹색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_green" width="104" height="34" style="width:52px;height:17px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">녹색</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-left" aria-label="좌회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_left" width="104" height="26" style="width:52px;height:13px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">좌회전</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-straight-left" aria-label="직좌" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_straight_left" width="104" height="26" style="width:52px;height:13px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">직좌</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-blink-red" aria-label="적색점멸" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_flash_red" width="74" height="34" style="width:37px;height:17px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">적색점멸</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-blink-yellow" aria-label="황색점멸" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_flash_yellow" width="74" height="34" style="width:37px;height:17px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">황색점멸</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-ped-red" aria-label="적색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_ped_red" width="24" height="44" style="width:12px;height:22px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">적색</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-ped-green" aria-label="녹색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:22px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_ped_green" width="24" height="44" style="width:12px;height:22px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">녹색</span></button>
-      <button type="button" class="sig-opt" data-sig-kind="sig-unprotected-left" aria-label="비보호" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 2px 5px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; cursor:pointer; line-height:1; grid-column:2;"><span style="height:26px; display:flex; align-items:center; justify-content:center;"><svg width="26" height="26" viewBox="0 0 34 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="translate(17 20) scale(0.54)"><rect x="-31" y="-37" width="62" height="74" rx="8" fill="#1D4ED8"/><rect x="-27.5" y="-33.5" width="55" height="67" rx="5" fill="none" stroke="#FFFFFF" stroke-width="2.2"/><path d="M10 8 L10 -17 A2 2 0 0 0 8 -19 L-7 -19 L-7 -13 L-26 -23 L-7 -33 L-7 -27 L8 -27 A10 10 0 0 1 18 -17 L18 8 Z" fill="#FFFFFF"/><text x="0" y="20" text-anchor="middle" dominant-baseline="central" font-size="18.5" font-weight="800" fill="#FFFFFF" font-family="Pretendard, 'Malgun Gothic', sans-serif">비보호</text></g></svg></span><span style="font-size:11px; font-weight:700; color:#334155; white-space:nowrap;">비보호</span></button>
+    <div id="signalPopover" role="menu" aria-label="신호등 종류" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:12px; padding:6px; box-shadow:0 6px 18px rgba(15,23,42,0.18); grid-template-columns:repeat(5, 54px); gap:4px;">
+      <button type="button" class="sig-opt" data-sig-kind="sig-green" aria-label="녹색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_green" width="104" height="34" style="width:40px;height:13px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">녹색</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-yellow" aria-label="황색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_yellow" width="104" height="34" style="width:40px;height:13px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">황색</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-red" aria-label="적색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_red" width="104" height="34" style="width:40px;height:13px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">적색</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-straight-left" aria-label="직좌" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_straight_left" width="104" height="26" style="width:40px;height:10px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">직좌</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-left" aria-label="좌회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_left" width="104" height="26" style="width:40px;height:10px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">좌회전</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-blink-yellow" aria-label="황점멸" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_flash_yellow" width="74" height="34" style="width:28px;height:13px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">황점멸</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-blink-red" aria-label="적점멸" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_flash_red" width="74" height="34" style="width:28px;height:13px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">적점멸</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-ped-green" aria-label="보행자 녹색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_ped_green" width="24" height="44" style="width:9px;height:16px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">보행녹</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-ped-red" aria-label="보행자 적색" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:16px; display:flex; align-items:center; justify-content:center;"><canvas class="sig-prev-canvas" data-sig-prev="sig_ped_red" width="24" height="44" style="width:9px;height:16px;display:block;" aria-hidden="true"></canvas></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">보행적</span></button>
+      <button type="button" class="sig-opt" data-sig-kind="sig-unprotected-left" aria-label="비보호 좌회전" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><span style="height:19px; display:flex; align-items:center; justify-content:center;"><svg width="14" height="17" viewBox="0 0 34 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="translate(17 20) scale(0.54)"><rect x="-31" y="-37" width="62" height="74" rx="8" fill="#1D4ED8"/><rect x="-27.5" y="-33.5" width="55" height="67" rx="5" fill="none" stroke="#FFFFFF" stroke-width="2.2"/><path d="M10 8 L10 -17 A2 2 0 0 0 8 -19 L-7 -19 L-7 -13 L-26 -23 L-7 -33 L-7 -27 L8 -27 A10 10 0 0 1 18 -17 L18 8 Z" fill="#FFFFFF"/><text x="0" y="20" text-anchor="middle" dominant-baseline="central" font-size="18.5" font-weight="800" fill="#FFFFFF" font-family="Pretendard, 'Malgun Gothic', sans-serif">비보호</text></g></svg></span><span style="font-size:9px; font-weight:700; color:#334155; white-space:nowrap;">비보호</span></button>
     </div>
-    <div id="vehicleStampPopover" role="menu" aria-label="차량 모형 종류" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:12px; padding:6px; box-shadow:0 6px 18px rgba(15,23,42,0.18); grid-template-columns:repeat(4, 56px); gap:4px;">
-      <button type="button" class="veh-opt" data-row="1" data-veh-kind="my" aria-label="승용" style="grid-row:1; grid-column:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="my" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">승용</span></button>
-      <button type="button" class="veh-opt" data-row="1" data-veh-kind="suv" aria-label="SUV" style="grid-row:1; grid-column:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="suv" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">SUV</span></button>
-      <button type="button" class="veh-opt" data-row="1" data-veh-kind="van" aria-label="승합" style="grid-row:1; grid-column:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="van" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">승합</span></button>
-      <button type="button" class="veh-opt" data-row="1" data-veh-kind="porter" aria-label="포터" style="grid-row:1; grid-column:4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="porter" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">포터</span></button>
-      <button type="button" class="veh-opt" data-row="2" data-veh-kind="taxi" aria-label="택시" style="grid-row:2; grid-column:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="taxi" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">택시</span></button>
-      <button type="button" class="veh-opt" data-row="2" data-veh-kind="bus" aria-label="버스" style="grid-row:2; grid-column:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="bus" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">버스</span></button>
-      <button type="button" class="veh-opt" data-row="2" data-veh-kind="dump" aria-label="덤프" style="grid-row:2; grid-column:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="dump" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">덤프</span></button>
-      <button type="button" class="veh-opt" data-row="3" data-veh-kind="moto" aria-label="이륜차" style="grid-row:3; grid-column:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="moto" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">이륜</span></button>
-      <button type="button" class="veh-opt" data-row="3" data-veh-kind="bike" aria-label="자전거" style="grid-row:3; grid-column:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="bike" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">자전거</span></button>
-      <button type="button" class="veh-opt" data-row="3" data-veh-kind="ped" aria-label="보행자" style="grid-row:3; grid-column:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 2px 2.5px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="ped" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">보행자</span></button>
+    <div id="vehicleStampPopover" role="menu" aria-label="차량 모형 종류" style="display:none; position:fixed; z-index:46; background:#fff; border:1px solid #CBD5E1; border-radius:12px; padding:6px; box-shadow:0 6px 18px rgba(15,23,42,0.18); grid-template-columns:repeat(5, 54px); gap:4px;">
+      <button type="button" class="veh-opt" data-row="1" data-veh-kind="my" aria-label="승용" style="grid-row:1; grid-column:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="my" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">승용</span></button>
+      <button type="button" class="veh-opt" data-row="1" data-veh-kind="suv" aria-label="SUV" style="grid-row:1; grid-column:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="suv" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">SUV</span></button>
+      <button type="button" class="veh-opt" data-row="1" data-veh-kind="van" aria-label="승합" style="grid-row:1; grid-column:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="van" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">승합</span></button>
+      <button type="button" class="veh-opt" data-row="1" data-veh-kind="porter" aria-label="포터" style="grid-row:1; grid-column:4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="porter" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">포터</span></button>
+      <button type="button" class="veh-opt" data-row="1" data-veh-kind="taxi" aria-label="택시" style="grid-row:1; grid-column:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="taxi" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">택시</span></button>
+      <button type="button" class="veh-opt" data-row="2" data-veh-kind="bus" aria-label="버스" style="grid-row:2; grid-column:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="bus" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">버스</span></button>
+      <button type="button" class="veh-opt" data-row="2" data-veh-kind="dump" aria-label="덤프" style="grid-row:2; grid-column:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="dump" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">덤프</span></button>
+      <button type="button" class="veh-opt" data-row="2" data-veh-kind="moto" aria-label="이륜차" style="grid-row:2; grid-column:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="moto" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">이륜</span></button>
+      <button type="button" class="veh-opt" data-row="2" data-veh-kind="bike" aria-label="자전거" style="grid-row:2; grid-column:4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="bike" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">자전거</span></button>
+      <button type="button" class="veh-opt" data-row="2" data-veh-kind="ped" aria-label="보행자" style="grid-row:2; grid-column:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:2.5px 1px; border:1px solid #E2E8F0; border-radius:9px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="ped" width="56" height="56" style="width:28px;height:28px;display:block;" aria-hidden="true"></canvas><span style="font-size:9.5px; font-weight:700; color:#334155; white-space:nowrap;">보행자</span></button>
     </div>
     <div class="canvas-wrap">
       <canvas id="sketchCanvas" width="1056" height="936"></canvas>
@@ -2740,6 +2748,15 @@ window.__VEH_SPRITE_DATA = {
   let viewPanStart = null;          // { clientX, clientY, panX, panY, px, py }
   let viewPanMoved = false;
   let viewTransformTimer = null;
+  // 2026-12-26: 실시간 해상도 보정(자동 벡터 재렌더)
+  //  · 핀치/이동 '중'에는 CSS transform 으로 부드럽게 보여 주고,
+  //  · 손을 떼어 배율·위치가 확정되면 즉시 CSS transform 을 none 으로 내리고
+  //    캔버스 비트맵을 '뷰포트 크기 × 배율'로 다시 잡아 월드 좌표를 벡터로 직접 그린다(300%에서도 선·글씨 칼선명).
+  //  · 100% 기본 상태에서는 기존처럼 1056×936 캔버스를 그대로 쓴다.
+  const SKETCH_W = 1056;
+  const SKETCH_H = 936;
+  let liveViewActive = false;        // true면 캔버스가 뷰포트를 꽉 채우고 viewRenderMatrix 로 월드→비트맵 변환
+  let viewRenderMatrix = null;       // {a, d, e, f} — renderSketch 시작 시 ctx 에 적용(실시간·내보내기 공용)
 
   // 횡단보도 양 끝 수동 길이/각도 조절 핸들 (선택 중일 때만 표시·드래그 가능)
   const CROSSWALK_HANDLE_RADIUS = 16;       // 시각 반경(캔버스 좌표)
@@ -3906,8 +3923,8 @@ window.__VEH_SPRITE_DATA = {
   function getCarRotateHandleMetrics(item) {
     const kind = vehicleKindOf(item);
     const au = sketchUserScale * getSketchVehicleScale();
-    const rectW = canvas.getBoundingClientRect().width || canvas.offsetWidth || 1;
-    const logicalPerCss = (canvas.width || 1056) / rectW;   // 1 CSS px 이 몇 논리 px 인지(확대 배율 포함)
+    const css = sketchCssSize();
+    const logicalPerCss = SKETCH_W / ((css.w || 1) * viewZoom);   // 1 CSS px 이 몇 논리 px 인지(확대 배율 포함)
     const halfLen = getCarArrowHalfLen(kind) * au;
     const gap = 20 * au;
     const R = Math.max(12 * au, 8 * logicalPerCss);          // 보이는 반지름(확대·축소해도 화면상 최소 8px)
@@ -3964,8 +3981,15 @@ window.__VEH_SPRITE_DATA = {
   }
 
   function renderSketch(showSelection = true) {
+    // 비트맵 전체를 흰색으로 비운 뒤, 화면(실시간 확대·축소) 또는 내보내기 변환 행렬을 적용한다.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+    if (viewRenderMatrix) ctx.setTransform(viewRenderMatrix.a, 0, 0, viewRenderMatrix.d, viewRenderMatrix.e, viewRenderMatrix.f);
 
     // Draw background / photo items first
     sceneItems.forEach(item => {
@@ -3973,12 +3997,12 @@ window.__VEH_SPRITE_DATA = {
         const img = getCachedImage(item.src, () => renderSketch(showSelection));
         if (img.complete && img.naturalWidth > 0) {
           if (item.type === 'bg') {
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, SKETCH_W, SKETCH_H);
           } else {
-            const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+            const scale = Math.min(SKETCH_W / img.width, SKETCH_H / img.height);
             const dw = img.width * scale;
             const dh = img.height * scale;
-            ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+            ctx.drawImage(img, (SKETCH_W - dw) / 2, (SKETCH_H - dh) / 2, dw, dh);
           }
         }
       }
@@ -4162,8 +4186,8 @@ window.__VEH_SPRITE_DATA = {
           const sideDist = (kind === 'bus' ? 48 : 44) * SKETCH_ARROW_SCALE * au;
           const edgePadX = Math.round(36 * SKETCH_ARROW_SCALE * au);
           const edgePadY = Math.round(20 * SKETCH_ARROW_SCALE * au);
-          const lx = Math.max(edgePadX, Math.min(canvas.width - edgePadX, b.x + px * sideDist));
-          const ly = Math.max(edgePadY, Math.min(canvas.height - edgePadY, b.y + py * sideDist));
+          const lx = Math.max(edgePadX, Math.min(SKETCH_W - edgePadX, b.x + px * sideDist));
+          const ly = Math.max(edgePadY, Math.min(SKETCH_H - edgePadY, b.y + py * sideDist));
           ctx.font = '700 ' + Math.round(18 * SKETCH_ARROW_SCALE * au) + 'px Pretendard, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -4243,9 +4267,10 @@ window.__VEH_SPRITE_DATA = {
       ctx.restore();
     }
     function drawStrokeRun(startIdx) {
-      // 확대·축소 구도로 내보내기(오프라인 재렌더) 중이고 지우개 항목이 없으면
-      // 레이어 비트맵(1056×936)을 거치지 않고 변환된 ctx에 바로 벡터로 그려 확대 시에도 선이 칼같이 유지된다.
-      if (viewExportActive && !sceneItems.some(it => it && it.type === 'erase')) {
+      // 확대·축소 구도로 내보내기(오프라인 재렌더) 또는 실시간 해상도 보정(핀치 확정 후 벡터 재렌더) 중이고
+      // 지우개 항목이 없으면 레이어 비트맵을 거치지 않고 변환된 ctx 에 바로 벡터로 그려 확대 시에도 선이 칼같이 유지된다.
+      const vectorView = viewExportActive || liveViewActive;
+      if (vectorView && !sceneItems.some(it => it && it.type === 'erase')) {
         let jd = startIdx;
         while (jd < sceneItems.length && (sceneItems[jd].type === 'stroke' || sceneItems[jd].type === 'erase')) {
           if (sceneItems[jd].type === 'stroke') drawStrokePath(ctx, sceneItems[jd], false);
@@ -4253,7 +4278,13 @@ window.__VEH_SPRITE_DATA = {
         }
         return jd;
       }
-      layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
+      // 레이어 캔버스도 현재 화면(변환 행렬)과 같은 해상도로 그려 확대·축소 시 선명도를 유지한다
+      const lw = canvas.width, lh = canvas.height;
+      if (layerCanvas.width !== lw) layerCanvas.width = lw;
+      if (layerCanvas.height !== lh) layerCanvas.height = lh;
+      layerCtx.setTransform(1, 0, 0, 1, 0, 0);
+      layerCtx.clearRect(0, 0, lw, lh);
+      if (viewRenderMatrix) layerCtx.setTransform(viewRenderMatrix.a, 0, 0, viewRenderMatrix.d, viewRenderMatrix.e, viewRenderMatrix.f);
       let j = startIdx;
       while (j < sceneItems.length && (sceneItems[j].type === 'stroke' || sceneItems[j].type === 'erase')) {
         if (sceneItems[j].type === 'stroke') {
@@ -4269,7 +4300,10 @@ window.__VEH_SPRITE_DATA = {
           drawStrokePath(layerCtx, sceneItems[k], true);
         }
       }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(layerCanvas, 0, 0);
+      ctx.restore();
       return j;
     }
     const isModelItem = (it) => it && (it.type === 'car' || it.type === 'text');
@@ -4336,26 +4370,103 @@ window.__VEH_SPRITE_DATA = {
       return canvas;
     }
     const out = document.createElement('canvas');
-    out.width = canvas.width;
-    out.height = canvas.height;
+    out.width = SKETCH_W;
+    out.height = SKETCH_H;
     const octx = out.getContext('2d');
-    octx.fillStyle = '#FFFFFF';
-    octx.fillRect(0, 0, out.width, out.height);
-    // 화면 CSS px/논리 px 비율: 화면에 보이는 뷰포트 좌상단이 논리 좌표 -pan/(zoom*cssScale)
-    const cssW = canvas.offsetWidth || out.width;
-    const cssScale = cssW / out.width;
+    // 화면 CSS px ↔ 논리 px 비율: 실제 캔버스 요소의 레이아웃 CSS 크기(100% 배치)
+    const css = sketchCssSize();
     const z = viewZoom;
-    octx.setTransform(z, 0, 0, z, viewPanX / cssScale, viewPanY / cssScale);
-    const savedCanvas = canvas, savedCtx = ctx;
-    canvas = out; ctx = octx; viewExportActive = true;
+    const prevMatrix = viewRenderMatrix;
+    const savedCanvas = canvas, savedCtx = ctx, savedLive = liveViewActive;
+    canvas = out; ctx = octx; viewExportActive = true; liveViewActive = false;
+    viewRenderMatrix = {
+      a: z * out.width / SKETCH_W,
+      d: z * out.height / SKETCH_H,
+      e: viewPanX * out.width / (css.w || 1),
+      f: viewPanY * out.height / (css.h || 1)
+    };
     try {
       renderSketch(showSelection);
     } finally {
-      canvas = savedCanvas; ctx = savedCtx; viewExportActive = false;
+      canvas = savedCanvas; ctx = savedCtx; viewExportActive = false; liveViewActive = savedLive; viewRenderMatrix = prevMatrix;
     }
     return out;
   }
   window.__renderSketchViewExport = renderSketchViewExport;   // 검증용
+
+  // ── 약도 화면 실시간 벡터 재렌더(해상도 보정) 도우미 ─────────────────────
+  //  핀치·이동이 확정되면 CSS transform 을 none 으로 내리고, 캔버스 비트맵을 뷰포트 CSS 크기 × 배율로 잡은 뒤
+  //  world(1056×936) → 비트맵 변환 행렬로 도로·모양·글씨·스프라이트를 벡터로 다시 그린다.
+  function sketchCssSize() {
+    return { w: canvas.clientWidth || SKETCH_W, h: canvas.clientHeight || SKETCH_H };
+  }
+  function sketchLivePixelRatio(css) {
+    const dpr = window.devicePixelRatio || 1;
+    let P = Math.min(4, Math.max(3.5, dpr * 1.5));
+    P = Math.max(P, SKETCH_W / (css.w || SKETCH_W));   // 100% 비트맵(1056)보다 촘촘하게
+    if (css.w * P > 2200) P = 2200 / css.w;            // 메모리 상한
+    return P;
+  }
+  function enterSketchLiveView() {
+    if (!isSketchViewModified()) { exitSketchLiveView(); return; }
+    const css = sketchCssSize();
+    const P = sketchLivePixelRatio(css);
+    const bw = Math.round(css.w * P), bh = Math.round(css.h * P);
+    liveViewActive = true;
+    viewRenderMatrix = null;
+    if (canvas.width !== bw) canvas.width = bw;
+    if (canvas.height !== bh) canvas.height = bh;
+    canvas.style.transition = 'none';
+    canvas.style.transform = 'none';
+    canvas.classList.toggle('view-zoomed', isSketchViewZoomed());
+    // 비트맵 px / CSS px = canvas.width / css.w (bw 를 정수로 반올림한 실제 비율)
+    const p = canvas.width / (css.w || 1);
+    viewRenderMatrix = {
+      a: p * viewZoom * (css.w / SKETCH_W),
+      d: p * viewZoom * (css.h / SKETCH_H),
+      e: p * viewPanX,
+      f: p * viewPanY
+    };
+    renderSketch(true);
+  }
+  function exitSketchLiveView() {
+    if (!liveViewActive) return false;
+    liveViewActive = false;
+    viewRenderMatrix = null;
+    if (canvas.width !== SKETCH_W) canvas.width = SKETCH_W;
+    if (canvas.height !== SKETCH_H) canvas.height = SKETCH_H;
+    renderSketch(true);
+    return true;
+  }
+  // 핀치·화면 이동 '시작' — 지금과 똑같은 구도를 CSS transform 모드로 넘긴다(손가락 움직임 중엔 부드럽게)
+  function beginSketchViewGesture() {
+    if (!liveViewActive) return;
+    liveViewActive = false;
+    viewRenderMatrix = null;
+    if (canvas.width !== SKETCH_W) canvas.width = SKETCH_W;
+    if (canvas.height !== SKETCH_H) canvas.height = SKETCH_H;
+    renderSketch(true);
+    applySketchViewTransform(false);
+  }
+  // 핀치·화면 이동 '확정' — 손을 떼면 즉시 벡터 재렌더(자동 해상도 보정)로 전환
+  function settleSketchView() {
+    if (isPinching || viewPanning) return;
+    if (sketchTouchPointers.size > 0) return;
+    if (isSketchViewModified()) {
+      if (!liveViewActive) enterSketchLiveView();
+    } else if (liveViewActive) {
+      exitSketchLiveView();
+      applySketchViewTransform(false);
+    }
+  }
+  window.__sketchLive = function () { return { live: liveViewActive, matrix: viewRenderMatrix, zoom: viewZoom, panX: viewPanX, panY: viewPanY, w: canvas.width, h: canvas.height, css: sketchCssSize() }; };   // 검증용
+  // 화면 폭/방향이 바뀌면 실시간 해상도 보정 캔버스 크기도 새 레이아웃에 맞춰 다시 잡는다
+  let liveResizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (!liveViewActive) return;
+    clearTimeout(liveResizeTimer);
+    liveResizeTimer = setTimeout(() => { if (liveViewActive) enterSketchLiveView(); }, 140);
+  });
 
   function saveSketch() {
     try {
@@ -4399,8 +4510,8 @@ window.__VEH_SPRITE_DATA = {
     pts[idx] = { x: roundSketch2(p.x + dx * t), y: roundSketch2(p.y + dy * t) };
   }
   function applySketchScaleRatio(ratio) {
-    const cw = canvas.width || 1056;
-    const ch = canvas.height || 936;
+    const cw = SKETCH_W;
+    const ch = SKETCH_H;
     const cx = cw / 2, cy = ch / 2;
     const sp = (p) => ({ x: roundSketch2(cx + (p.x - cx) * ratio), y: roundSketch2(cy + (p.y - cy) * ratio) });
     sceneItems.forEach(item => {
@@ -4568,8 +4679,8 @@ window.__VEH_SPRITE_DATA = {
     'sig-blink-yellow': 'sig_flash_yellow', 'sig-blink': 'sig_flash_yellow',
     'sig-ped-red': 'sig_ped_red', 'sig-ped-green': 'sig_ped_green'
   };
-  // 신호등 스프라이트 공통 표시 단위: 원본 픽셀 1px → 캔버스 0.38u (3구 171px → 65u)
-  const SIG_SPRITE_UNIT = 0.38;
+  // 신호등 스프라이트 공통 표시 단위: 원본 픽셀 1px → 캔버스 0.418u (3구 171px → 71.5u) — 2026-12-26 사용자 요청으로 0.38 에서 1.1배 확대
+  const SIG_SPRITE_UNIT = 0.418;
   const VEH_SPRITE_IMG = {};
   const VEH_SPRITE_RECOLOR_CACHE = new Map();
   let vehSpriteRerenderScheduled = false;
@@ -4618,10 +4729,13 @@ window.__VEH_SPRITE_DATA = {
       ctx.clearRect(0, 0, w, h);
       let src = null;
       if (key === 'sig') {
-        src = vehSpriteImg('sig_red');
+        src = vehSpriteImg('sig_green');   // 2026-12-26: 툴바 신호등 대표 아이콘 = 녹색 3구 신호등(수평 0.0°)
       } else if (key === 'ot') {
         let colHex = VEH_BADGE_OT;
-        try { colHex = vhParseHex(otStampColor) ? String(otStampColor).toUpperCase() : VEH_BADGE_OT; } catch (e) {}
+        try {
+          const raw = vhParseHex(otStampColor) ? String(otStampColor).toUpperCase() : VEH_BADGE_OT;
+          colHex = VEHICLE_DISPLAY_COLORS[raw] || raw;
+        } catch (e) {}
         src = (!vehIsDefaultOtBlue(colHex) && vehGetRecoloredSprite('ot', colHex)) || vehSpriteImg('ot');
       } else {
         src = vehSpriteImg('my');
@@ -4717,7 +4831,9 @@ window.__VEH_SPRITE_DATA = {
     if (!img || !img.complete || !img.naturalWidth) return;
     let src = img, sw = img.naturalWidth, sh = img.naturalHeight;
     if (side === 'ot' && spriteKey !== 'ped') {
-      const colHex = vhParseHex(customColor) ? String(customColor).toUpperCase() : VEH_BADGE_OT;
+      const rawHex = vhParseHex(customColor) ? String(customColor).toUpperCase() : VEH_BADGE_OT;
+      // 노랑(#EAB308)은 흰 '대차' 글씨가 읽히도록 진한 황금색(#CA8A04)으로 배지를 칠한다
+      const colHex = VEHICLE_DISPLAY_COLORS[rawHex] || rawHex;
       if (!vehIsDefaultOtBlue(colHex)) {
         const rc = vehGetRecoloredSprite(spriteKey, colHex);
         if (rc) { src = rc; sw = rc.width; sh = rc.height; }
@@ -5383,18 +5499,20 @@ window.__VEH_SPRITE_DATA = {
     c.restore();
   }
   function vhDrawSignalStamp(c, cx, cy, angleRad, kind, isSelected) {
-    // 비보호 좌회전 표지(329) — 파란 사각 표지 + 흰 좌회전 화살표 + '비보호'
+    // 비보호 좌회전 표지(329) — 파란 사각 표지 + 흰 좌회전 화살표 + '비보호' (2026-12-26: 신호등 1.1배 확대에 맞춰 같이 1.1배)
     if (kind === 'sig-unprotected-left') {
       const w = 62, h = 74;
+      const SIG_UNPROTECTED_SCALE = 1.1;
       if (isSelected) {
         c.save();
         c.strokeStyle = '#F59E0B'; c.lineWidth = 3; c.setLineDash([8, 6]);
-        c.beginPath(); c.arc(cx, cy, 50, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(cx, cy, 50 * SIG_UNPROTECTED_SCALE, 0, Math.PI * 2); c.stroke();
         c.restore();
       }
       c.save();
       c.translate(cx, cy);
       c.rotate(angleRad + Math.PI / 2);
+      c.scale(SIG_UNPROTECTED_SCALE, SIG_UNPROTECTED_SCALE);
       c.fillStyle = 'rgba(15, 23, 42, 0.16)';
       c.beginPath(); c.roundRect(-w / 2 + 2, -h / 2 + 3, w, h, 10); c.fill();
       c.fillStyle = '#1D4ED8';
@@ -5498,10 +5616,41 @@ window.__VEH_SPRITE_DATA = {
   }
 
 
+  // 2026-12-26: 예전 버전에서 그린 저장 약도의 도로(직선·사거리·T자) 끝이 옛 여백(pad=34)에서 멈춰 있으면
+  // 최소 축소(0.6×)에서도 화면 끝까지 이어지도록 한 번만 바깥으로 연장해 준다(도로 생성기와 같은 규칙).
+  function migrateSketchRoadOverscan() {
+    try {
+      if (localStorage.getItem(PREFIX + 'sketch_road_overscan_v1') === '1') return;
+      localStorage.setItem(PREFIX + 'sketch_road_overscan_v1', '1');
+      const cw = SKETCH_W, ch = SKETCH_H, pad = 34;
+      const RD_L = -800, RD_R = cw + 800, RD_T = -700, RD_B = ch + 700;
+      let changed = false;
+      sceneItems.forEach(it => {
+        if (!it || it.type !== 'stroke' || !it.straight || it.isParking || !Array.isArray(it.points)) return;
+        if (it.points.length < 2 || it.points.length > 3) return;
+        if (it.color !== '#181B20' && it.color !== '#EAB308') return;
+        const pts = it.points;
+        const ext = (idx) => {
+          const p = pts[idx];
+          const nb = idx === 0 ? pts[1] : pts[pts.length - 2];
+          if (!p || !nb) return;
+          if (Math.abs(p.x - nb.x) < 0.01 && (Math.abs(p.y - pad) < 0.01 || Math.abs(p.y - (ch - pad)) < 0.01)) {
+            p.y = (p.y <= pad) ? RD_T : RD_B; changed = true;
+          } else if (Math.abs(p.y - nb.y) < 0.01 && (Math.abs(p.x - pad) < 0.01 || Math.abs(p.x - (cw - pad)) < 0.01)) {
+            p.x = (p.x <= pad) ? RD_L : RD_R; changed = true;
+          }
+        };
+        ext(0); ext(pts.length - 1);
+      });
+      if (changed) saveSketch();
+    } catch (e) {}
+  }
+
   // Restore sketch (new sceneItems format, or migrate legacy ink/cars)
   const savedScene = localStorage.getItem(PREFIX + 'sketch_scene');
   if (savedScene) {
     try { sceneItems = JSON.parse(savedScene) || []; } catch (e) { sceneItems = []; }
+    migrateSketchRoadOverscan();
     renderSketch();
   } else {
     const savedInk = localStorage.getItem(PREFIX + 'sketch_ink') || localStorage.getItem(PREFIX + 'sketch');
@@ -5660,14 +5809,79 @@ window.__VEH_SPRITE_DATA = {
 
   applySketchLockUI();
 
-  function getPos(e) {
+  function sketchClientToWorld(clientX, clientY) {
+    // 화면 CSS 좌표 → 월드(1056×936) 좌표.
+    //  · 실시간 해상도 보정(live) 모드: 캔버스가 뷰포트를 꽉 채우므로 rect 가 곧 뷰포트. 화면 = pan + zoom·s·world
+    //  · CSS transform 모드(핀치·이동 중): rect 가 이미 translate·scale 된 박스라 rect.left - pan 이 뷰포트 좌상단
     const rect = canvas.getBoundingClientRect();
+    let originX, originY, cssW, cssH;
+    if (liveViewActive) {
+      originX = rect.left; originY = rect.top;
+      cssW = rect.width || 1; cssH = rect.height || 1;
+    } else {
+      originX = rect.left - viewPanX; originY = rect.top - viewPanY;
+      cssW = (rect.width || 1) / viewZoom; cssH = (rect.height || 1) / viewZoom;
+    }
+    return {
+      x: (clientX - originX - viewPanX) * SKETCH_W / (cssW * viewZoom),
+      y: (clientY - originY - viewPanY) * SKETCH_H / (cssH * viewZoom)
+    };
+  }
+  function getPos(e) {
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return sketchClientToWorld(clientX, clientY);
+  }
+  // 약도가 실제로 보이는 화면 사각형 (wrap 안에 잘린 영역 ∩ window)
+  function sketchViewportClientRect() {
+    const wr = sketchWrap.getBoundingClientRect();
+    const x0 = wr.left + sketchWrap.clientLeft, y0 = wr.top + sketchWrap.clientTop;
+    const x1 = x0 + sketchWrap.clientWidth, y1 = y0 + sketchWrap.clientHeight;
     return {
-      x: (clientX - rect.left) * (canvas.width / rect.width),
-      y: (clientY - rect.top) * (canvas.height / rect.height)
+      left: Math.max(0, x0), top: Math.max(0, y0),
+      right: Math.min(window.innerWidth, x1), bottom: Math.min(window.innerHeight, y1)
     };
+  }
+  // 지금 열려 있는 모형 팝오버(자차·대차·신호등·노면표시 + 색상표)의 화면 영역 합집합
+  function getSketchOpenPopoverRect() {
+    let rect = null;
+    [vehicleStampPopover, stampColorPopover, signalPopover, roadMarkingPopover].forEach(el => {
+      if (!el) return;
+      if (getComputedStyle(el).display === 'none') return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return;
+      rect = rect
+        ? { left: Math.min(rect.left, r.left), top: Math.min(rect.top, r.top), right: Math.max(rect.right, r.right), bottom: Math.max(rect.bottom, r.bottom) }
+        : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    });
+    return rect;
+  }
+  // 모형 소환 위치: 열린 팝오버가 약도를 가리면 팝오버를 피한 '가장 넓은 보이는 영역'의 한가운데(화면 좌표)
+  function getSketchSpawnCenterClient() {
+    const vis = sketchViewportClientRect();
+    const visCX = (vis.left + vis.right) / 2, visCY = (vis.top + vis.bottom) / 2;
+    const pop = getSketchOpenPopoverRect();
+    if (!pop) return { x: visCX, y: visCY };
+    const ix0 = Math.max(vis.left, pop.left), ix1 = Math.min(vis.right, pop.right);
+    const iy0 = Math.max(vis.top, pop.top), iy1 = Math.min(vis.bottom, pop.bottom);
+    if (ix1 <= ix0 || iy1 <= iy0) return { x: visCX, y: visCY };   // 약도와 겹치지 않으면 기본 중앙
+    const pad = 6;
+    const cands = [
+      { left: vis.left, right: vis.right, top: iy1 + pad, bottom: vis.bottom },   // 팝오버 아래
+      { left: vis.left, right: vis.right, top: vis.top, bottom: iy0 - pad },      // 팝오버 위
+      { left: vis.left, right: ix0 - pad, top: vis.top, bottom: vis.bottom },     // 팝오버 왼쪽
+      { left: ix1 + pad, right: vis.right, top: vis.top, bottom: vis.bottom }       // 팝오버 오른쪽
+    ].map(c => ({ rect: c, w: c.right - c.left, h: c.bottom - c.top }))
+      .filter(c => c.w >= 48 && c.h >= 48)
+      .sort((a, b) => (b.w * b.h) - (a.w * a.h));
+    if (!cands.length) return { x: visCX, y: visCY };
+    const r = cands[0].rect;
+    return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+  }
+  function getSketchSpawnCenterWorld() {
+    const c = getSketchSpawnCenterClient();
+    const w = sketchClientToWorld(c.x, c.y);
+    return { x: Math.round(w.x), y: Math.round(w.y) };
   }
 
   // ── 약도 화면(뷰포트) 두 손가락 핀치 줌 + 이동 · 1탭 100% 복귀 ──
@@ -5703,7 +5917,8 @@ window.__VEH_SPRITE_DATA = {
     } else {
       canvas.style.transition = 'none';
     }
-    canvas.style.transform = 'translate(' + viewPanX.toFixed(2) + 'px, ' + viewPanY.toFixed(2) + 'px) scale(' + viewZoom.toFixed(4) + ')';
+    // 실시간 해상도 보정 모드에서는 CSS transform 을 쓰지 않는다(비트맵에 직접 변환 행렬)
+    canvas.style.transform = liveViewActive ? 'none' : ('translate(' + viewPanX.toFixed(2) + 'px, ' + viewPanY.toFixed(2) + 'px) scale(' + viewZoom.toFixed(4) + ')');
     const zoomed = isSketchViewZoomed();
     canvas.classList.toggle('view-zoomed', zoomed);
     if (sketchZoomResetBtn) {
@@ -5715,6 +5930,7 @@ window.__VEH_SPRITE_DATA = {
     }
   }
   function resetSketchView(animate) {
+    const wasLive = liveViewActive;
     viewZoom = 1;
     viewPanX = 0;
     viewPanY = 0;
@@ -5723,7 +5939,15 @@ window.__VEH_SPRITE_DATA = {
     viewPanning = false;
     viewPanStart = null;
     viewPanMoved = false;
+    if (wasLive) {
+      // 실시간 비트맵(확대 구도)을 기본 1056×936 비트맵으로 되돌린 뒤 100% 렌더
+      liveViewActive = false;
+      viewRenderMatrix = null;
+      if (canvas.width !== SKETCH_W) canvas.width = SKETCH_W;
+      if (canvas.height !== SKETCH_H) canvas.height = SKETCH_H;
+    }
     applySketchViewTransform(!!animate);
+    if (wasLive) renderSketch(true);
   }
   function sketchWrapOrigin() {
     const wr = sketchWrap.getBoundingClientRect();
@@ -5732,18 +5956,12 @@ window.__VEH_SPRITE_DATA = {
   // 현재 약도 화면(확대 중이면 지금 보이는 화면) 정중앙의 논리 좌표 — 모형 소환 위치로 쓴다.
   // 1.0× 이면 기존처럼 캔버스 정중앙(528, 468), 확대 상태면 .canvas-wrap 뷰포트 정중앙을 캔버스 논리 좌표로 역변환.
   function getSketchViewCenter() {
-    const cw = canvas.width || 1056;
-    const ch = canvas.height || 936;
-    if (!isSketchViewZoomed()) return { x: Math.round(cw / 2), y: Math.round(ch / 2) };
-    const wrapRect = sketchWrap.getBoundingClientRect();
-    const canvasRect = canvas.getBoundingClientRect();
-    const wrapCX = wrapRect.left + sketchWrap.clientLeft + sketchWrap.clientWidth / 2;
-    const wrapCY = wrapRect.top + sketchWrap.clientTop + sketchWrap.clientHeight / 2;
-    const rectW = canvasRect.width || 1, rectH = canvasRect.height || 1;
-    let x = (wrapCX - canvasRect.left) * (cw / rectW);
-    let y = (wrapCY - canvasRect.top) * (ch / rectH);
-    x = Math.max(60, Math.min(cw - 60, x));
-    y = Math.max(60, Math.min(ch - 60, y));
+    if (!isSketchViewModified()) return { x: SKETCH_W / 2, y: SKETCH_H / 2 };
+    const css = sketchCssSize();
+    let x = (css.w / 2 - viewPanX) * SKETCH_W / (css.w * viewZoom);
+    let y = (css.h / 2 - viewPanY) * SKETCH_H / (css.h * viewZoom);
+    x = Math.max(60, Math.min(SKETCH_W - 60, x));
+    y = Math.max(60, Math.min(SKETCH_H - 60, y));
     return { x: Math.round(x), y: Math.round(y) };
   }
   // 핀치·드래그 중간 상태가 실기기에서 누적되지 않도록 터치 관련 상태를 한 번에 정리
@@ -5755,8 +5973,10 @@ window.__VEH_SPRITE_DATA = {
     viewPanning = false;
     viewPanStart = null;
     viewPanMoved = false;
+    settleSketchView();   // 제스처 상태가 끊겼으면 지금 배율·위치로 실시간 해상도 보정 상태를 맞춘다
   }
   function beginSketchPinch(t0, t1) {
+    beginSketchViewGesture();   // 실시간 벡터 재렌더 상태면 핀치 중엔 CSS transform 모드로 전환
     const o = sketchWrapOrigin();
     const mid = { x: (t0.clientX + t1.clientX) / 2 - o.x, y: (t0.clientY + t1.clientY) / 2 - o.y };
     const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
@@ -5821,8 +6041,8 @@ window.__VEH_SPRITE_DATA = {
       const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
       const isPedSig = kind === 'sig-ped-red' || kind === 'sig-ped-green';
       const isUnprot = kind === 'sig-unprotected-left';
-      const w = isUnprot ? 62 : (isPedSig ? 20 : (isBlink ? 46 : 65));
-      const h = isUnprot ? 74 : (isPedSig ? 44 : (isBlink ? 20.9 : (isFourBulb ? 15.6 : 20.9)));
+      const w = isUnprot ? 68.2 : (isPedSig ? 20 : (isBlink ? 46 : 65));   // 비보호 표지 62×74 → 1.1배(68.2×81.4)
+      const h = isUnprot ? 81.4 : (isPedSig ? 44 : (isBlink ? 20.9 : (isFourBulb ? 15.6 : 20.9)));
       return { hw: w / 2, hh: h / 2 };
     }
     if (kind && kind.startsWith('rm-')) return { hw: 34, hh: kind === 'rm-no-straight' ? 76 : 58 };
@@ -5834,9 +6054,9 @@ window.__VEH_SPRITE_DATA = {
     const isSpecial = String(kind).startsWith('sig-') || String(kind).startsWith('rm-');
     const vScale = (isSpecial ? 1 : (kind === 'text' ? 1 : getSketchVehicleScale())) * (kind === 'text' ? 1 : sketchUserScale);
     const nw = fp.hw * vScale, nh = fp.hh * vScale;
-    const cw = canvas.width || 1056;
-    const ch = canvas.height || 936;
-    const vCenter = getSketchViewCenter();   // 1.0×이면 캔버스 정중앙(528, 468), 확대 중이면 지금 보이는 화면 한가운데
+    const cw = SKETCH_W;
+    const ch = SKETCH_H;
+    const vCenter = getSketchSpawnCenterWorld();   // 열린 팝오버를 피한 보이는 영역의 한가운데(없으면 화면 정중앙) — 팝오버에 가려 안 보이지 않게
     const centerX = vCenter.x;
     const centerY = vCenter.y;
     const EDGE = 6;
@@ -6012,8 +6232,8 @@ window.__VEH_SPRITE_DATA = {
     const prevMoving = end === 1 ? { x: cw.x1, y: cw.y1 } : { x: cw.x2, y: cw.y2 };
     const EDGE = CROSSWALK_RESIZE_EDGE_PAD;
     const MIN_LEN = CROSSWALK_RESIZE_MIN_LEN;
-    const maxX = canvas.width - EDGE;
-    const maxY = canvas.height - EDGE;
+    const maxX = SKETCH_W - EDGE;
+    const maxY = SKETCH_H - EDGE;
     const clampX = v => Math.max(EDGE, Math.min(maxX, v));
     const clampY = v => Math.max(EDGE, Math.min(maxY, v));
 
@@ -6066,7 +6286,7 @@ window.__VEH_SPRITE_DATA = {
     let item;
     if (kind === 'crosswalk') {
       // 기본 크기: 길이 140px × 폭 84px — 기본 1.0× 캔버스 정중앙이면 x=528, y1=398, y2=538 (현재 −/＋ 비율을 곱해 소환)
-      const cwy = Math.max(90, Math.min((canvas.height || 936) - 90, slot.y));
+      const cwy = Math.max(90, Math.min(SKETCH_H - 90, slot.y));
       const cws = sketchUserScale;
       item = { type: 'crosswalk', x1: slot.x, y1: cwy - 70 * cws, x2: slot.x, y2: cwy + 70 * cws, width: roundSketch2(84 * cws) };
     } else {
@@ -6099,9 +6319,10 @@ window.__VEH_SPRITE_DATA = {
   const myToolBtn = document.querySelector('[data-tool="car-my"]');
   const otToolBtn = document.querySelector('[data-tool="car-ot"]');
   const VEH_KIND_LABELS = { my: '승용', ot: '승용', taxi: '택시', suv: 'SUV', bus: '버스', van: '승합', porter: '포터', dump: '덤프', moto: '이륜', bike: '자전거', ped: '보행자' };
-  const OT_COLOR_NAMES = { '#2563EB': '파랑', '#16A34A': '녹색', '#9333EA': '보라', '#64748B': '회색', '#181B20': '검정' };
+  const OT_COLOR_NAMES = { '#2563EB': '파랑', '#EAB308': '노랑', '#16A34A': '녹색', '#9333EA': '보라', '#64748B': '회색', '#181B20': '검정' };
   const STAMP_COLOR_META = {
     '#2563EB': { color: '#2563EB', bodyFill: '#93C5FD', roofFill: '#DBEAFE' },
+    '#EAB308': { color: '#CA8A04', bodyFill: '#FDE047', roofFill: '#FEF9C3' },   // 2026-12-26: 노랑 (표시·글씨는 흰 글씨가 읽히는 진한 황금색 #CA8A04)
     '#9333EA': { color: '#9333EA', bodyFill: '#D8B4FE', roofFill: '#F3E8FF' },
     '#16A34A': { color: '#16A34A', bodyFill: '#86EFAC', roofFill: '#DCFCE7' },
     '#64748B': { color: '#64748B', bodyFill: '#CBD5E1', roofFill: '#F1F5F9' },
@@ -6127,20 +6348,22 @@ window.__VEH_SPRITE_DATA = {
   function applyOtButtonColor(col) {
     if (!otToolBtn) return;
     applyStampColorVars(otToolBtn, col);
-    otToolBtn.style.color = col;
+    const meta = STAMP_COLOR_META[col] || STAMP_COLOR_META['#2563EB'];
+    otToolBtn.style.color = meta.color;
     if (col === '#2563EB') {
       otToolBtn.style.borderColor = '';
       otToolBtn.style.boxShadow = '';
     } else {
-      otToolBtn.style.borderColor = col;
-      otToolBtn.style.boxShadow = 'inset 0 -3px 0 ' + col;
+      otToolBtn.style.borderColor = meta.color;
+      otToolBtn.style.boxShadow = 'inset 0 -3px 0 ' + meta.color;
     }
     try { renderToolbarSpriteIcons(); } catch (e) {}   // 툴바 '대차' 아이콘 배지도 같은 색으로 리컬러
   }
 
   function highlightVehicleOption(side, kindKey) {
     if (!vehicleStampPopover) return;
-    const hl = side === 'my' ? '#DC2626' : otStampColor;
+    const hlRaw = side === 'my' ? '#DC2626' : otStampColor;
+    const hl = side === 'my' ? hlRaw : ((STAMP_COLOR_META[hlRaw] || STAMP_COLOR_META['#2563EB']).color);
     vehicleStampPopover.querySelectorAll('.veh-opt').forEach(d => {
       const on = d.getAttribute('data-veh-kind') === kindKey;
       d.style.borderColor = on ? hl : '#E2E8F0';
@@ -6574,8 +6797,8 @@ window.__VEH_SPRITE_DATA = {
         const isBlink = kind === 'sig-blink-red' || kind === 'sig-blink-yellow' || kind === 'sig-blink';
         const isPedSig = kind === 'sig-ped-red' || kind === 'sig-ped-green';
         const isUnprotSign = kind === 'sig-unprotected-left';
-        const w = isUnprotSign ? 62 : (isPedSig ? 20 : (isBlink ? 46 : 65));
-        const h = isUnprotSign ? 74 : (isPedSig ? 44 : (isBlink ? 20.9 : (isFourBulb ? 15.6 : 20.9)));
+        const w = isUnprotSign ? 68.2 : (isPedSig ? 20 : (isBlink ? 46 : 65));   // 비보호 표지도 1.1배
+        const h = isUnprotSign ? 81.4 : (isPedSig ? 44 : (isBlink ? 20.9 : (isFourBulb ? 15.6 : 20.9)));
         const meta = SIG_LABELS[kind] || { label: '신호등', textCol: '#334155' };
         text = meta.label; color = meta.textCol; fontSize = 17;
         halfL = (w / 2) * uScale; halfW = (h / 2) * uScale; rot = angleRad + Math.PI / 2;
@@ -6617,8 +6840,8 @@ window.__VEH_SPRITE_DATA = {
       cands.forEach((cand, ci) => {
         const x0 = cand.x - hw, y0 = cand.y - hh, x1 = cand.x + hw, y1 = cand.y + hh;
         let penalty = ci * 0.01; // 겹침 정도가 같으면 아래 → 위 → 좌우 → 대각선 순서
-        const outX = Math.max(0, 4 - x0) + Math.max(0, x1 - (canvas.width - 4));
-        const outY = Math.max(0, 4 - y0) + Math.max(0, y1 - (canvas.height - 4));
+        const outX = Math.max(0, 4 - x0) + Math.max(0, x1 - (SKETCH_W - 4));
+        const outY = Math.max(0, 4 - y0) + Math.max(0, y1 - (SKETCH_H - 4));
         if (outX > 0 || outY > 0) penalty += 1e6 + (outX + outY) * 1000;
         for (const o of infos) {
           // 축 분리 정리(SAT): 라벨 사각형과 회전된 차량 모형 OBB가 겹치는지
@@ -7002,7 +7225,7 @@ window.__VEH_SPRITE_DATA = {
         const kind = it.kind || (it.isMy ? 'my' : 'ot');
         const isRm = kind.startsWith('rm-');
         const vScale = (kind && (kind.startsWith('sig-') || isRm)) ? 1 : getSketchVehicleScale();
-        const reach = (isRm ? ((kind === 'rm-unprotected-left') ? 78 : 56) : ((String(kind).startsWith('sig-') ? 42 : getVehicleHitRadius(kind)) * vScale)) * sketchUserScale;
+        const reach = (isRm ? ((kind === 'rm-unprotected-left') ? 78 : 56) : ((String(kind).startsWith('sig-') ? 46 : getVehicleHitRadius(kind)) * vScale)) * sketchUserScale;
         if (Math.hypot(x - it.x, y - it.y) <= reach) {
           return it;
         }
@@ -7171,6 +7394,7 @@ window.__VEH_SPRITE_DATA = {
           return;
         }
         e.preventDefault();
+        beginSketchViewGesture();
         viewPanning = true;
         viewPanMoved = false;
         viewPanStart = { clientX: e.clientX, clientY: e.clientY, panX: viewPanX, panY: viewPanY, px: p.x, py: p.y };
@@ -7599,6 +7823,7 @@ window.__VEH_SPRITE_DATA = {
           }
         }
       }
+      settleSketchView();   // 화면 이동 확정 → 즉시 벡터 재렌더(해상도 보정)
       return;
     }
     if (isPinching || suppressSingleTouchUntilLift) return;
@@ -8043,6 +8268,7 @@ window.__VEH_SPRITE_DATA = {
       suppressSingleTouchUntilLift = false;
       sketchTouchPointers.clear();
     }
+    settleSketchView();   // 핀치 확정 → 즉시 벡터 재렌더(자동 해상도 보정)
   }
   canvas.addEventListener('touchend', onSketchTouchEnd);
   canvas.addEventListener('touchcancel', onSketchTouchEnd);
@@ -8812,17 +9038,17 @@ window.__VEH_SPRITE_DATA = {
       drawVehicleCard(bx, by, v.title, valObj);
     });
 
-    // 약도 박스 (헤더 바 + 실제 약도)
+    // 약도 박스 (헤더 바 + 실제 약도) — 박스 테두리 안쪽 상·하·좌·우에 균일한 흰 여백(약도 박스 폭 약 3.3% = 36px)을 둔다
     const mapY = cardsTop + rowCount * blockH + (rowCount - 1) * rowGap + 32;
     const mapH = H - mapY - 96;
     const mapHeadH = 52;
-    const pad = 20;
-    const availW = contentW - pad * 2;
-    const availH = mapH - mapHeadH - pad * 2;
-    const sc = Math.min(availW / canvas.width, availH / canvas.height);
-    const dw = canvas.width * sc;
-    const dh = canvas.height * sc;
-    c.drawImage(reportSketchSource || canvas, mx + (contentW - dw) / 2, mapY + mapHeadH + (availH - dh) / 2, dw, dh);
+    const mapPad = 36;
+    const availW = contentW - mapPad * 2;
+    const availH = mapH - mapHeadH - mapPad * 2;
+    const sc = Math.min(availW / SKETCH_W, availH / SKETCH_H);
+    const dw = SKETCH_W * sc;
+    const dh = SKETCH_H * sc;
+    c.drawImage(reportSketchSource || canvas, mx + (contentW - dw) / 2, mapY + mapHeadH + mapPad + (availH - dh) / 2, dw, dh);
 
     c.fillStyle = theme.headerBg;
     c.fillRect(mx, mapY, contentW, mapHeadH);
@@ -9014,14 +9240,15 @@ window.__VEH_SPRITE_DATA = {
     c.textAlign = 'center';
     c.fillText('약도', W / 2, mapY + 34);
 
-    // Draw sketch inside 약도 box (exact 1056x936 match)
-    const pad = 20;
+    // Draw sketch inside 약도 box — 박스 테두리 안쪽 상·하·좌·우에 균일한 흰 여백(36px)을 두고 비율을 유지(contain)해 그린다
+    const pad = 36;
+    const mapHeadH = 60;
     const availW = contentW - pad * 2;
-    const availH = mapH - 84;
-    const scale = Math.min(availW / canvas.width, availH / canvas.height);
-    const dw = canvas.width * scale;
-    const dh = canvas.height * scale;
-    c.drawImage(reportSketchSource || canvas, mx + (contentW - dw) / 2, mapY + 60 + (availH - dh) / 2, dw, dh);
+    const availH = mapH - mapHeadH - pad * 2;
+    const scale = Math.min(availW / SKETCH_W, availH / SKETCH_H);
+    const dw = SKETCH_W * scale;
+    const dh = SKETCH_H * scale;
+    c.drawImage(reportSketchSource || canvas, mx + (contentW - dw) / 2, mapY + mapHeadH + (availH - dh) / 2, dw, dh);
 
     return out;
   }
@@ -11405,8 +11632,8 @@ window.__VEH_SPRITE_DATA = {
     try { localStorage.setItem(AI_EXAMPLES_KEY, JSON.stringify(arr.slice(0, 15))); } catch (_) {}
   }
   function cloneSceneItemsForExample() {
-    const cw = canvas.width || 1056;
-    const ch = canvas.height || 936;
+    const cw = SKETCH_W;
+    const ch = SKETCH_H;
     const out = [];
     for (const it of sceneItems) {
       if (it.type === 'stroke' && Array.isArray(it.points)) {
@@ -11532,8 +11759,8 @@ window.__VEH_SPRITE_DATA = {
   });
 
   function buildStructuredRoadSketch(spec) {
-    const cw = canvas.width || 1056;
-    const ch = canvas.height || 936;
+    const cw = SKETCH_W;
+    const ch = SKETCH_H;
     const cx = Math.round(cw / 2);
     const cy = Math.round(ch / 2);
     const roadType = spec.roadType || 'cross4';
@@ -11552,6 +11779,10 @@ window.__VEH_SPRITE_DATA = {
     const halfV = isOneWay ? (lanesV * LANE) / 2 : (lanesV / 2) * LANE;
     const hasCenter = spec.hasCenterLine !== false;
     const pad = 34;
+    // 2026-12-26: 최소 축소(0.6×)에서도 위·아래·좌·우 도로가 화면 끝까지 끊기지 않고 이어지도록
+    // 도로(직선·사거리·삼거리·T자·오거리·육거리·회전교차로) 선을 캔버스 밖으로 넉넉히 연장해 그린다.
+    // 0.6×에서 보이는 월드 범위(좌우 ±704, 위아래 ±624)보다 크게 잡는다.
+    const RD_L = -800, RD_R = cw + 800, RD_T = -700, RD_B = ch + 700;
     const lineRoadScale = () => (roadType === 'cross5' || roadType === 'cross6' || roadType === 'roundabout') ? polyRoadScale : roadScale;
 
     const addLine = (pts, color, dashed, straight, width, isParkingLine) => {
@@ -11733,7 +11964,7 @@ window.__VEH_SPRITE_DATA = {
 
     if (polyArmAngles) {
       const nArms = polyArmAngles.length;
-      const L_OUT = 540;
+      const L_OUT = 1700;   // 2026-12-26: 0.6× 축소에서도 도로 끝이 화면 밖으로 이어지도록 확대(기존 540)
       if (roadType === 'roundabout') {
         const islandPts = [];
         for (let k = 0; k <= 24; k++) {
@@ -11796,50 +12027,50 @@ window.__VEH_SPRITE_DATA = {
         }
       }
     } else if (roadType === 'cross4') {
-      addLine([[pad, cy - halfH], [cx - halfV, cy - halfH], [cx - halfV, pad]], '#181B20', false, true, 6);
-      addLine([[cw - pad, cy - halfH], [cx + halfV, cy - halfH], [cx + halfV, pad]], '#181B20', false, true, 6);
-      addLine([[pad, cy + halfH], [cx - halfV, cy + halfH], [cx - halfV, ch - pad]], '#181B20', false, true, 6);
-      addLine([[cw - pad, cy + halfH], [cx + halfV, cy + halfH], [cx + halfV, ch - pad]], '#181B20', false, true, 6);
-      drawHDividers(pad, cx - halfV);
-      drawHDividers(cx + halfV, cw - pad);
-      drawVDividers(pad, cy - halfH);
-      drawVDividers(cy + halfH, ch - pad);
+      addLine([[RD_L, cy - halfH], [cx - halfV, cy - halfH], [cx - halfV, RD_T]], '#181B20', false, true, 6);
+      addLine([[RD_R, cy - halfH], [cx + halfV, cy - halfH], [cx + halfV, RD_T]], '#181B20', false, true, 6);
+      addLine([[RD_L, cy + halfH], [cx - halfV, cy + halfH], [cx - halfV, RD_B]], '#181B20', false, true, 6);
+      addLine([[RD_R, cy + halfH], [cx + halfV, cy + halfH], [cx + halfV, RD_B]], '#181B20', false, true, 6);
+      drawHDividers(RD_L, cx - halfV);
+      drawHDividers(cx + halfV, RD_R);
+      drawVDividers(RD_T, cy - halfH);
+      drawVDividers(cy + halfH, RD_B);
     } else if (roadType === 't_bottom') {
-      addLine([[pad, cy - halfH], [cw - pad, cy - halfH]], '#181B20', false, true, 6);
-      addLine([[pad, cy + halfH], [cx - halfV, cy + halfH], [cx - halfV, ch - pad]], '#181B20', false, true, 6);
-      addLine([[cw - pad, cy + halfH], [cx + halfV, cy + halfH], [cx + halfV, ch - pad]], '#181B20', false, true, 6);
-      drawHDividers(pad, cx - halfV);
-      drawHDividers(cx + halfV, cw - pad);
-      drawVDividers(cy + halfH, ch - pad);
+      addLine([[RD_L, cy - halfH], [RD_R, cy - halfH]], '#181B20', false, true, 6);
+      addLine([[RD_L, cy + halfH], [cx - halfV, cy + halfH], [cx - halfV, RD_B]], '#181B20', false, true, 6);
+      addLine([[RD_R, cy + halfH], [cx + halfV, cy + halfH], [cx + halfV, RD_B]], '#181B20', false, true, 6);
+      drawHDividers(RD_L, cx - halfV);
+      drawHDividers(cx + halfV, RD_R);
+      drawVDividers(cy + halfH, RD_B);
     } else if (roadType === 't_top') {
-      addLine([[pad, cy + halfH], [cw - pad, cy + halfH]], '#181B20', false, true, 6);
-      addLine([[pad, cy - halfH], [cx - halfV, cy - halfH], [cx - halfV, pad]], '#181B20', false, true, 6);
-      addLine([[cw - pad, cy - halfH], [cx + halfV, cy - halfH], [cx + halfV, pad]], '#181B20', false, true, 6);
-      drawHDividers(pad, cx - halfV);
-      drawHDividers(cx + halfV, cw - pad);
-      drawVDividers(pad, cy - halfH);
+      addLine([[RD_L, cy + halfH], [RD_R, cy + halfH]], '#181B20', false, true, 6);
+      addLine([[RD_L, cy - halfH], [cx - halfV, cy - halfH], [cx - halfV, RD_T]], '#181B20', false, true, 6);
+      addLine([[RD_R, cy - halfH], [cx + halfV, cy - halfH], [cx + halfV, RD_T]], '#181B20', false, true, 6);
+      drawHDividers(RD_L, cx - halfV);
+      drawHDividers(cx + halfV, RD_R);
+      drawVDividers(RD_T, cy - halfH);
     } else if (roadType === 't_left') {
-      addLine([[cx + halfV, pad], [cx + halfV, ch - pad]], '#181B20', false, true, 6);
-      addLine([[pad, cy - halfH], [cx - halfV, cy - halfH], [cx - halfV, pad]], '#181B20', false, true, 6);
-      addLine([[pad, cy + halfH], [cx - halfV, cy + halfH], [cx - halfV, ch - pad]], '#181B20', false, true, 6);
-      drawVDividers(pad, cy - halfH);
-      drawVDividers(cy + halfH, ch - pad);
-      drawHDividers(pad, cx - halfV);
+      addLine([[cx + halfV, RD_T], [cx + halfV, RD_B]], '#181B20', false, true, 6);
+      addLine([[RD_L, cy - halfH], [cx - halfV, cy - halfH], [cx - halfV, RD_T]], '#181B20', false, true, 6);
+      addLine([[RD_L, cy + halfH], [cx - halfV, cy + halfH], [cx - halfV, RD_B]], '#181B20', false, true, 6);
+      drawVDividers(RD_T, cy - halfH);
+      drawVDividers(cy + halfH, RD_B);
+      drawHDividers(RD_L, cx - halfV);
     } else if (roadType === 't_right') {
-      addLine([[cx - halfV, pad], [cx - halfV, ch - pad]], '#181B20', false, true, 6);
-      addLine([[cw - pad, cy - halfH], [cx + halfV, cy - halfH], [cx + halfV, pad]], '#181B20', false, true, 6);
-      addLine([[cw - pad, cy + halfH], [cx + halfV, cy + halfH], [cx + halfV, ch - pad]], '#181B20', false, true, 6);
-      drawVDividers(pad, cy - halfH);
-      drawVDividers(cy + halfH, ch - pad);
-      drawHDividers(cx + halfV, cw - pad);
+      addLine([[cx - halfV, RD_T], [cx - halfV, RD_B]], '#181B20', false, true, 6);
+      addLine([[RD_R, cy - halfH], [cx + halfV, cy - halfH], [cx + halfV, RD_T]], '#181B20', false, true, 6);
+      addLine([[RD_R, cy + halfH], [cx + halfV, cy + halfH], [cx + halfV, RD_B]], '#181B20', false, true, 6);
+      drawVDividers(RD_T, cy - halfH);
+      drawVDividers(cy + halfH, RD_B);
+      drawHDividers(cx + halfV, RD_R);
     } else if (roadType === 'straight_v' || isOneWay) {
-      addLine([[cx - halfV, pad], [cx - halfV, ch - pad]], '#181B20', false, true, 6);
-      addLine([[cx + halfV, pad], [cx + halfV, ch - pad]], '#181B20', false, true, 6);
-      drawVDividers(pad, ch - pad);
+      addLine([[cx - halfV, RD_T], [cx - halfV, RD_B]], '#181B20', false, true, 6);
+      addLine([[cx + halfV, RD_T], [cx + halfV, RD_B]], '#181B20', false, true, 6);
+      drawVDividers(RD_T, RD_B);
     } else {
-      addLine([[pad, cy - halfH], [cw - pad, cy - halfH]], '#181B20', false, true, 6);
-      addLine([[pad, cy + halfH], [cw - pad, cy + halfH]], '#181B20', false, true, 6);
-      drawHDividers(pad, cw - pad);
+      addLine([[RD_L, cy - halfH], [RD_R, cy - halfH]], '#181B20', false, true, 6);
+      addLine([[RD_L, cy + halfH], [RD_R, cy + halfH]], '#181B20', false, true, 6);
+      drawHDividers(RD_L, RD_R);
     }
     }
     }
@@ -12146,6 +12377,7 @@ ${description}
         buildStructuredRoadSketch(parsed);
       }
       selectedCar = null;
+      resetSketchView(false);   // 2026-12-26: AI 도로로 바뀌면 화면 확대·축소(줌)를 100% 기본으로 리셋
       renderSketch();
       saveSketch();
       showSketchToast(baseEx ? '📌 내 예시 도로를 참고해 약도를 그렸어요!' : '✨ 도로 뼈대에 맞춰 약도를 그렸어요!');
@@ -12224,8 +12456,8 @@ ${description}
     const previewItems = sceneItems;
     sceneItems = savedScene;
 
-    const cw = canvas.width || 1056;
-    const ch = canvas.height || 936;
+    const cw = SKETCH_W;
+    const ch = SKETCH_H;
     const scale = Math.min((pw - 12) / cw, (ph - 12) / ch);
     const ox = (pw - cw * scale) / 2;
     const oy = (ph - ch * scale) / 2;
@@ -12316,6 +12548,7 @@ ${description}
         sceneItems = [];
         resetSketchUserScale();
         buildStructuredRoadSketch(spec);
+        resetSketchView(false);   // 2026-12-26: 도로를 바꾸면 화면 확대·축소(줌)를 100% 기본으로 리셋
         selectedCar = null;
         renderSketch();
         saveSketch();
@@ -12341,6 +12574,7 @@ ${description}
         sceneItems = [];
         resetSketchUserScale();
         buildStructuredRoadSketch(spec);
+        resetSketchView(false);   // 2026-12-26: 도로를 바꾸면 화면 확대·축소(줌)를 100% 기본으로 리셋
         selectedCar = null;
         renderSketch();
         saveSketch();
@@ -12490,6 +12724,7 @@ ${description}
           pushHistory();
           sceneItems = Array.isArray(rd.items) ? JSON.parse(JSON.stringify(rd.items)) : [];
           resetSketchUserScale();
+          resetSketchView(false);   // 2026-12-26: 저장 도로를 불러오면 화면 확대·축소(줌)를 100% 기본으로 리셋
           selectedCar = null;
           renderSketch();
           saveSketch();
@@ -13312,8 +13547,8 @@ ${description}
         }
       }
 
-      const sx = canvas.width / W;
-      const sy = canvas.height / H;
+      const sx = SKETCH_W / W;
+      const sy = SKETCH_H / H;
       const newItems = [];
       newItems.push(...cleanHandDrawnStrokes(traceMaskToStrokes(bridgeInkGaps(despeckleMask(maskBlack, W, H, 7), W, H), W, H, '#1E293B', 4, sx, sy)));
       newItems.push(...cleanHandDrawnStrokes(traceMaskToStrokes(bridgeInkGaps(despeckleMask(maskRed, W, H, 5), W, H), W, H, '#DC2626', 4, sx, sy)));
