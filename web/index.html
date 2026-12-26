@@ -3960,7 +3960,7 @@
         if (!a) return;
         const au = sketchUserScale * getSketchVehicleScale();   // −/＋ 비율 × 차량·주차장 배율(주차장 1.5배, 넓은 도로 1 미만)에 맞춰 함께 축소·확대
         if (!item.toUid) {
-          // ── 단일 차량 진행방향 화살표: 차량(fromUid) 중심에서 목표점(targetX,targetY)까지 곡선 + 화살촉 ──
+          // ── 단일 차량 진행방향 화살표: 펜을 실제로 시작한 지점에서 목표점(targetX,targetY)까지 곡선 + 화살촉 ──
           const kindA = a.kind || (a.isMy ? 'my' : 'ot');
           const tx = Number(item.targetX), ty = Number(item.targetY);
           if (!isFinite(tx) || !isFinite(ty)) return;
@@ -3968,16 +3968,24 @@
           const dxT = tx - a.x, dyT = ty - a.y;
           const distT = Math.hypot(dxT, dyT);
           if (distT < 10 * au) return;
-          const halfAs = getCarArrowHalfLen(kindA) * au;
-          const startTailS = halfAs + 16 * au;
-          const cxS = (item.ctrlX != null && isFinite(Number(item.ctrlX))) ? Number(item.ctrlX) : (a.x + tx) / 2;
-          const cyS = (item.ctrlY != null && isFinite(Number(item.ctrlY))) ? Number(item.ctrlY) : (a.y + ty) / 2;
-          // 꼬리 시작 방향: 차량 중심 → 곡선 제어점 방향 (곡선의 시작 접선)
-          let sdx = cxS - a.x, sdy = cyS - a.y;
-          let sdl = Math.hypot(sdx, sdy);
-          if (sdl < 1e-3) { sdx = dxT; sdy = dyT; sdl = distT; }
-          sdx /= sdl; sdy /= sdl;
-          const p0xS = a.x - sdx * startTailS, p0yS = a.y - sdy * startTailS;
+          // 시작점: 펜 시작 지점을 차량 기준 상대 오프셋(startOffX/Y)으로 보관해 두어 차량을 옮기면 꼬리도 함께 따라간다.
+          // 예전 저장본(startOff 없음)은 차량 중심에서 조금 뒤로 꼬리를 뺀 기존 모양 그대로 그린다.
+          const hasStartOff = item.startOffX != null && isFinite(Number(item.startOffX)) && item.startOffY != null && isFinite(Number(item.startOffY));
+          const sxS = hasStartOff ? a.x + Number(item.startOffX) : a.x;
+          const syS = hasStartOff ? a.y + Number(item.startOffY) : a.y;
+          const cxS = (item.ctrlX != null && isFinite(Number(item.ctrlX))) ? Number(item.ctrlX) : (sxS + tx) / 2;
+          const cyS = (item.ctrlY != null && isFinite(Number(item.ctrlY))) ? Number(item.ctrlY) : (syS + ty) / 2;
+          let p0xS = sxS, p0yS = syS;
+          if (!hasStartOff) {
+            const halfAs = getCarArrowHalfLen(kindA) * au;
+            const startTailS = halfAs + 16 * au;
+            // 꼬리 시작 방향(레거시): 차량 중심 → 곡선 제어점 방향 (곡선의 시작 접선)
+            let sdx = cxS - a.x, sdy = cyS - a.y;
+            let sdl = Math.hypot(sdx, sdy);
+            if (sdl < 1e-3) { sdx = dxT; sdy = dyT; sdl = distT; }
+            sdx /= sdl; sdy /= sdl;
+            p0xS = a.x - sdx * startTailS; p0yS = a.y - sdy * startTailS;
+          }
           // 화살촉: 곡선의 끝(t=1) 접선 = T − C
           let hdx = tx - cxS, hdy = ty - cyS;
           let hdl = Math.hypot(hdx, hdy);
@@ -3992,7 +4000,7 @@
           const samp = [];
           for (let i = 0; i <= NS; i++) {
             const t = i / NS, u = 1 - t;
-            samp.push({ x: u * u * a.x + 2 * u * t * cxS + t * t * tx, y: u * u * a.y + 2 * u * t * cyS + t * t * ty });
+            samp.push({ x: u * u * sxS + 2 * u * t * cxS + t * t * tx, y: u * u * syS + 2 * u * t * cyS + t * t * ty });
           }
           for (let i = 0; i <= NS; i++) arrowPathSamples.push(samp[i]);
           let iCut = NS;
@@ -4001,8 +4009,8 @@
           }
           const tCut = iCut / NS;
           const qxCut = samp[iCut].x, qyCut = samp[iCut].y;
-          // tCut 지점에서 자른 앞쪽 곡선(De Casteljau): P0=A, P1=lerp(A,C,tCut), P2=samp[iCut]
-          const q1x = a.x + (cxS - a.x) * tCut, q1y = a.y + (cyS - a.y) * tCut;
+          // tCut 지점에서 자른 앞쪽 곡선(De Casteljau): P0=(sxS,syS), P1=lerp(P0,C,tCut), P2=samp[iCut]
+          const q1x = sxS + (cxS - sxS) * tCut, q1y = syS + (cyS - syS) * tCut;
           ctx.save();
           ctx.strokeStyle = arrowColS;
           ctx.fillStyle = arrowColS;
@@ -4012,7 +4020,7 @@
           if (item.dashed) ctx.setLineDash([14 * au, 11 * au]);
           ctx.beginPath();
           ctx.moveTo(p0xS, p0yS);
-          ctx.lineTo(a.x, a.y);
+          if (!hasStartOff) ctx.lineTo(a.x, a.y);
           ctx.quadraticCurveTo(q1x, q1y, qxCut, qyCut);
           ctx.stroke();
           ctx.setLineDash([]);
@@ -4348,6 +4356,9 @@
           const cp = sp({ x: Number(item.ctrlX), y: Number(item.ctrlY) });
           item.ctrlX = cp.x; item.ctrlY = cp.y;
         }
+        // 펜 시작점(차량 기준 상대 오프셋)도 같은 비율로 — 차량 위치는 따로 스케일되므로 둘을 합치면 정확히 같은 비율로 옮겨진다
+        if (item.startOffX != null && isFinite(Number(item.startOffX))) item.startOffX = roundSketch2(Number(item.startOffX) * ratio);
+        if (item.startOffY != null && isFinite(Number(item.startOffY))) item.startOffY = roundSketch2(Number(item.startOffY) * ratio);
       }
       // photo·bg·2대 연결 car-arrow(차량 참조만 함)는 그대로 둔다
     });
@@ -6821,8 +6832,9 @@
   }
 
   // ── 단일 차량 진행방향 화살표 기하 계산 ─────────────────────────────
-  // 손으로 그린 선(pts)의 시작이 차량(carA)에 닿아 있을 때, 끝의 꺾쇠(^)·되돌림 훅을 걷어내고
-  // 깔끔한 곡선 화살표의 목표점(targetX,targetY)과 곡률 제어점(ctrlX,ctrlY)을 구한다.
+  // 손으로 그린 선(pts)이 차량(carA)을 지나칠 때, 끝의 꺾쇠(^)·되돌림 훅을 걷어내고
+  // 깔끔한 곡선 화살표의 시작점(startX,startY = 펜을 실제로 시작한 pts[0]),
+  // 목표점(targetX,targetY)과 곡률 제어점(ctrlX,ctrlY)을 구한다.
   function buildSingleCarArrowGeometry(pts, carA, au) {
     if (!pts || pts.length < 2) return null;
     const cum = [0];
@@ -6855,15 +6867,17 @@
     if (tipArc < 16 * au) return null;
 
     // 2) 곡선 중간점(그린 선의 절반 지점)을 지나도록 2차 베지에 제어점 계산:
-    //    B(0.5) = (A + 2C + T) / 4 = M  →  C = 2M − (A + T)/2
+    //    시작점 S = 펜을 실제로 시작한 pts[0],  B(0.5) = (S + 2C + T) / 4 = M  →  C = 2M − (S + T)/2
+    //    (직선이면 C가 일직선 위에 놓여 그대로 직선이 된다)
+    const startPt = pts[0];
     let mid = pts[0];
     for (let i = 0; i <= iTip; i++) {
       mid = pts[i];
       if (cum[i] >= tipArc * 0.5) break;
     }
-    const ctrlX = 2 * mid.x - (carA.x + tip.x) / 2;
-    const ctrlY = 2 * mid.y - (carA.y + tip.y) / 2;
-    return { targetX: tip.x, targetY: tip.y, ctrlX: ctrlX, ctrlY: ctrlY };
+    const ctrlX = 2 * mid.x - (startPt.x + tip.x) / 2;
+    const ctrlY = 2 * mid.y - (startPt.y + tip.y) / 2;
+    return { startX: startPt.x, startY: startPt.y, targetX: tip.x, targetY: tip.y, ctrlX: ctrlX, ctrlY: ctrlY };
   }
 
   function startDraw(e) {
@@ -7460,8 +7474,9 @@
         const pts = activeStroke.points;
         let carA = findVehicleNear(pts[0]);
         if (!carA) {
-          const lim = Math.max(1, Math.floor(pts.length * 0.25));
-          for (let idx = 1; idx < lim && !carA; idx++) carA = findVehicleNear(pts[idx]);
+          // 차 뒤 범퍼 밖에서 펜을 시작해 차를 통과한 선도 잡히도록 앞쪽 40% 구간까지 확인
+          const lim = Math.max(2, Math.ceil(pts.length * 0.4));
+          for (let idx = 1; idx < lim && idx < pts.length && !carA; idx++) carA = findVehicleNear(pts[idx]);
         }
         let carB = findVehicleNear(pts[pts.length - 1]);
         if (!carB) {
@@ -7507,6 +7522,8 @@
               type: 'car-arrow',
               fromUid: carA.uid,
               toUid: null,
+              startOffX: Math.round((geo.startX - carA.x) * 10) / 10,
+              startOffY: Math.round((geo.startY - carA.y) * 10) / 10,
               targetX: Math.round(geo.targetX * 10) / 10,
               targetY: Math.round(geo.targetY * 10) / 10,
               ctrlX: Math.round(geo.ctrlX * 10) / 10,
@@ -7543,12 +7560,16 @@
           // 단일 차량 진행방향 화살표: 곡선 위(중간·화살촉 끝 포함)를 문지르면 삭제
           const tx = Number(it.targetX), ty = Number(it.targetY);
           if (!isFinite(tx) || !isFinite(ty)) return true;
-          const cxS = (it.ctrlX != null && isFinite(Number(it.ctrlX))) ? Number(it.ctrlX) : (a.x + tx) / 2;
-          const cyS = (it.ctrlY != null && isFinite(Number(it.ctrlY))) ? Number(it.ctrlY) : (a.y + ty) / 2;
+          // 곡선은 펜을 시작한 지점(상대 오프셋)부터 샘플 — 꼬리·중간·화살촉 끝 모두 지우개로 삭제 가능
+          const hasStartOffE = it.startOffX != null && isFinite(Number(it.startOffX)) && it.startOffY != null && isFinite(Number(it.startOffY));
+          const sxE = hasStartOffE ? a.x + Number(it.startOffX) : a.x;
+          const syE = hasStartOffE ? a.y + Number(it.startOffY) : a.y;
+          const cxS = (it.ctrlX != null && isFinite(Number(it.ctrlX))) ? Number(it.ctrlX) : (sxE + tx) / 2;
+          const cyS = (it.ctrlY != null && isFinite(Number(it.ctrlY))) ? Number(it.ctrlY) : (syE + ty) / 2;
           for (let i = 0; i <= 12; i++) {
             const t = i / 12, u = 1 - t;
-            const qx = u * u * a.x + 2 * u * t * cxS + t * t * tx;
-            const qy = u * u * a.y + 2 * u * t * cyS + t * t * ty;
+            const qx = u * u * sxE + 2 * u * t * cxS + t * t * tx;
+            const qy = u * u * syE + 2 * u * t * cyS + t * t * ty;
             for (const ep of ePts) {
               if (Math.hypot(ep.x - qx, ep.y - qy) < 30) return false;
             }
