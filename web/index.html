@@ -6949,9 +6949,22 @@
         }
       }
 
-      // 확대 상태에서 도구 없이 빈 캔버스 배경을 1손가락으로 끌면 화면 상하좌우 이동(pan)
-      // 선택된 모형이 있으면 '톡' 탭일 때만 그 방향으로 회전(aim)하고, 길게 끌면 화면 이동(endDraw 참고)
+      // 확대 상태에서 도구 없이 빈 캔버스 배경을 1손가락으로 끌면 화면 상하좌우 이동(pan).
+      // 단, 회전 가능한 모형(차량·신호등·노면표시 = type 'car')이 선택돼 있으면 확대 중에도 모형 방향이 우선 —
+      // 1.0×와 똑같이 손가락이 가리키는 방향으로 즉시 회전(aim)하고 화면은 움직이지 않는다.
+      // (텍스트·횡단보도처럼 회전이 없는 모형만 선택돼 있을 때는 빈 곳 드래그 = 화면 이동)
       if (!tool && isSketchViewZoomed()) {
+        if (selectedCar && selectedCar.type === 'car') {
+          e.preventDefault();
+          pushHistory();
+          drawing = true;
+          aimingCar = selectedCar;
+          const rad = Math.atan2(p.y - aimingCar.y, p.x - aimingCar.x);
+          aimingCar.angleDeg = (rad * 180) / Math.PI;
+          canvas.style.touchAction = 'none';
+          renderSketch();
+          return;
+        }
         e.preventDefault();
         viewPanning = true;
         viewPanMoved = false;
