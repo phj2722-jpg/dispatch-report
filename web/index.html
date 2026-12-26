@@ -5452,17 +5452,6 @@ window.__VEH_SPRITE_DATA = {
   }
 
 
-  // 미니앱 화면에는 브라우저 알림창이 뜨지 않아 화면 안 토스트로 안내한다
-  function miniAppToast(msg) {
-    try {
-      var d = document.createElement('div');
-      d.textContent = msg;
-      d.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:88vw;background:rgba(15,23,42,0.92);color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:700;z-index:9999;box-shadow:0 6px 18px rgba(15,23,42,0.25);text-align:center;line-height:1.4;';
-      document.body.appendChild(d);
-      setTimeout(function () { d.remove(); }, 3200);
-    } catch (e) {}
-  }
-
   // Restore sketch (new sceneItems format, or migrate legacy ink/cars)
   const savedScene = localStorage.getItem(PREFIX + 'sketch_scene');
   if (savedScene) {
