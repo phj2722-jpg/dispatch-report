@@ -1230,6 +1230,8 @@
         <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="redo" id="redoBtn" aria-label="앞으로" title="앞으로" style="flex-direction:column; gap:1.2px; padding:0 3.6px; min-width:37.2px; height:38.4px; border-width:1.2px; border-radius:10.8px;"><span style="height:21.6px; display:flex; align-items:center; justify-content:center;"><svg viewBox="0 0 24 24" width="20.4" height="20.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></span><span style="font-size:9px; line-height:10px; font-weight:500; letter-spacing:-0.02em; white-space:nowrap;">앞으로</span></button>
         <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="clear" id="clearSketchBtn" aria-label="새로고침" title="새로고침" style="flex-direction:column; gap:1.2px; padding:0 3.6px; min-width:37.2px; height:38.4px; border-width:1.2px; border-radius:10.8px;"><span style="height:21.6px; display:flex; align-items:center; justify-content:center;"><svg viewBox="0 0 24 24" width="20.4" height="20.4" style="display:block;" aria-hidden="true"><path d="M4.5 10.5A7.5 7.5 0 0 1 17.6 6.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><polygon points="20.5,10 19.5,3.5 13.8,7.2" fill="currentColor"/><path d="M19.5 13.5A7.5 7.5 0 0 1 6.4 17.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><polygon points="3.5,14 4.5,20.5 10.2,16.8" fill="currentColor"/></svg></span><span style="font-size:9px; line-height:10px; font-weight:500; letter-spacing:-0.02em; white-space:nowrap;">새로고침</span></button>
         <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="text" data-tool="text" aria-label="텍스트" title="텍스트" style="flex-direction:column; gap:1.2px; padding:0 3.6px; min-width:37.2px; height:38.4px; border-width:1.2px; border-radius:10.8px;"><span style="height:21.6px; display:flex; align-items:center; justify-content:center; font-size:16.8px; font-weight:800; letter-spacing:-0.02em; line-height:21.6px;">Aa</span><span style="font-size:9px; line-height:10px; font-weight:500; letter-spacing:-0.02em; white-space:nowrap;">텍스트</span></button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="scale-down" id="sketchScaleDownBtn" aria-label="비율 축소" title="축소 (−10%)" style="flex-direction:column; gap:1.2px; padding:0 2px; width:31px; min-width:31px; height:38.4px; border-width:1.2px; border-radius:10.8px;"><span style="height:21.6px; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:800; line-height:21.6px;">−</span><span style="font-size:9px; line-height:10px; font-weight:500; letter-spacing:-0.02em; white-space:nowrap;">축소</span></button>
+        <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="scale-up" id="sketchScaleUpBtn" aria-label="비율 확대" title="확대 (+10%)" style="flex-direction:column; gap:1.2px; padding:0 2px; width:31px; min-width:31px; height:38.4px; border-width:1.2px; border-radius:10.8px;"><span style="height:21.6px; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:800; line-height:21.6px;">+</span><span style="font-size:9px; line-height:10px; font-weight:500; letter-spacing:-0.02em; white-space:nowrap;">확대</span></button>
         <label class="tool-btn sketch-edit-ctrl" data-tool-key="hw-auto" id="hwAutoToggleLabel" style="display:inline-flex; align-items:center; gap:4px; padding:4px 7px; height:28px; font-size:11px; cursor:pointer; user-select:none;">
           <input type="checkbox" id="hwAutoToggle" style="width:13px; height:13px; accent-color:var(--accent); margin:0; cursor:pointer;">
           <span>손글씨</span>
@@ -2634,6 +2636,15 @@
   let drawing = false;
   let sketchLocked = localStorage.getItem(PREFIX + 'sketch_locked') === '1';
   let sceneItems = [];
+  // 약도 −/＋ 비율 (0.5 ~ 1.5, 0.1 단위) — 도로·모형을 같은 비율로 줄이고 늘린다
+  const SKETCH_SCALE_MIN = 0.5;
+  const SKETCH_SCALE_MAX = 1.5;
+  const SKETCH_SCALE_STEP = 0.1;
+  let sketchUserScale = (function () {
+    const v = Number(localStorage.getItem(PREFIX + 'sketch_user_scale'));
+    if (!isFinite(v) || v <= 0) return 1;
+    return Math.max(SKETCH_SCALE_MIN, Math.min(SKETCH_SCALE_MAX, Math.round(v * 10) / 10));
+  })();
   let selectedCar = null;
   let activeStroke = null;
   let history = [];
@@ -2683,7 +2694,7 @@
       ['pen-black', 'pen-red', 'pen-blue', 'pen-orange', 'pen-yellow', 'pen-green', 'dashed', 'straight'],
       ['car-my', 'car-ot'],
       ['signal', 'crosswalk', 'road-marking'],
-      ['eraser', 'undo', 'redo', 'clear', 'text', 'hw-auto', 'lock']
+      ['eraser', 'undo', 'redo', 'clear', 'text', 'hw-auto', 'scale-up', 'scale-down', 'lock']
     ];
     const OLD_ROW_NAMES = ['pen', 'car', 'sig', 'act'];
     const BOTTOM_KEYS = ['photo', 'ai-cam', 'save-road', 'load-road'];
@@ -2700,7 +2711,8 @@
     const DEFAULT_LAYOUT_SPEC = {
       top: [
         { row: 0, flow: ['car-my', 'car-ot', 'signal', 'road-marking', 'crosswalk'], right: ['hw-auto'] },
-        { row: 1, flow: ['eraser', 'undo', 'redo', 'clear', 'text'] }
+        // right 배열은 오른쪽 끝부터 차례로 놓이므로 scale-up(+)을 먼저 두면 화면에는 − + 순서가 된다
+        { row: 1, flow: ['eraser', 'undo', 'redo', 'clear', 'text'], right: ['scale-up', 'scale-down'] }
       ],
       bottom: [
         { row: 0, flow: ['pen-black', 'pen-red', 'pen-blue', 'pen-green', 'straight', 'dashed'], right: ['lock'] },
@@ -3041,6 +3053,26 @@
         Object.keys(occ[sec]).forEach(rk => { if (+rk > m) m = +rk; });
         return m;
       };
+      // 0) −/＋ 비율 버튼: 사용자가 툴바를 바꿔 둔 경우에도 손글씨(hw-auto) 바로 아랫줄 오른쪽 끝에 − + 순서로 넣는다
+      if (key === 'scale-up' || key === 'scale-down') {
+        const hw = pos['hw-auto'];
+        if (hw && hw.s === 'top') {
+          const maxC = maxColFor(key, infoTop);
+          if (key === 'scale-down' && pos['scale-up'] && pos['scale-up'].s === 'top' && pos['scale-up'].r >= hw.r + 1) {
+            const su = pos['scale-up'];
+            const sc = su.c - sp;
+            if (sc >= 0 && sc <= maxC && freeAt('top', su.r, sc)) return { s: 'top', r: su.r, c: sc };
+          }
+          const maxRow = Math.max(hw.r + 1, maxRowOf('top') + 1);
+          for (let r = hw.r + 1; r <= maxRow; r++) {
+            let bestC = -1;
+            for (let c = 0; c <= maxC; c++) {
+              if (freeAt('top', r, c)) bestC = c;   // 오른쪽 끝 빈 칸 우선
+            }
+            if (bestC >= 0) return { s: 'top', r: r, c: bestC };
+          }
+        }
+      }
       // 1) 횡단보도 근처(같은 줄 우선, 좌우로 가까운 빈 칸)
       const anchorKeys = ['crosswalk', 'sig-ped-green', 'sig-ped-red', 'sig-straight-left'];
       const anchorKey = anchorKeys.find(k => pos[k] && pos[k].s === 'top');
@@ -3641,6 +3673,7 @@
 
   function initCanvasBg() {
     sceneItems = [];
+    sketchUserScale = 1;
     selectedCar = null;
     renderSketch();
   }
@@ -3653,7 +3686,8 @@
     targetCtx.lineWidth = item.width;
     targetCtx.lineJoin = 'round';
     if (!isErase && item.dashed) {
-      targetCtx.setLineDash([44, 36]);
+      // 점선 차선 간격도 −/＋ 비율에 맞춰 함께 줄이고 늘린다
+      targetCtx.setLineDash([44 * sketchUserScale, 36 * sketchUserScale]);
       targetCtx.lineCap = 'butt';
     } else {
       targetCtx.setLineDash([]);
@@ -3777,14 +3811,15 @@
         const kindA = a.kind || (a.isMy ? 'my' : 'ot');
         const kind = b.kind || (b.isMy ? 'my' : 'ot');
         const arrowCol = b.customColor || a.customColor || (kind === 'my' ? '#DC2626' : '#2563EB');
-        const halfA = getCarArrowHalfLen(kindA);
-        const halfB = getCarArrowHalfLen(kind);
-        const startTailA = halfA + 16;
-        const frontReach = getCarArrowFrontReach(kind);
+        const au = sketchUserScale;   // 연결 화살표도 −/＋ 비율에 맞춰 함께 축소·확대
+        const halfA = getCarArrowHalfLen(kindA) * au;
+        const halfB = getCarArrowHalfLen(kind) * au;
+        const startTailA = halfA + 16 * au;
+        const frontReach = getCarArrowFrontReach(kind) * au;
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 10) return;
+        if (dist < 10 * au) return;
         const aRad = ((a.angleDeg || 0) * Math.PI) / 180;
         const bRad = ((b.angleDeg || 0) * Math.PI) / 180;
         const ax = Math.cos(aRad), ay = Math.sin(aRad);
@@ -3794,15 +3829,15 @@
         const dirAx = ax * revA, dirAy = ay * revA;
         const dirBx = bx * revB, dirBy = by * revB;
         const isReversing = revB < 0;
-        const reach = getCarArrowReach(kind, isReversing);
+        const reach = getCarArrowReach(kind, isReversing) * au;
 
         // 3-segment path:
         // P0 (behind A) -> P1 (front of A) -> smooth curve -> P2 (rear of B) -> P3 (ahead of B)
         const p0x = a.x - dirAx * startTailA;
         const p0y = a.y - dirAy * startTailA;
         const gapDist = Math.max(0, dist - halfA - halfB);
-        const extA = gapDist >= 16 ? halfA : Math.max(0, dist * 0.35);
-        const extB = gapDist >= 16 ? halfB : Math.max(0, dist * 0.35);
+        const extA = gapDist >= 16 * au ? halfA : Math.max(0, dist * 0.35);
+        const extB = gapDist >= 16 * au ? halfB : Math.max(0, dist * 0.35);
         const p1x = a.x + dirAx * extA;
         const p1y = a.y + dirAy * extA;
         const p2x = b.x - dirBx * extB;
@@ -3811,14 +3846,14 @@
         const ey = b.y + dirBy * reach;
 
         const segDist = Math.hypot(p2x - p1x, p2y - p1y);
-        const cLen = Math.min(segDist * 0.45, 130);
+        const cLen = Math.min(segDist * 0.45, 130 * au);
         const cp1x = p1x + dirAx * cLen;
         const cp1y = p1y + dirAy * cLen;
         const cp2x = p2x - dirBx * cLen;
         const cp2y = p2y - dirBy * cLen;
 
-        const headLen = 22 * SKETCH_ARROW_SCALE;
-        const halfW = 9.5 * SKETCH_ARROW_SCALE;
+        const headLen = 22 * SKETCH_ARROW_SCALE * au;
+        const halfW = 9.5 * SKETCH_ARROW_SCALE * au;
         const shaftEndX = ex - dirBx * (headLen * 0.85);
         const shaftEndY = ey - dirBy * (headLen * 0.85);
         const baseX = ex - dirBx * headLen;
@@ -3841,7 +3876,7 @@
         ctx.save();
         ctx.strokeStyle = arrowCol;
         ctx.fillStyle = arrowCol;
-        ctx.lineWidth = 5 * SKETCH_ARROW_SCALE;
+        ctx.lineWidth = 5 * SKETCH_ARROW_SCALE * au;
         ctx.lineCap = 'butt';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -3857,21 +3892,21 @@
         ctx.closePath();
         ctx.fill();
         if (isReversing) {
-          const sideDist = (kind === 'bus' ? 48 : 44) * SKETCH_ARROW_SCALE;
-          const edgePadX = Math.round(36 * SKETCH_ARROW_SCALE);
-          const edgePadY = Math.round(20 * SKETCH_ARROW_SCALE);
+          const sideDist = (kind === 'bus' ? 48 : 44) * SKETCH_ARROW_SCALE * au;
+          const edgePadX = Math.round(36 * SKETCH_ARROW_SCALE * au);
+          const edgePadY = Math.round(20 * SKETCH_ARROW_SCALE * au);
           const lx = Math.max(edgePadX, Math.min(canvas.width - edgePadX, b.x + px * sideDist));
           const ly = Math.max(edgePadY, Math.min(canvas.height - edgePadY, b.y + py * sideDist));
-          ctx.font = '700 ' + Math.round(18 * SKETCH_ARROW_SCALE) + 'px Pretendard, "Malgun Gothic", sans-serif';
+          ctx.font = '700 ' + Math.round(18 * SKETCH_ARROW_SCALE * au) + 'px Pretendard, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round';
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-          ctx.lineWidth = 5 * SKETCH_ARROW_SCALE;
+          ctx.lineWidth = 5 * SKETCH_ARROW_SCALE * au;
           ctx.strokeText('후진', lx, ly);
           ctx.fillStyle = arrowCol;
           ctx.fillText('후진', lx, ly);
-          arrowTextRects.push({ x: lx - 28, y: ly - 16, w: 56, h: 32 });
+          arrowTextRects.push({ x: lx - 28 * au, y: ly - 16 * au, w: 56 * au, h: 32 * au });
         }
         ctx.restore();
       });
@@ -3880,6 +3915,7 @@
     // Split strokes into layers around cars so later strokes draw ON TOP of cars,
     // while eraser strokes only erase strokes (never vehicles).
     const vScale = getSketchVehicleScale();
+    const modelScale = vScale * sketchUserScale;   // −/＋ 비율까지 곱한 모형 최종 배율 (차량·신호등·노면표시 공통)
     function drawCrosswalkItem(item) {
       const dx = item.x2 - item.x1;
       const dy = item.y2 - item.y1;
@@ -3887,22 +3923,23 @@
       if (len >= 6) {
         const ang = Math.atan2(dy, dx);
         const cwH = item.width || 64;
+        const us = sketchUserScale;   // 횡단보도 줄무늬 간격·굵기도 −/＋ 비율에 맞춰 조정
         ctx.save();
         ctx.translate(item.x1, item.y1);
         ctx.rotate(ang);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
-        ctx.fillRect(0, -cwH / 2 - 2, len, cwH + 4);
-        const step = 24;
-        const stripeW = 14;
-        const count = Math.max(2, Math.floor((len - 4) / step) + 1);
+        ctx.fillRect(0, -cwH / 2 - 2 * us, len, cwH + 4 * us);
+        const step = 24 * us;
+        const stripeW = 14 * us;
+        const count = Math.max(2, Math.floor((len - 4 * us) / step) + 1);
         const totalSpan = (count - 1) * step + stripeW;
         const startX = Math.max(0, (len - totalSpan) / 2);
         ctx.fillStyle = '#FFFFFF';
         ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.6 * us;
         for (let sIdx = 0; sIdx < count; sIdx++) {
           const sx = startX + sIdx * step;
-          if (sx + stripeW > len + 2) break;
+          if (sx + stripeW > len + 2 * us) break;
           ctx.beginPath();
           ctx.rect(sx, -cwH / 2, stripeW, cwH);
           ctx.fill();
@@ -3978,7 +4015,8 @@
       const item = sceneItems[i];
       if (item.type === 'car') {
         const kind = item.kind || (item.isMy ? 'my' : 'ot');
-        const useScale = (vScale !== 1 && !(kind && (kind.startsWith('sig-') || kind.startsWith('rm-')))) ? vScale : 1;
+        // 차량·신호등·노면표시 모두 같은 배율(도로 축소 비율 × −/＋ 비율)로 그린다
+        const useScale = modelScale;
         if (useScale !== 1) {
           ctx.save();
           ctx.translate(item.x, item.y);
@@ -4005,16 +4043,116 @@
   function saveSketch() {
     try {
       localStorage.setItem(PREFIX + 'sketch_scene', JSON.stringify(sceneItems));
+      localStorage.setItem(PREFIX + 'sketch_user_scale', String(sketchUserScale));
     } catch (e) {}
   }
 
+  // ── 약도 − / ＋ 비율 버튼 (50%~150%, 10% 단위) ──────────────────────────
+  // 도로·펜 선(좌표·굵기)과 모형 좌표는 캔버스 중심 기준 ratio만큼 실제 좌표를 다시 계산하고,
+  // 차량·신호등·노면표시 모형 크기·히트 반경·부착 화살표는 sketchUserScale을 곱해 함께 줄이고 늘린다.
+  const SKETCH_EDGE_TOUCH = 48;   // 캔버스 가장자리에서 이 거리 안에 닿은 선 끝은 '끝까지 닿은 도로'로 본다 (도로 여백 pad=34 기준)
+  function normalizeSketchUserScale(v) {
+    const n = Number(v);
+    if (!isFinite(n) || n <= 0) return 1;
+    return Math.max(SKETCH_SCALE_MIN, Math.min(SKETCH_SCALE_MAX, Math.round(n * 10) / 10));
+  }
+  function roundSketch2(v) { return Math.round(v * 100) / 100; }
+  function isPointNearCanvasEdge(p, cw, ch, margin) {
+    return p.x <= margin || p.x >= cw - margin || p.y <= margin || p.y >= ch - margin;
+  }
+  // 축소된 도로 끝점이 캔버스 안쪽에서 뚝 끊기지 않도록, 끝점에서 이웃 점 방향으로 캔버스 경계 밖까지 연장한다
+  function extendStrokeEndpointToEdge(pts, idx, cw, ch) {
+    const p = pts[idx];
+    if (!p) return;
+    // 이미 캔버스 밖(또는 경계)이면 그대로 — 화면에서는 이미 가장자리까지 닿아 있다
+    if (p.x < 0 || p.x > cw || p.y < 0 || p.y > ch) return;
+    const nb = idx === 0 ? pts[1] : pts[pts.length - 2];
+    if (!nb) return;
+    let dx = p.x - nb.x, dy = p.y - nb.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.01) return;
+    dx /= len; dy /= len;
+    let tMax = Infinity;
+    if (dx > 1e-9) tMax = Math.min(tMax, (cw - p.x) / dx);
+    else if (dx < -1e-9) tMax = Math.min(tMax, (0 - p.x) / dx);
+    if (dy > 1e-9) tMax = Math.min(tMax, (ch - p.y) / dy);
+    else if (dy < -1e-9) tMax = Math.min(tMax, (0 - p.y) / dy);
+    if (!isFinite(tMax) || tMax <= 0) return;
+    const t = tMax + 2;
+    pts[idx] = { x: roundSketch2(p.x + dx * t), y: roundSketch2(p.y + dy * t) };
+  }
+  function applySketchScaleRatio(ratio) {
+    const cw = canvas.width || 1056;
+    const ch = canvas.height || 936;
+    const cx = cw / 2, cy = ch / 2;
+    const sp = (p) => ({ x: roundSketch2(cx + (p.x - cx) * ratio), y: roundSketch2(cy + (p.y - cy) * ratio) });
+    sceneItems.forEach(item => {
+      if (!item) return;
+      if (item.type === 'stroke' || item.type === 'erase') {
+        const pts = item.points;
+        if (!Array.isArray(pts) || !pts.length) return;
+        // 도로(type stroke, 주차장 제외)가 캔버스 가장자리까지 닿아 있었는지 미리 기억
+        let firstEdge = false, lastEdge = false;
+        if (item.type === 'stroke' && !item.isParking && pts.length >= 2) {
+          firstEdge = isPointNearCanvasEdge(pts[0], cw, ch, SKETCH_EDGE_TOUCH);
+          lastEdge = isPointNearCanvasEdge(pts[pts.length - 1], cw, ch, SKETCH_EDGE_TOUCH);
+        }
+        item.points = pts.map(sp);
+        if (typeof item.width === 'number') item.width = roundSketch2(item.width * ratio);
+        if (ratio < 1) {
+          if (firstEdge) extendStrokeEndpointToEdge(item.points, 0, cw, ch);
+          if (lastEdge) extendStrokeEndpointToEdge(item.points, item.points.length - 1, cw, ch);
+        }
+      } else if (item.type === 'car') {
+        item.x = roundSketch2(cx + (item.x - cx) * ratio);
+        item.y = roundSketch2(cy + (item.y - cy) * ratio);
+      } else if (item.type === 'crosswalk') {
+        const p1 = sp({ x: item.x1, y: item.y1 });
+        const p2 = sp({ x: item.x2, y: item.y2 });
+        item.x1 = p1.x; item.y1 = p1.y; item.x2 = p2.x; item.y2 = p2.y;
+        item.width = roundSketch2((Number(item.width) || 64) * ratio);
+      } else if (item.type === 'text') {
+        item.x = roundSketch2(cx + (item.x - cx) * ratio);
+        item.y = roundSketch2(cy + (item.y - cy) * ratio);
+        if (item.size != null) item.size = Math.max(10, roundSketch2(Number(item.size) * ratio));
+      }
+      // photo·bg·car-arrow(참조만 함)는 그대로 둔다
+    });
+  }
+  function setSketchUserScale(next, opts) {
+    const target = normalizeSketchUserScale(next);
+    if (Math.abs(target - sketchUserScale) < 1e-6) return false;
+    if (!opts || !opts.silentHistory) pushHistory();
+    applySketchScaleRatio(target / sketchUserScale);
+    sketchUserScale = target;
+    resizingCrosswalk = null;
+    renderSketch();
+    saveSketch();
+    return true;
+  }
+  function resetSketchUserScale() {
+    sketchUserScale = 1;
+  }
+  function sketchScaleToastText(s) {
+    const pct = Math.round(s * 100);
+    return pct === 100 ? '기본 100%' : ('비율 ' + pct + '%');
+  }
+
   function snapshotState() {
-    return JSON.stringify(sceneItems);
+    return JSON.stringify({ v: 2, scale: sketchUserScale, items: sceneItems });
   }
 
   function restoreState(jsonStr) {
     try {
-      sceneItems = JSON.parse(jsonStr) || [];
+      const parsed = JSON.parse(jsonStr);
+      if (Array.isArray(parsed)) {
+        sceneItems = parsed;
+      } else if (parsed && Array.isArray(parsed.items)) {
+        sceneItems = parsed.items;
+        sketchUserScale = normalizeSketchUserScale(parsed.scale);
+      } else {
+        sceneItems = [];
+      }
     } catch (e) {
       sceneItems = [];
     }
@@ -4252,7 +4390,7 @@
   function findAutoPlacementSlot(kind, customFp) {
     const fp = customFp || getStampFootprint(kind);
     const isSpecial = String(kind).startsWith('sig-') || String(kind).startsWith('rm-');
-    const vScale = isSpecial ? 1 : (kind === 'text' ? 1 : getSketchVehicleScale());
+    const vScale = (isSpecial ? 1 : (kind === 'text' ? 1 : getSketchVehicleScale())) * (kind === 'text' ? 1 : sketchUserScale);
     const nw = fp.hw * vScale, nh = fp.hh * vScale;
     const cw = canvas.width || 1056;
     const ch = canvas.height || 936;
@@ -4279,7 +4417,7 @@
       if (it.type !== 'car') return;
       const k = it.kind || (it.isMy ? 'my' : 'ot');
       const f = getStampFootprint(k);
-      const sp = (String(k).startsWith('sig-') || String(k).startsWith('rm-')) ? 1 : getSketchVehicleScale();
+      const sp = ((String(k).startsWith('sig-') || String(k).startsWith('rm-')) ? 1 : getSketchVehicleScale()) * sketchUserScale;
       obstacles.push({ x: it.x, y: it.y, r: Math.max(f.hw, f.hh) * sp + 8 });
     });
     const collide = (x, y) => obstacles.some(o => Math.abs(x - o.x) < (nw + o.r + 6) && Math.abs(y - o.y) < (nh + o.r + 14));
@@ -4484,9 +4622,10 @@
     pushHistory();
     let item;
     if (kind === 'crosswalk') {
-      // 기본 크기: 길이 140px × 폭 84px — 캔버스 정중앙이면 x=528, y1=398, y2=538
+      // 기본 크기: 길이 140px × 폭 84px — 캔버스 정중앙이면 x=528, y1=398, y2=538 (현재 −/＋ 비율을 곱해 소환)
       const cwy = Math.max(slot.y, 90);
-      item = { type: 'crosswalk', x1: slot.x, y1: cwy - 70, x2: slot.x, y2: cwy + 70, width: 84 };
+      const cws = sketchUserScale;
+      item = { type: 'crosswalk', x1: slot.x, y1: cwy - 70 * cws, x2: slot.x, y2: cwy + 70 * cws, width: roundSketch2(84 * cws) };
     } else {
       item = { type: 'car', x: slot.x, y: slot.y, angleDeg: -90, kind: kind };
       if (opts.side === 'my') {
@@ -4947,6 +5086,7 @@
     const cars = sceneItems.filter(it => it && it.type === 'car' && !String(it.kind || '').startsWith('rm-'));
     if (!cars.length) return;
     const vScale = getSketchVehicleScale();
+    const uScale = sketchUserScale;
     const gap = 8;
     const infos = [];
     cars.forEach(item => {
@@ -4962,7 +5102,7 @@
         const h = isUnprotSign ? 74 : (isPedSig ? 56 : 32);
         const meta = SIG_LABELS[kind] || { label: '신호등', textCol: '#334155' };
         text = meta.label; color = meta.textCol; fontSize = 17;
-        halfL = w / 2; halfW = h / 2; rot = angleRad + Math.PI / 2;
+        halfL = (w / 2) * uScale; halfW = (h / 2) * uScale; rot = angleRad + Math.PI / 2;
       } else {
         // 자차(빨간색)로 고른 모형은 종류(버스·이륜·보행자 등)와 상관없이 라벨을 항상 '자차'로 표시한다.
         const isMyCar = kind === 'my' || !!item.isMy || item.customLabel === '자차';
@@ -4977,7 +5117,7 @@
         else if (kind === 'moto') { halfL = 48; halfW = 22; }
         else if (kind === 'ped') { halfL = 27; halfW = 22; }
         else { halfL = (98 / 2 + 2) * SKETCH_CAR_LEN_SCALE; halfW = 30; } // my/ot — 앞뒤 1.1배 반영
-        halfL *= vScale; halfW *= vScale; rot = angleRad;
+        halfL *= vScale * uScale; halfW *= vScale * uScale; rot = angleRad;
       }
       const cosR = Math.abs(Math.cos(rot)), sinR = Math.abs(Math.sin(rot));
       const halfX = halfL * cosR + halfW * sinR;
@@ -6208,7 +6348,7 @@
     if (editItem) {
       sketchTextInput.value = editItem.text || '';
       sketchTextColor = editItem.color || '#16A34A';
-      sketchTextSize = Number(editItem.size || 36);
+      sketchTextSize = Number(editItem.baseSize || editItem.size || 36);
       sketchTextBorder = !!editItem.border;
     } else {
       sketchTextInput.value = '';
@@ -6233,24 +6373,27 @@
     localStorage.setItem(PREFIX + 'sketch_text_color', sketchTextColor);
     localStorage.setItem(PREFIX + 'sketch_text_size', String(sketchTextSize));
     localStorage.setItem(PREFIX + 'sketch_text_border', sketchTextBorder ? '1' : '0');
+    // 글자 크기는 100% 기준 baseSize를 따로 기억하고, 실제 size는 현재 −/＋ 비율을 곱해 저장한다
+    const scaledTextSize = Math.max(10, Math.round(sketchTextSize * sketchUserScale * 10) / 10);
     if (editingTextItem) {
       pushHistory();
       editingTextItem.text = val;
       editingTextItem.color = sketchTextColor;
-      editingTextItem.size = sketchTextSize;
+      editingTextItem.size = scaledTextSize;
+      editingTextItem.baseSize = sketchTextSize;
       editingTextItem.border = sketchTextBorder;
       selectedCar = editingTextItem;
     } else if (pendingTextPos) {
       pushHistory();
-      const item = { type: 'text', x: Math.round(pendingTextPos.x), y: Math.round(pendingTextPos.y), text: val, color: sketchTextColor, size: sketchTextSize, border: sketchTextBorder };
+      const item = { type: 'text', x: Math.round(pendingTextPos.x), y: Math.round(pendingTextPos.y), text: val, color: sketchTextColor, size: scaledTextSize, baseSize: sketchTextSize, border: sketchTextBorder };
       sceneItems.push(item);
       selectedCar = item;
     } else {
       // 텍스트 버튼으로 바로 입력한 경우: 좌측 상단 → 오른쪽 순서 빈 슬롯에 자동 배치
       pushHistory();
-      const estW = Math.max(48, val.length * sketchTextSize * 0.75);
-      const slot = findAutoPlacementSlot('text', { hw: estW / 2, hh: sketchTextSize * 0.7 });
-      const item = { type: 'text', x: slot.x, y: slot.y, text: val, color: sketchTextColor, size: sketchTextSize, border: sketchTextBorder };
+      const estW = Math.max(48, val.length * sketchTextSize * 0.75) * sketchUserScale;
+      const slot = findAutoPlacementSlot('text', { hw: estW / 2, hh: sketchTextSize * 0.7 * sketchUserScale });
+      const item = { type: 'text', x: slot.x, y: slot.y, text: val, color: sketchTextColor, size: scaledTextSize, baseSize: sketchTextSize, border: sketchTextBorder };
       sceneItems.push(item);
       selectedCar = item;
     }
@@ -6292,7 +6435,7 @@
         const kind = it.kind || (it.isMy ? 'my' : 'ot');
         const isRm = kind.startsWith('rm-');
         const vScale = (kind && (kind.startsWith('sig-') || isRm)) ? 1 : getSketchVehicleScale();
-        const reach = isRm ? ((kind === 'rm-unprotected-left') ? 78 : 56) : (((kind === 'bus' || kind === 'dump') ? 92 : (kind === 'porter' ? 70 : ((kind === 'my' || kind === 'ot') ? 64 : 58))) * vScale);
+        const reach = (isRm ? ((kind === 'rm-unprotected-left') ? 78 : 56) : (((kind === 'bus' || kind === 'dump') ? 92 : (kind === 'porter' ? 70 : ((kind === 'my' || kind === 'ot') ? 64 : 58))) * vScale)) * sketchUserScale;
         if (Math.hypot(x - it.x, y - it.y) <= reach) {
           return it;
         }
@@ -6436,7 +6579,7 @@
       drawing = true;
       const sx = snapCrosswalkCoord(p.x, 'x');
       const sy = snapCrosswalkCoord(p.y, 'y');
-      activeCrosswalk = { type: 'crosswalk', x1: sx, y1: sy, x2: sx, y2: sy, width: 84 };
+      activeCrosswalk = { type: 'crosswalk', x1: sx, y1: sy, x2: sx, y2: sy, width: roundSketch2(84 * sketchUserScale) };
       sceneItems.push(activeCrosswalk);
       renderSketch();
       return;
@@ -7146,6 +7289,22 @@
     restoreState(redoHistory.pop());
   });
 
+  // 약도 − / ＋ 비율 버튼: 10%씩 줄이고 늘리며, 현재 %를 토스트로 잠깐 보여 준다
+  function stepSketchUserScale(dir) {
+    if (sketchLocked) return;
+    const cur = sketchUserScale;
+    const next = Math.round((cur + dir * SKETCH_SCALE_STEP) * 10) / 10;
+    const clamped = Math.max(SKETCH_SCALE_MIN, Math.min(SKETCH_SCALE_MAX, next));
+    if (Math.abs(clamped - cur) < 1e-6) {
+      showSketchToast(dir < 0 ? '최소 50%' : '최대 150%', 900);
+      return;
+    }
+    setSketchUserScale(clamped);
+    showSketchToast(sketchScaleToastText(sketchUserScale), 900);
+  }
+  document.getElementById('sketchScaleDownBtn').addEventListener('click', () => stepSketchUserScale(-1));
+  document.getElementById('sketchScaleUpBtn').addEventListener('click', () => stepSketchUserScale(1));
+
   const clearConfirmModal = document.getElementById('clearConfirmModal');
   document.getElementById('clearSketchBtn').addEventListener('click', () => {
     clearConfirmModal.classList.add('open');
@@ -7307,6 +7466,7 @@
   function applyPhotoToSketch(src) {
     pushHistory();
     sceneItems = [{ type: 'photo', src }];
+    resetSketchUserScale();
     selectedCar = null;
     renderSketch();
     saveSketch();
@@ -7428,6 +7588,7 @@
     localStorage.removeItem(PREFIX + 'sketch_ink');
     localStorage.removeItem(PREFIX + 'sketch_cars');
     localStorage.removeItem(PREFIX + 'sketch_scene');
+    localStorage.removeItem(PREFIX + 'sketch_user_scale');
     resetConfirmModal.classList.remove('open');
   });
 
@@ -8209,6 +8370,7 @@
     if (Array.isArray(p.sceneItems)) {
       pushHistory();
       sceneItems = p.sceneItems;
+      resetSketchUserScale();
       selectedCar = null;
       renderSketch();
       saveSketch();
@@ -11034,6 +11196,7 @@
     if (exactMatch) {
       pushHistory();
       sceneItems = [];
+      resetSketchUserScale();
       for (const it of exactMatch.items) {
         sceneItems.push(JSON.parse(JSON.stringify(it)));
       }
@@ -11131,6 +11294,7 @@ ${description}
 
       pushHistory();
       sceneItems = [];
+      resetSketchUserScale();
       const baseIdx = parsed.baseExampleIndex;
       const baseEx = (typeof baseIdx === 'number' && topExamples[baseIdx] && Array.isArray(topExamples[baseIdx].items))
         ? topExamples[baseIdx]
@@ -11314,6 +11478,7 @@ ${description}
         aiTextSketchModal.classList.remove('open');
         pushHistory();
         sceneItems = [];
+        resetSketchUserScale();
         buildStructuredRoadSketch(spec);
         selectedCar = null;
         renderSketch();
@@ -11338,6 +11503,7 @@ ${description}
         aiTextSketchModal.classList.remove('open');
         pushHistory();
         sceneItems = [];
+        resetSketchUserScale();
         buildStructuredRoadSketch(spec);
         selectedCar = null;
         renderSketch();
@@ -11487,6 +11653,7 @@ ${description}
         row.querySelector('.road-load-btn').addEventListener('click', () => {
           pushHistory();
           sceneItems = Array.isArray(rd.items) ? JSON.parse(JSON.stringify(rd.items)) : [];
+          resetSketchUserScale();
           selectedCar = null;
           renderSketch();
           saveSketch();
@@ -12385,6 +12552,7 @@ ${description}
 
       pushHistory();
       sceneItems = newItems;
+      resetSketchUserScale();
       selectedCar = null;
       renderSketch();
       saveSketch();
