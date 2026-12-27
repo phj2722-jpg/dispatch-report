@@ -446,6 +446,7 @@
   /* 수정 모달의 분류 ON/OFF 토글 */
   .cat-toggle-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .cat-toggle {
+    max-width: 100%;
     border: 1.5px solid var(--border);
     background: var(--surface-sub);
     color: var(--muted);
@@ -490,6 +491,8 @@
   .badge.ins-self { background: var(--blue-bg); color: var(--blue-tx); border-color: transparent; }
   .badge.ins-other { background: var(--slate-bg); color: var(--slate-tx); border-color: transparent; }
   .badge.fault { background: var(--amber-bg); color: var(--amber-tx); border-color: transparent; }
+  /* 렌트(한진렌트·롯데렌트) 카드 전용 — 견인 배지 옆 '📍 입고지 정비소' 배지 */
+  .badge.dest-badge { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 800; white-space: nowrap; }
   /* 카드 우측 스택: 분류 배지(🔧 북포항정비) 바로 아래에 👤 김동욱 배지를 우측 정렬로 */
   .card-side {
     display: flex;
@@ -552,15 +555,6 @@
     font-weight: 600;
     letter-spacing: -0.01em;
   }
-  .memo-box {
-    font-size: 13.5px;
-    line-height: 1.45;
-    background: var(--surface-sub);
-    border-radius: 9px;
-    padding: 8px 10px;
-    margin-bottom: 8px;
-    word-break: keep-all;
-  }
   .card-foot {
     display: flex;
     align-items: center;
@@ -616,6 +610,8 @@
     max-width: 500px;
     max-height: 88vh;
     overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
     background: var(--surface);
     border-radius: 16px;
     padding: 16px;
@@ -693,12 +689,17 @@
   }
   .field-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
   }
-  .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-  .field-group label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
-  .field-group input, .field-group select {
+  .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; min-width: 0; }
+  .field-group.span2 { grid-column: 1 / -1; }
+  .field-group label { font-size: 11.5px; font-weight: 700; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+  .field-group input, .field-group select, .field-group textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     background: var(--surface-sub);
     color: var(--text);
     border: 1px solid var(--border);
@@ -946,7 +947,7 @@
           <label>입고유형</label>
           <input type="text" id="editIntakeType">
         </div>
-        <div class="field-group">
+        <div class="field-group span2">
           <label>🚗 차종 · 차량번호 (카드 맨 위 제목이에요 · 예: 싼타페 31머2059)</label>
           <input type="text" id="editCarInfo" placeholder="예: 그랜저 47머9926">
         </div>
@@ -1834,8 +1835,40 @@ function stripInternalMarkers(text) {
     .trim();
 }
 
-function memoPreviewOf(it) {
-  return stripInternalMarkers((it && (it.memo || it.raw)) || '');
+// 렌트(한진렌트·롯데렌트) 카드 전용 — 원문·메모에서 '입고는 ○○정비소' / '입고지: ○○' 의 입고지(정비소) 이름을 뽑는다
+// 예) '입고는 죽도기아사업소 견인 입교 됩나다' → 죽도기아사업소 · '입고는 북포항정비로 견인 입고 됩니다' → 북포항정비(로 제거)
+const INTAKE_DEST_STOP = [
+  '내일', '오늘', '모레', '금일', '익일', '당일', '예약', '추후', '미정', '없음', '확인', '연락', '통화',
+  '고객', '현장', '직접', '보험', '견인', '입고', '입교', '수리', '부탁', '완료', '가능', '불가', '시간', '오전', '오후'
+];
+function cleanIntakeDestinationToken(tok) {
+  let t = String(tok == null ? '' : tok).trim();
+  if (!t) return '';
+  // 앞뒤 문장부호·괄호·따옴표 정리
+  t = t.replace(/^[\s"'“”‘’(\[{<「『]+/, '').replace(/[\s"'“”‘’)\]}>」』,.;:!?~·…\-]+$/, '');
+  // 뒤쪽 조사/꼬리 제거 — '으로'를 먼저, 그다음 '로' · '에' · '까지'
+  t = t.replace(/(?:으로|로|에|까지|에서)$/, '');
+  t = t.replace(/[\s"'“”‘’)\]}>」』,.;:!?~·…]+$/, '');
+  if (t.length < 2) return '';
+  if (INTAKE_DEST_STOP.indexOf(t) >= 0) return '';
+  if (/^[\d\s\-]+$/.test(t)) return '';
+  // '부탁드립니다' · '견인' · '입고' 같은 꼬리 단어가 이어 붙은 토큰은 입고지가 아니다
+  if (/(?:부탁|드립니다|드려요|바랍니다|합니다|됩니다|예정|요청|입고|입교|견인)$/.test(t)) return '';
+  return t;
+}
+function extractIntakeDestination(it) {
+  if (!it) return '';
+  const sources = [];
+  if (it.raw) sources.push(stripInternalMarkers(it.raw));
+  if (it.memo && it.memo !== it.raw) sources.push(stripInternalMarkers(it.memo));
+  for (let i = 0; i < sources.length; i++) {
+    const text = sources[i];
+    const m = text.match(/입고지\s*[:：]?\s*([^\s,.;]+)/) || text.match(/입고는\s*([^\s,.;]+)/);
+    if (!m) continue;
+    const d = cleanIntakeDestinationToken(m[1]);
+    if (d) return d;
+  }
+  return '';
 }
 
 // 앱 브리지 행 하나 → 웹 입고 건 모양 (시트 행과 같은 parseSingleBlock 을 그대로 쓴다)
@@ -2561,6 +2594,9 @@ function cardHtml(it) {
   const ocrDiff = ocrPlate && plate && ocrPlate !== plate;
   const appOnly = !!it._appLocalOnly;
   const kim = isKimDongwookIntake(it);
+  // 렌트 2곳(한진렌트·롯데렌트) 카드에만 입고지 정비소 배지 — 정비소 3곳 카드는 분류 자체가 정비소라 생략
+  const isRentCard = resolveCategories(it).some(c => CATEGORY_KIND[c] === 'rent');
+  const dest = isRentCard ? extractIntakeDestination(it) : '';
   const name = it.name || '미확인';
   const titleHtml = (model || plate)
     ? `${model ? `<span class="model-title">${esc(model)}</span>` : ''}${plate ? `<span class="plate-title">${esc(plate)}</span>` : ''}`
@@ -2586,6 +2622,7 @@ function cardHtml(it) {
           ${it.otherIns ? `<span class="badge ins-other">${esc(it.otherIns)}</span>` : ''}
           ${it.fault ? `<span class="badge fault">${esc(it.fault)}</span>` : ''}
           ${it.intakeType ? `<span class="badge">${esc(it.intakeType)}</span>` : ''}
+          ${dest ? `<span class="badge dest-badge" title="입고지 정비소">📍 ${esc(dest)}</span>` : ''}
           ${ocrDiff ? `<span class="badge ocr-diff">🔎 OCR 번호판 ${esc(ocrPlate)}</span>` : ''}
         </div>
         <div class="info-row">
@@ -2595,7 +2632,6 @@ function cardHtml(it) {
           </span>
           ${it._appMerged ? '<span class="badge app-live">📱 앱 최신 반영</span>' : ''}
         </div>
-        <div class="memo-box">${esc(memoPreviewOf(it))}</div>
         <div class="card-foot">
           <button type="button" class="foot-btn" data-act="toggle-raw">원문 보기</button>
           ${appOnly
@@ -2788,7 +2824,7 @@ function renderCards() {
       if (kimFilter === 'kim' ? !isKim : isKim) return false;
     }
     if (!q) return true;
-    const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender, extractCarPlate(it), extractCarModel(it), resolveCategories(it).join(' ')].join(' ').toLowerCase();
+    const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender, extractCarPlate(it), extractCarModel(it), extractIntakeDestination(it), resolveCategories(it).join(' ')].join(' ').toLowerCase();
     return hay.includes(q);
   });
 
