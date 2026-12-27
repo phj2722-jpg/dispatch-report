@@ -248,12 +248,40 @@
   }
   .settle-row {
     display: grid;
-    grid-template-columns: minmax(64px, 1.15fr) 54px minmax(88px, 1.25fr) auto;
-    gap: 5px;
+    /* 모든 행(상위·하위·인센티브)이 같은 열 경계를 공유해 개/대 수량 열과 금액·원·× 열이 세로 일직선으로 정렬된다 */
+    grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1.25fr) 28px;
+    column-gap: 5px;
+    row-gap: 5px;
     align-items: center;
     margin-bottom: 6px;
   }
   .settle-row:last-child { margin-bottom: 0; }
+  .settle-row.settle-sub-row { position: relative; }
+  .settle-row.settle-sub-row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .settle-cell-name { grid-column: 1; min-width: 0; }
+  .settle-cell-cnt { grid-column: 2; }
+  .settle-cell-amt { grid-column: 3; }
+  .settle-cell-del { grid-column: 4; justify-self: center; }
+  .settle-row-lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-dim);
+    line-height: 1.2;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .settle-row.settle-sub-row .settle-row-lbl { padding-left: 12px; }
+  .settle-row .settle-note-row { margin-top: 0; margin-bottom: 0; }
   .settle-deposit-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -315,7 +343,9 @@
     gap: 3px;
     min-width: 0;
   }
+  .settle-unit-wrap > .settle-inp { flex: 1 1 0%; width: 0; }
   .settle-unit {
+    flex: 0 0 auto;
     font-size: 11.5px;
     color: var(--text-muted);
     font-weight: 700;
@@ -10704,12 +10734,26 @@ window.__VEH_SPRITE_DATA = {
     if (!digits) return '';
     return Number(digits).toLocaleString('ko-KR');
   }
+  // 정산 '입고' 하위 행(북포항·김동욱·신동아)은 저장값(name:'입고')은 그대로 두고 화면에만 '실입고'로 표시한다
+  function isSettleIntakeRow(row) {
+    if (!row) return false;
+    const n = String(row.name || '').trim();
+    return n === '입고' || n === '실입고';
+  }
+  function settleRowDisplayName(name) {
+    const n = String(name || '').trim();
+    return (n === '입고' || n === '실입고') ? '실입고' : (name || '');
+  }
+  function settleNoteDisplayText(note) {
+    return String(note || '').replace(/총입고지원/g, '총입고');
+  }
   function getSettleAutoUnitPrice(secKey, name, prevName, rowRole) {
     const norm = String(name || '').replace(/\s+/g, '').toLowerCase();
     const prevNorm = String(prevName || '').replace(/\s+/g, '').toLowerCase();
     if (secKey === 'feeIntake') {
       if (norm === '김동욱' || norm === '동욱' || norm === '신동아') return 20000;
       if (norm === '입고' && (rowRole === 'intake_김동욱' || prevNorm === '김동욱' || prevNorm === '동욱')) return 30000;
+      if (norm === '실입고' && (rowRole === 'intake_김동욱' || prevNorm === '김동욱' || prevNorm === '동욱')) return 30000;
       if (norm.includes('출동') && (norm.includes('동욱') || norm.includes('신동아'))) return 20000;
       if (norm.includes('입고') && norm.includes('동욱')) return 30000;
     } else if (secKey === 'otherIntake') {
@@ -10728,7 +10772,7 @@ window.__VEH_SPRITE_DATA = {
       const byRole = fi.find(r => r && r.role === roleKey);
       if (byRole) return byRole;
       const pIdx = fi.findIndex(r => r && parentKws.some(k => String(r.name || '').replace(/\s+/g, '') === k));
-      if (pIdx >= 0 && fi[pIdx + 1] && String(fi[pIdx + 1].name || '').trim() === '입고') return fi[pIdx + 1];
+      if (pIdx >= 0 && fi[pIdx + 1] && isSettleIntakeRow(fi[pIdx + 1])) return fi[pIdx + 1];
       return null;
     };
     return {
@@ -10994,7 +11038,7 @@ window.__VEH_SPRITE_DATA = {
     const myDispatchCount = ((data && data.feeIntake) || []).reduce((acc, r) => {
       if (!r) return acc;
       const nm = String(r.name || '').replace(/\s+/g, '');
-      if (nm === '입고' || nm === '김동욱' || nm === '동욱') return acc;
+      if (nm === '입고' || nm === '실입고' || nm === '김동욱' || nm === '동욱') return acc;
       return acc + parseSettleNum(r.count);
     }, 0);
     const perCaseAmt = myDispatchCount > 0 ? Math.round(totalIncome / myDispatchCount) : 0;
@@ -11262,33 +11306,39 @@ window.__VEH_SPRITE_DATA = {
 
       const rows = data[sec.key] || [];
       rows.forEach((row, idx) => {
+        const isIntakeSub = sec.key === 'feeIntake' && isSettleIntakeRow(row);
         const rowEl = document.createElement('div');
-        rowEl.className = 'settle-row';
-        if (sec.key === 'feeIntake' && String(row.name || '').trim() === '입고') {
-          rowEl.style.paddingLeft = '12px';
-          rowEl.style.borderLeft = '2px solid var(--border)';
+        rowEl.className = 'settle-row' + (isIntakeSub ? ' settle-sub-row' : '');
+
+        // 이름 칸: 입고 하위 행(북포항·김동욱·신동아)은 저장값 '입고'를 유지한 채 '실입고' 라벨로 표시, 일반 행은 업체명 입력칸
+        let nameCell;
+        if (isIntakeSub) {
+          nameCell = document.createElement('span');
+          nameCell.className = 'settle-row-lbl settle-cell-name';
+          nameCell.textContent = '실입고';
+        } else {
+          const nameInp = document.createElement('input');
+          nameInp.type = 'text';
+          nameInp.className = 'settle-inp settle-cell-name';
+          nameInp.placeholder = '업체명';
+          nameInp.value = row.name || '';
+          nameInp.addEventListener('input', () => {
+            const cur = getSettlementMonthData(settleCurrentMonth);
+            if (cur[sec.key][idx]) {
+              cur[sec.key][idx].name = nameInp.value;
+              if (sec.key === 'rent' && nameInp.value.trim() === '수') {
+                cur[sec.key][idx].unit = '명';
+                cur[sec.key][idx].showNote = true;
+                unitSpan.textContent = '명';
+              }
+            }
+            saveSettlementMonthData(settleCurrentMonth, cur);
+          });
+          nameCell = nameInp;
         }
 
-        const nameInp = document.createElement('input');
-        nameInp.type = 'text';
-        nameInp.className = 'settle-inp';
-        nameInp.placeholder = '업체명';
-        nameInp.value = row.name || '';
-        nameInp.addEventListener('input', () => {
-          const cur = getSettlementMonthData(settleCurrentMonth);
-          if (cur[sec.key][idx]) {
-            cur[sec.key][idx].name = nameInp.value;
-            if (sec.key === 'rent' && nameInp.value.trim() === '수') {
-              cur[sec.key][idx].unit = '명';
-              cur[sec.key][idx].showNote = true;
-              unitSpan.textContent = '명';
-            }
-          }
-          saveSettlementMonthData(settleCurrentMonth, cur);
-        });
-
         const cntWrap = document.createElement('div');
-        cntWrap.className = 'settle-unit-wrap';
+        cntWrap.className = 'settle-unit-wrap settle-cell-cnt';
         const cntInp = document.createElement('input');
         cntInp.type = 'text';
         cntInp.inputMode = 'numeric';
@@ -11331,7 +11381,7 @@ window.__VEH_SPRITE_DATA = {
         cntWrap.appendChild(unitSpan);
 
         const amtWrap = document.createElement('div');
-        amtWrap.className = 'settle-unit-wrap';
+        amtWrap.className = 'settle-unit-wrap settle-cell-amt';
         const amtInp = document.createElement('input');
         amtInp.type = 'text';
         amtInp.inputMode = 'numeric';
@@ -11375,33 +11425,28 @@ window.__VEH_SPRITE_DATA = {
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
-        delBtn.className = 'settle-del-btn';
+        delBtn.className = 'settle-del-btn settle-cell-del';
         delBtn.title = '항목 삭제';
         delBtn.textContent = '×';
         delBtn.addEventListener('click', () => {
           const cur = getSettlementMonthData(settleCurrentMonth);
-          const itemName = (cur[sec.key][idx] && cur[sec.key][idx].name) ? cur[sec.key][idx].name : '이 항목';
+          const curRow = cur[sec.key][idx];
+          const itemName = curRow ? (isIntakeSub ? '실입고' : (curRow.name || '이 항목')) : '이 항목';
           openSettleDeleteConfirm(sec.key, idx, itemName);
         });
 
-        rowEl.appendChild(nameInp);
-        rowEl.appendChild(cntWrap);
-        rowEl.appendChild(amtWrap);
-        rowEl.appendChild(delBtn);
-
-        if (sec.key === 'feeIntake' && String(row.name || '').trim() === '입고') {
-          const supRow = document.createElement('div');
-          supRow.className = 'settle-note-row';
-          supRow.style.cssText = 'display:flex; align-items:center; gap:6px; margin-top:4px;';
+        if (isIntakeSub) {
+          // 위 줄: 총입고 [N] 대 — 저장값(row.supportCount / note)은 기존 그대로
           const supLbl = document.createElement('span');
-          supLbl.style.cssText = 'font-size:12px; font-weight:700; color:var(--text-dim);';
-          supLbl.textContent = '총입고지원';
+          supLbl.className = 'settle-row-lbl settle-cell-name';
+          supLbl.textContent = '총입고';
+          const supCntWrap = document.createElement('div');
+          supCntWrap.className = 'settle-unit-wrap settle-cell-cnt';
           const supInp = document.createElement('input');
           supInp.type = 'text';
           supInp.inputMode = 'numeric';
           supInp.className = 'settle-inp num';
           supInp.placeholder = '0';
-          supInp.style.cssText = 'width:62px; padding:4px 7px; font-size:12.5px;';
           const initialSup = row.supportCount !== undefined ? String(row.supportCount) : String(row.note || '').replace(/[^0-9]/g, '');
           supInp.value = initialSup;
           supInp.addEventListener('input', () => {
@@ -11417,27 +11462,32 @@ window.__VEH_SPRITE_DATA = {
           const supUnit = document.createElement('span');
           supUnit.className = 'settle-unit';
           supUnit.textContent = '대';
-          supRow.appendChild(supLbl);
-          supRow.appendChild(supInp);
-          supRow.appendChild(supUnit);
-          rowEl.appendChild(supRow);
+          supCntWrap.appendChild(supInp);
+          supCntWrap.appendChild(supUnit);
+          rowEl.appendChild(supLbl);
+          rowEl.appendChild(supCntWrap);
+        }
 
+        rowEl.appendChild(nameCell);
+        rowEl.appendChild(cntWrap);
+        rowEl.appendChild(amtWrap);
+        rowEl.appendChild(delBtn);
+
+        if (isIntakeSub) {
           const isKdIntake = row.role === 'intake_김동욱' || (idx > 0 && rows[idx - 1] && ['김동욱', '동욱'].includes(String(rows[idx - 1].name || '').replace(/\s+/g, '')));
           if (isKdIntake) {
-            const incWrap = document.createElement('div');
-            incWrap.className = 'settle-note-row';
-            incWrap.style.cssText = 'display:flex; align-items:center; gap:6px; margin-top:4px;';
             const showInc = row.showIncentive !== false;
             if (showInc) {
               const incLbl = document.createElement('span');
-              incLbl.style.cssText = 'font-size:12px; font-weight:700; color:var(--text-dim);';
+              incLbl.className = 'settle-row-lbl settle-cell-name';
               incLbl.textContent = '인센티브';
+              const incAmtWrap = document.createElement('div');
+              incAmtWrap.className = 'settle-unit-wrap settle-cell-amt';
               const incInp = document.createElement('input');
               incInp.type = 'text';
               incInp.inputMode = 'numeric';
               incInp.className = 'settle-inp num';
               incInp.placeholder = '0';
-              incInp.style.cssText = 'width:110px; padding:4px 7px; font-size:12.5px;';
               incInp.value = fmtComma(row.incentive || '');
               incInp.addEventListener('input', () => {
                 const raw = incInp.value.replace(/[^0-9]/g, '');
@@ -11452,7 +11502,7 @@ window.__VEH_SPRITE_DATA = {
               incUnit.textContent = '원';
               const incDelBtn = document.createElement('button');
               incDelBtn.type = 'button';
-              incDelBtn.className = 'settle-del-btn';
+              incDelBtn.className = 'settle-del-btn settle-cell-del';
               incDelBtn.textContent = '×';
               incDelBtn.title = '인센티브 칸 지우기';
               incDelBtn.addEventListener('click', () => {
@@ -11464,15 +11514,16 @@ window.__VEH_SPRITE_DATA = {
                 saveSettlementMonthData(settleCurrentMonth, cur);
                 renderSettlementModal();
               });
-              incWrap.appendChild(incLbl);
-              incWrap.appendChild(incInp);
-              incWrap.appendChild(incUnit);
-              incWrap.appendChild(incDelBtn);
+              incAmtWrap.appendChild(incInp);
+              incAmtWrap.appendChild(incUnit);
+              rowEl.appendChild(incLbl);
+              rowEl.appendChild(incAmtWrap);
+              rowEl.appendChild(incDelBtn);
             } else {
               const incAddBtn = document.createElement('button');
               incAddBtn.type = 'button';
               incAddBtn.className = 'settle-add-btn';
-              incAddBtn.style.cssText = 'padding:3px 9px; font-size:11.5px;';
+              incAddBtn.style.cssText = 'padding:3px 9px; font-size:11.5px; grid-column:1 / -1; justify-self:start;';
               incAddBtn.textContent = '+ 인센티브 추가';
               incAddBtn.addEventListener('click', () => {
                 const cur = getSettlementMonthData(settleCurrentMonth);
@@ -11480,9 +11531,8 @@ window.__VEH_SPRITE_DATA = {
                 saveSettlementMonthData(settleCurrentMonth, cur);
                 renderSettlementModal();
               });
-              incWrap.appendChild(incAddBtn);
+              rowEl.appendChild(incAddBtn);
             }
-            rowEl.appendChild(incWrap);
           }
         } else if (row.showNote || row.note || (sec.key === 'rent' && String(row.name || '').trim() === '수')) {
           const noteRow = document.createElement('div');
@@ -11615,8 +11665,8 @@ window.__VEH_SPRITE_DATA = {
           const cnt = parseSettleNum(r.count);
           const amt = parseSettleNum(r.amount);
           sub += amt;
-          const noteTxt = r.note ? ` (${r.note})` : '';
-          lines.push(`- ${r.name || '미지정'}: ${cnt}${r.unit || sec.defaultUnit} / ${amt.toLocaleString('ko-KR')}원${noteTxt}`);
+          const noteTxt = r.note ? ` (${settleNoteDisplayText(r.note)})` : '';
+          lines.push(`- ${settleRowDisplayName(r.name || '미지정')}: ${cnt}${r.unit || sec.defaultUnit} / ${amt.toLocaleString('ko-KR')}원${noteTxt}`);
         });
         lines.push(`소계: ${sub.toLocaleString('ko-KR')}원`);
         grand += sub;
@@ -11642,7 +11692,7 @@ window.__VEH_SPRITE_DATA = {
       const lines = [
         `[${y}년 ${Number(m)}월 김동욱 정산]`,
         `- 출동: ${feeCnt}개 / ${feeAmt.toLocaleString('ko-KR')}원`,
-        `- 입고: ${inCnt}대 / ${inAmt.toLocaleString('ko-KR')}원`,
+        `- 실입고: ${inCnt}대 / ${inAmt.toLocaleString('ko-KR')}원`,
       ];
       if (!refs.kdIn || !refs.kdIn.hideIncentive || incAmt > 0) {
         lines.push(`- 인센티브: ${incAmt.toLocaleString('ko-KR')}원`);
