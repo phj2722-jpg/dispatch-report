@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="color-scheme" content="light dark">
-<meta name="update-notes" content="• 두 앱 사용자 목록 통합 및 사용중지·사용승인 클릭 전환 추가&#10;• 관리자 앱 실시간 승인 요청 알림 및 요청 버튼 대기 안내 추가">
+<meta name="update-notes" content="• 입고 내역 분류를 입고대기·입고완료 대신 북포항정비·신동아정비·덕우정비·한진렌트·롯데렌트 5개로 정리 (한 건에 정비소+렌트 태그를 함께 붙일 수 있음)&#10;• 카드의 분류 배지를 누르거나 수정 화면에서 5개 태그를 직접 켜고 끌 수 있음&#10;• 안내 문구를 『입고&렌트』로 통일">
 <title>차량 입고 내역</title>
 <style>
   :root {
@@ -26,6 +26,12 @@
     --slate-tx: #475569;
     --red-bg: #FEE2E2;
     --red-tx: #B91C1C;
+    /* 분류 배지 색 — 정비소 3곳(차분한 색) / 렌트 2곳(따뜻한 색) */
+    --cat-bukpo-bg: #DBEAFE;    --cat-bukpo-tx: #1D4ED8;
+    --cat-shindonga-bg: #DCFCE7; --cat-shindonga-tx: #15803D;
+    --cat-deokwoo-bg: #EDE9FE;  --cat-deokwoo-tx: #6D28D9;
+    --cat-hanjin-bg: #FFEDD5;   --cat-hanjin-tx: #C2410C;
+    --cat-lotte-bg: #FFE4E6;    --cat-lotte-tx: #BE123C;
     --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
   }
   @media (prefers-color-scheme: dark) {
@@ -48,6 +54,11 @@
       --slate-tx: #CBD5E1;
       --red-bg: rgba(239, 68, 68, 0.2);
       --red-tx: #FCA5A5;
+      --cat-bukpo-bg: rgba(59, 130, 246, 0.24);    --cat-bukpo-tx: #93C5FD;
+      --cat-shindonga-bg: rgba(34, 197, 94, 0.24); --cat-shindonga-tx: #86EFAC;
+      --cat-deokwoo-bg: rgba(139, 92, 246, 0.28);  --cat-deokwoo-tx: #C4B5FD;
+      --cat-hanjin-bg: rgba(249, 115, 22, 0.26);   --cat-hanjin-tx: #FDBA74;
+      --cat-lotte-bg: rgba(244, 63, 94, 0.26);     --cat-lotte-tx: #FDA4AF;
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
     }
   }
@@ -193,17 +204,70 @@
     padding: 2px 7px;
     border-radius: 6px;
   }
-  .status-btn {
+  /* ── 분류 배지 (정비소 3곳 · 렌트 2곳) — 한 건에 여러 개 붙을 수 있다 ── */
+  .cat-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  .cat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     border: none;
     border-radius: 999px;
     padding: 5px 10px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
+    font-family: inherit;
+    line-height: 1.15;
+    -webkit-tap-highlight-color: transparent;
   }
-  .st-wait { background: var(--amber-bg); color: var(--amber-tx); }
-  .st-in { background: var(--blue-bg); color: var(--blue-tx); }
+  .cat-badge.cat-none {
+    cursor: default;
+    background: var(--slate-bg);
+    color: var(--slate-tx);
+    font-weight: 700;
+  }
+  .cat-badge.cat-shop { box-shadow: inset 0 0 0 1.5px rgba(15, 23, 42, 0.10); }
+  .cat-badge.cat-rent { box-shadow: none; }
+  .cat-bukpo { background: var(--cat-bukpo-bg); color: var(--cat-bukpo-tx); }
+  .cat-shindonga { background: var(--cat-shindonga-bg); color: var(--cat-shindonga-tx); }
+  .cat-deokwoo { background: var(--cat-deokwoo-bg); color: var(--cat-deokwoo-tx); }
+  .cat-hanjin { background: var(--cat-hanjin-bg); color: var(--cat-hanjin-tx); }
+  .cat-lotte { background: var(--cat-lotte-bg); color: var(--cat-lotte-tx); }
+  /* 수정 모달의 분류 ON/OFF 토글 */
+  .cat-toggle-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat-toggle {
+    border: 1.5px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    opacity: 0.72;
+  }
+  .cat-toggle.on { opacity: 1; border-color: currentColor; }
+  .cat-toggle.cat-bukpo.on { background: var(--cat-bukpo-bg); color: var(--cat-bukpo-tx); }
+  .cat-toggle.cat-shindonga.on { background: var(--cat-shindonga-bg); color: var(--cat-shindonga-tx); }
+  .cat-toggle.cat-deokwoo.on { background: var(--cat-deokwoo-bg); color: var(--cat-deokwoo-tx); }
+  .cat-toggle.cat-hanjin.on { background: var(--cat-hanjin-bg); color: var(--cat-hanjin-tx); }
+  .cat-toggle.cat-lotte.on { background: var(--cat-lotte-bg); color: var(--cat-lotte-tx); }
+  /* 통계 필터 pill 색 구분 */
+  .stat-pill .label { display: inline-flex; align-items: center; gap: 4px; }
+  .stat-pill .cat-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: currentColor; opacity: 0.9; }
+  .stat-pill.pill-bukpo .label { color: var(--cat-bukpo-tx); }
+  .stat-pill.pill-shindonga .label { color: var(--cat-shindonga-tx); }
+  .stat-pill.pill-deokwoo .label { color: var(--cat-deokwoo-tx); }
+  .stat-pill.pill-hanjin .label { color: var(--cat-hanjin-tx); }
+  .stat-pill.pill-lotte .label { color: var(--cat-lotte-tx); }
+  .stat-pill.pill-other .label { color: var(--slate-tx); }
   .badges {
     display: flex;
     flex-wrap: wrap;
@@ -460,7 +524,7 @@
   .hint-txt.err { color: var(--red-tx); font-weight: 700; }
   .hint-txt.ok { color: var(--green-tx); font-weight: 700; }
 
-  /* ── 보기 전환 · 차량번호별 묶음 · 사진 상태 배지 (입고 사진수집 도우미 연동) ── */
+  /* ── 보기 전환 · 차량별 묶음 · 사진 상태 배지 (입고&렌트 사진수집 연동) ── */
   .view-bar {
     display: flex;
     align-items: center;
@@ -569,7 +633,7 @@
         <button type="button" class="vt-btn active" id="viewTimeBtn" data-view="time">🕒 시간순</button>
         <button type="button" class="vt-btn" id="viewPlateBtn" data-view="plate">🚗 차량번호별</button>
       </div>
-      <div class="scroll-hint" id="scrollHint">📜 긴 카톡 스크롤 캡처는 『입고 사진수집 도우미』 앱의 스크롤 캡처 분석으로 원본 화질 그대로 읽어 여기 차량번호별로 모입니다</div>
+      <div class="scroll-hint" id="scrollHint">📜 긴 카톡 스크롤 캡처는 『입고&렌트』 앱의 스크롤 캡처 분석으로 원본 화질 그대로 읽어 여기 차량별로 모입니다</div>
     </div>
     <div class="search-bar">
       <input type="search" id="searchInput" placeholder="차주명, 연락처, 보험사, 차량번호, 메모 검색...">
@@ -633,13 +697,17 @@
           <label>차량번호/차종</label>
           <input type="text" id="editCarInfo">
         </div>
-        <div class="field-group">
-          <label>진행상태</label>
-          <select id="editStatus">
-            <option value="입고대기">입고대기</option>
-            <option value="입고완료">입고완료</option>
-          </select>
+      </div>
+      <div class="field-group">
+        <label>🏷️ 분류 (정비소 · 렌트 — 여러 개 선택 가능)</label>
+        <div class="cat-toggle-row" id="editCats">
+          <button type="button" class="cat-toggle cat-bukpo" data-cat="북포항정비">🔧 북포항정비</button>
+          <button type="button" class="cat-toggle cat-shindonga" data-cat="신동아정비">🔧 신동아정비</button>
+          <button type="button" class="cat-toggle cat-deokwoo" data-cat="덕우정비">🔧 덕우정비</button>
+          <button type="button" class="cat-toggle cat-hanjin" data-cat="한진렌트">🔑 한진렌트</button>
+          <button type="button" class="cat-toggle cat-lotte" data-cat="롯데렌트">🔑 롯데렌트</button>
         </div>
+        <div class="hint-txt" id="editCatsHint">카톡 원문·메모에서 찾은 분류가 자동으로 켜져 있어요. 직접 켜고 끄면 그대로 저장됩니다.</div>
       </div>
       <div class="field-group">
         <label>요청사항 / 메모</label>
@@ -754,22 +822,49 @@ const NATIVE = (typeof window !== 'undefined' && window.AndroidBridge) ? window.
 let syncInFlight = false;
 let lastSyncAt = 0;
 
-// 진행상태는 입고대기 · 입고완료 2종만 씁니다.
-const STATUS_ORDER = ['입고대기', '입고완료'];
-const STATUS_CLASS = {
-  '입고대기': 'st-wait',
-  '입고완료': 'st-in'
-};
+// ─────────────────────────────────────────────────────────────
+//  입고 내역 분류 — 정비소 3곳(북포항정비·신동아정비·덕우정비) + 렌트 2곳(한진렌트·롯데렌트)
+//  · 한 건에 정비소와 렌트가 함께 붙을 수 있습니다. (예: 북포항정비 방의 "롯데렌트이용")
+//  · 방 이름·원문·메모·입고유형·차량정보 전체에서 자동으로 찾고,
+//    사용자가 수정 모달에서 직접 켜고 끄면 그 선택(it.categories)이 자동 분류보다 우선합니다.
+//  · 예전 '입고대기/입고완료' status 값은 데이터 호환을 위해 그대로 두되 화면에는 더 쓰지 않습니다.
+// ─────────────────────────────────────────────────────────────
+const CATEGORIES = ['북포항정비', '신동아정비', '덕우정비', '한진렌트', '롯데렌트'];
+const CATEGORY_KIND = { '북포항정비': 'shop', '신동아정비': 'shop', '덕우정비': 'shop', '한진렌트': 'rent', '롯데렌트': 'rent' };
+const CATEGORY_ICON = { '북포항정비': '🔧', '신동아정비': '🔧', '덕우정비': '🔧', '한진렌트': '🔑', '롯데렌트': '🔑' };
+const CATEGORY_SLUG = { '북포항정비': 'bukpo', '신동아정비': 'shindonga', '덕우정비': 'deokwoo', '한진렌트': 'hanjin', '롯데렌트': 'lotte' };
+const UNCATEGORIZED = '기타/미분류';
 
-// 예전에 저장된 '통화필요'/'통화완료'/'출고완료' 값이 시트·폰 저장소에 남아 있어도 2종으로 맞춰 줍니다.
-// (통화필요 → 입고대기, 통화완료 · 출고완료 → 입고완료)
-function normalizeStatus(value) {
-  const raw = String(value == null ? '' : value).trim();
-  const v = raw.replace(/\s+/g, '');
-  if (v === '통화필요') return '입고대기';
-  if (v === '통화완료' || v === '출고완료') return '입고완료';
-  if (STATUS_ORDER.indexOf(raw) >= 0) return raw;
-  return '입고대기';
+// 한 건에서 분류를 자동으로 찾는다. (다중 태그)
+function detectCategories(it) {
+  if (!it) return [];
+  const text = [it.room, it.raw, it.memo, it.carInfo, it.intakeType]
+    .map(function (v) { return String(v == null ? '' : v); }).join('\n');
+  if (!text.trim()) return [];
+  const found = [];
+  const add = function (c) { if (found.indexOf(c) < 0) found.push(c); };
+  if (/북포항/.test(text)) add('북포항정비');
+  if (/신동아/.test(text)) add('신동아정비');
+  if (/덕우/.test(text)) add('덕우정비');
+  // 한진 — '한진렌트·한진렌터카'는 바로, '한진'만 있으면 가까운 곳에 렌트·렌터카·대차 문맥이 있을 때만
+  if (/한진\s*(?:렌트|렌터카)/.test(text)
+      || /한진[^\n]{0,12}(?:렌트|렌터카|대차)|(?:렌트|렌터카|대차)[^\n]{0,12}한진/.test(text)) add('한진렌트');
+  // 롯데 — '롯데대물·롯데자차·롯데손해보험' 같은 보험사 표현은 걷어내고 남는 롯데만 렌트
+  const lotteText = text.replace(/롯데\s*(?:대물|자차|보험|손해보험|화재|다이렉트)/g, '');
+  if (/롯데/.test(lotteText)) add('롯데렌트');
+  return found;
+}
+
+// 화면·필터가 쓰는 최종 분류: 사용자가 직접 정한 값(it.categories)이 있으면 그것, 없으면 자동 감지
+function resolveCategories(it) {
+  if (it && Array.isArray(it.categories)) {
+    return it.categories.filter(function (c) { return CATEGORIES.indexOf(c) >= 0; });
+  }
+  return detectCategories(it);
+}
+
+function hasManualCategories(it) {
+  return !!(it && Array.isArray(it.categories));
 }
 
 let items = [];
@@ -1320,10 +1415,7 @@ function mergeSheetAndLocal(rows) {
     if (localOverrides[p.id]) {
       Object.assign(p, localOverrides[p.id]);
       p._edited = true;
-    } else if (row.status) {
-      p.status = row.status;
     }
-    p.status = normalizeStatus(p.status);
     if (p._permDeleted) continue;
     if (p._deleted) {
       parsedDeletedSheet.push(p);
@@ -1442,9 +1534,8 @@ function loadItems() {
   } catch (e) {
     items = [];
   }
-  items = (Array.isArray(items) ? items : []).map(function (it) {
-    if (it && typeof it === 'object') it.status = normalizeStatus(it.status);
-    return it;
+  items = (Array.isArray(items) ? items : []).filter(function (it) {
+    return !!(it && typeof it === 'object');
   });
   const init = (typeof window !== 'undefined' && window.initialData) ? window.initialData : null;
   if (init && Array.isArray(init.sheetItems)) {
@@ -1600,7 +1691,7 @@ function parseSingleBlock(text, fallbackTime) {
 
   // Insurance extraction
   const insList = [];
-  const insRegex = /([가-힣A-Za-z0-9]+?(?:자차|대물|보험)|(?:동부|삼성|현대|KB|DB|메리츠|한화|흥국|롯데|AXA|악사|캐롯|하나)(?:자차|대물)?)/g;
+  const insRegex = /([가-힣A-Za-z0-9]+?(?:자차|대물|보험)|(?:동부|삼성|현대|KB|DB|메리츠|한화|흥국|롯데(?!\s*(?:렌트|렌터카))|AXA|악사|캐롯|하나)(?:자차|대물)?)/g;
   let m;
   while ((m = insRegex.exec(clean)) !== null) {
     const tok = m[1];
@@ -1632,10 +1723,7 @@ function parseSingleBlock(text, fallbackTime) {
   });
   const memo = memoLines.join(' ').trim() || clean;
 
-  // Initial status (입고대기 / 입고완료 두 가지로만 시작합니다)
-  let status = '입고대기';
-  if (/입고\s*완료|입고됨/.test(clean)) status = '입고완료';
-
+  // 예전 '입고대기' 시절 status 는 더 쓰지 않습니다. 분류(정비소·렌트)는 원문에서 자동으로 찾습니다.
   return {
     id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
     name: name || '미확인',
@@ -1646,7 +1734,6 @@ function parseSingleBlock(text, fallbackTime) {
     intakeType,
     carInfo,
     memo,
-    status,
     createdAt: fallbackTime || new Date().toISOString().slice(0, 16).replace('T', ' '),
     raw: clean
   };
@@ -1691,18 +1778,30 @@ function parseKakaoText(rawInput) {
 function renderStats() {
   const all = getAllItems();
   const counts = { '전체': all.length };
-  for (const st of STATUS_ORDER) counts[st] = 0;
+  counts[UNCATEGORIZED] = 0;
+  for (const c of CATEGORIES) counts[c] = 0;
   for (const it of all) {
-    counts[it.status] = (counts[it.status] || 0) + 1;
+    const cats = resolveCategories(it);
+    if (!cats.length) counts[UNCATEGORIZED] += 1;
+    for (const c of cats) counts[c] += 1;
   }
-  const order = ['전체', ...STATUS_ORDER];
+  const order = ['전체', ...CATEGORIES];
+  if (counts[UNCATEGORIZED] > 0) order.push(UNCATEGORIZED);
+  if (order.indexOf(activeFilter) < 0) activeFilter = '전체';
+  const pillCls = function (k) {
+    if (k === UNCATEGORIZED) return 'pill-other';
+    return CATEGORY_KIND[k] ? ('pill-' + CATEGORY_SLUG[k] + ' pill-' + CATEGORY_KIND[k]) : '';
+  };
   const row = document.getElementById('statsRow');
-  row.innerHTML = order.map(k => `
-    <button type="button" class="stat-pill ${activeFilter === k ? 'active' : ''}" data-filter="${k}">
-      <div class="label">${k}</div>
+  row.innerHTML = order.map(function (k) {
+    const dot = CATEGORY_KIND[k] ? '<span class="cat-dot"></span>' : '';
+    return `
+    <button type="button" class="stat-pill ${pillCls(k)} ${activeFilter === k ? 'active' : ''}" data-filter="${esc(k)}">
+      <div class="label">${dot}${esc(k)}</div>
       <div class="num">${counts[k] || 0}</div>
     </button>
-  `).join('');
+  `;
+  }).join('');
   row.querySelectorAll('.stat-pill').forEach(btn => {
     btn.addEventListener('click', () => {
       activeFilter = btn.dataset.filter;
@@ -1716,7 +1815,7 @@ function esc(s) {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  입고 사진수집 도우미 연동
+//  입고&렌트 사진수집 연동
 //  - 차량번호: [차량번호] 표시 → carInfo → 원문의 영업용/일반 번호판 순으로 뽑는다
 //  - 사진 상태: [사진수집 N장] · [사진 대기] · [사진 미수집] · [스크롤 캡처]
 //  - 보기 전환: 시간순 / 차량번호별 묶음
@@ -1790,8 +1889,19 @@ function updateViewToggle() {
   if (pb) pb.classList.toggle('active', viewMode === 'plate');
 }
 
+// 카드 오른쪽 위 분류 배지 — 누르면 수정 모달의 분류 토글로 이동한다
+function catBadgesHtml(it) {
+  const cats = resolveCategories(it);
+  if (!cats.length) {
+    return '<div class="cat-badges"><span class="cat-badge cat-none">미분류</span></div>';
+  }
+  return '<div class="cat-badges">' + cats.map(function (c) {
+    const kind = CATEGORY_KIND[c];
+    return `<button type="button" class="cat-badge cat-${kind} cat-${CATEGORY_SLUG[c]}" data-act="edit-cats" title="${kind === 'shop' ? '정비소' : '렌트'} · 눌러서 분류 변경">${CATEGORY_ICON[c]} ${esc(c)}</button>`;
+  }).join('') + '</div>';
+}
+
 function cardHtml(it) {
-  const stCls = STATUS_CLASS[it.status] || 'st-wait';
   const telHref = it.phone ? `tel:${phoneDigits(it.phone)}` : '';
   const plate = extractCarPlate(it);
   const photo = parsePhotoMeta(it);
@@ -1804,7 +1914,7 @@ function cardHtml(it) {
             <span>${esc(it.name)}</span>
             ${plate ? `<span class="car-tag">${esc(plate)}</span>` : ''}
           </div>
-          <button type="button" class="status-btn ${stCls}" data-act="cycle-status">${esc(it.status)}</button>
+          ${catBadgesHtml(it)}
         </div>
         <div class="badges">
           ${photo ? `<span class="badge photo-badge ${photo.cls}">${esc(photo.label)}</span>` : ''}
@@ -1841,18 +1951,11 @@ function parseItemTime(it) {
 function bindCardEvents(grid) {
   grid.querySelectorAll('.card').forEach(card => {
     const id = card.dataset.id;
-    card.querySelector('[data-act="cycle-status"]').addEventListener('click', () => {
-      const target = getAllItems().find(x => x.id === id);
-      if (!target) return;
-      const idx = STATUS_ORDER.indexOf(target.status);
-      target.status = STATUS_ORDER[(idx + 1) % STATUS_ORDER.length];
-      if (id.startsWith('gs-')) {
-        saveOverride(id, { status: target.status });
-        pushStatus(id, target.status);
-      } else {
-        saveItems();
-      }
-      renderAll();
+    card.querySelectorAll('[data-act="edit-cats"]').forEach(btn => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openEdit(id);
+      });
     });
     card.querySelector('[data-act="toggle-raw"]').addEventListener('click', () => {
       card.querySelector('.raw-box').classList.toggle('open');
@@ -1875,16 +1978,20 @@ function renderCards() {
   const all = getAllItems();
   const q = searchQuery.trim().toLowerCase();
   const filtered = all.filter(it => {
-    if (activeFilter !== '전체' && it.status !== activeFilter) return false;
+    if (activeFilter !== '전체') {
+      const cats = resolveCategories(it);
+      if (activeFilter === UNCATEGORIZED) { if (cats.length) return false; }
+      else if (cats.indexOf(activeFilter) < 0) return false;
+    }
     if (!q) return true;
-    const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender, extractCarPlate(it)].join(' ').toLowerCase();
+    const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender, extractCarPlate(it), resolveCategories(it).join(' ')].join(' ').toLowerCase();
     return hay.includes(q);
   });
 
   const grid = document.getElementById('cardsGrid');
   updateViewToggle();
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-state">조건에 맞는 입고 내역이 없어요.<br>시트에 새 입고 알림이 쌓이면 1분 안에 자동으로 나타납니다.<br>직접 넣을 때는 상단 <b>+ 카톡 붙여넣기</b>를 쓰세요.<br><br>📜 긴 카톡 스크롤 캡처는 <b>『입고 사진수집 도우미』 앱 → 스크롤 캡처 분석</b>으로 원본 화질 그대로 읽어 차량번호별로 모을 수 있어요.</div>`;
+    grid.innerHTML = `<div class="empty-state">조건에 맞는 입고 내역이 없어요.<br>시트에 새 입고 알림이 쌓이면 1분 안에 자동으로 나타납니다.<br>직접 넣을 때는 상단 <b>+ 카톡 붙여넣기</b>를 쓰세요.<br><br>📜 긴 카톡 스크롤 캡처는 <b>『입고&렌트』 앱 → 스크롤 캡처 분석</b>으로 원본 화질 그대로 읽어 차량번호별로 모을 수 있어요.</div>`;
     return;
   }
 
@@ -1954,6 +2061,51 @@ function renderAll() {
   renderUsers();
 }
 
+let editCatsTouched = false;
+
+function setEditCats(selected, hint) {
+  const box = document.getElementById('editCats');
+  if (!box) return;
+  box.querySelectorAll('.cat-toggle').forEach(function (btn) {
+    const on = selected.indexOf(btn.dataset.cat) >= 0;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const h = document.getElementById('editCatsHint');
+  if (h && hint) h.textContent = hint;
+}
+
+function selectedEditCats() {
+  const out = [];
+  document.querySelectorAll('#editCats .cat-toggle.on').forEach(function (btn) {
+    if (CATEGORIES.indexOf(btn.dataset.cat) >= 0) out.push(btn.dataset.cat);
+  });
+  return out;
+}
+
+function openEditCats(it) {
+  editCatsTouched = false;
+  setEditCats(resolveCategories(it), hasManualCategories(it)
+    ? '직접 정한 분류입니다. 켜고 끄면 그대로 저장돼요.'
+    : '카톡 원문·메모에서 찾은 분류가 자동으로 켜져 있어요. 직접 켜고 끄면 그대로 저장됩니다.');
+}
+
+(function initEditCatToggles() {
+  const box = document.getElementById('editCats');
+  if (!box) return;
+  box.querySelectorAll('.cat-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      btn.classList.toggle('on');
+      btn.setAttribute('aria-pressed', btn.classList.contains('on') ? 'true' : 'false');
+      editCatsTouched = true;
+      const h = document.getElementById('editCatsHint');
+      if (h) h.textContent = selectedEditCats().length
+        ? '직접 고른 분류로 저장됩니다. (여러 개 선택 가능)'
+        : '켜진 분류가 없으면 미분류로 저장됩니다.';
+    });
+  });
+})();
+
 function openEdit(id) {
   const it = getAllItems().find(x => x.id === id);
   if (!it) return;
@@ -1965,7 +2117,7 @@ function openEdit(id) {
   document.getElementById('editFault').value = it.fault || '';
   document.getElementById('editIntakeType').value = it.intakeType || '';
   document.getElementById('editCarInfo').value = extractCarPlate(it) || it.carInfo || '';
-  document.getElementById('editStatus').value = normalizeStatus(it.status);
+  openEditCats(it);
   document.getElementById('editMemo').value = it.memo || '';
   document.getElementById('editModal').classList.add('open');
 }
@@ -2033,14 +2185,20 @@ document.getElementById('saveEditBtn').addEventListener('click', () => {
   it.intakeType = document.getElementById('editIntakeType').value.trim();
   it.carInfo = document.getElementById('editCarInfo').value.trim();
   it._edited = true;
-  it.status = document.getElementById('editStatus').value;
   it.memo = document.getElementById('editMemo').value.trim();
+  // 분류 태그: 토글을 직접 만졌거나 이미 직접 정해 둔 건이면 그 선택을 저장 (빈 배열 = 미분류)
+  let manualCats = null;
+  if (editCatsTouched || hasManualCategories(it)) {
+    manualCats = selectedEditCats();
+    it.categories = manualCats.slice();
+  }
   if (id.startsWith('gs-')) {
-    saveOverride(id, {
+    const patch = {
       name: it.name, phone: it.phone, selfIns: it.selfIns, otherIns: it.otherIns,
-      fault: it.fault, intakeType: it.intakeType, carInfo: it.carInfo, status: it.status, memo: it.memo
-    });
-    pushStatus(id, it.status);
+      fault: it.fault, intakeType: it.intakeType, carInfo: it.carInfo, memo: it.memo
+    };
+    if (manualCats !== null) patch.categories = manualCats;
+    saveOverride(id, patch);
   } else {
     saveItems();
   }
