@@ -159,6 +159,11 @@
     overflow: hidden;
   }
   .stat-pill {
+    /* v1.6: 내용을 위쪽 기준으로 정렬 — 카드 높이가 달라도 ● 이름과 숫자가 가로 일직선 */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
     min-width: 0;
     width: 100%;
     background: var(--surface);
@@ -512,7 +517,6 @@
     border-radius: 999px;
     line-height: 1.2;
   }
-  .badge.app-live { background: var(--blue-bg); color: var(--blue-tx); border-color: transparent; }
   .foot-note { font-size: 11px; color: var(--muted); font-weight: 600; }
   .info-row {
     display: flex;
@@ -800,13 +804,6 @@
     color: #fff;
     box-shadow: 0 1px 3px rgba(24, 27, 32, 0.18);
   }
-  .scroll-hint {
-    flex: 1 1 190px;
-    font-size: 11px;
-    color: var(--muted);
-    line-height: 1.4;
-    text-align: right;
-  }
   .plate-group { display: flex; flex-direction: column; gap: 8px; }
   .plate-group-head {
     display: flex;
@@ -887,7 +884,6 @@
         <button type="button" class="vt-btn active" id="viewTimeBtn" data-view="time">🕒 시간순</button>
         <button type="button" class="vt-btn" id="viewPlateBtn" data-view="plate">🚗 차량번호별</button>
       </div>
-      <div class="scroll-hint" id="scrollHint">📜 긴 카톡 스크롤 캡처는 『입고&렌트』 앱의 스크롤 캡처 분석으로 원본 화질 그대로 읽어 여기 차량별로 모입니다</div>
     </div>
     <div class="search-bar">
       <input type="search" id="searchInput" placeholder="차주명, 연락처, 보험사, 차량번호, 메모 검색...">
@@ -2630,7 +2626,6 @@ function cardHtml(it) {
             <span class="time-txt">🕒 ${esc(formatKoreanDateTime(it.createdAt))}</span>
             ${photo && photo.type === 'scroll' ? '<span class="scroll-note">· 📜 스크롤 캡처</span>' : ''}
           </span>
-          ${it._appMerged ? '<span class="badge app-live">📱 앱 최신 반영</span>' : ''}
         </div>
         <div class="card-foot">
           <button type="button" class="foot-btn" data-act="toggle-raw">원문 보기</button>
@@ -2834,7 +2829,7 @@ function renderCards() {
   const grid = document.getElementById('cardsGrid');
   updateViewToggle();
   if (ordered.length === 0) {
-    grid.innerHTML = `<div class="empty-state">조건에 맞는 입고 내역이 없어요.<br>시트에 새 입고 알림이 쌓이면 1분 안에 자동으로 나타납니다.<br>직접 넣을 때는 상단 <b>+ 카톡 붙여넣기</b>를 쓰세요.<br><br>📜 긴 카톡 스크롤 캡처는 <b>『입고&렌트』 앱 → 스크롤 캡처 분석</b>으로 원본 화질 그대로 읽어 차량번호별로 모을 수 있어요.</div>`;
+    grid.innerHTML = `<div class="empty-state">조건에 맞는 입고 내역이 없어요.<br>시트에 새 입고 알림이 쌓이면 1분 안에 자동으로 나타납니다.<br>직접 넣을 때는 상단 <b>+ 카톡 붙여넣기</b>를 쓰세요.</div>`;
     return;
   }
 
