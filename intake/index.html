@@ -895,6 +895,137 @@
   .badge.photo-badge.missing { background: var(--red-bg); color: var(--red-tx); border-color: transparent; }
   .badge.photo-badge.scroll { background: var(--blue-bg); color: var(--blue-tx); border-color: transparent; }
   .badge.ocr-diff { background: var(--amber-bg); color: var(--amber-tx); border-color: transparent; }
+
+  /* ── v1.16: 다중 선택 · 전체 선택 · 일괄 삭제 · 휴지통 비우기 ── */
+  .view-bar { flex-wrap: nowrap; }
+  /* 휴지통 모달 안에서 연 '비우기' 확인 모달이 휴지통 위에 뜨도록 */
+  #deleteConfirmModal { z-index: 60; }
+  .sel-start-btn {
+    flex: 0 0 auto;
+    margin-left: auto;
+    white-space: nowrap;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sel-start-btn:active { transform: scale(0.97); }
+  .sel-action-bar {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+  .view-bar.selecting .view-toggle { display: none; }
+  .view-bar.selecting .sel-start-btn { display: none; }
+  .view-bar.selecting .sel-action-bar { display: flex; }
+  .sel-act {
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sel-act:active { transform: scale(0.97); }
+  .sel-act.sel-all {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sel-act.sel-del {
+    flex: 1 1 auto;
+    min-width: 0;
+    border-color: #FCA5A5;
+    background: var(--red-bg);
+    color: var(--red-tx);
+  }
+  .sel-act.sel-del:disabled { opacity: 0.45; cursor: default; }
+  .sel-act.sel-cancel { flex: 0 0 auto; color: var(--muted); }
+  .trash-empty-btn {
+    border: 1.5px solid #FCA5A5;
+    background: var(--red-bg);
+    color: var(--red-tx);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  /* 선택 모드: 카드 왼쪽에 체크 자리 · 딥 네이비 테두리 · 좌상단 체크 원 */
+  .card { position: relative; }
+  .card .card-check {
+    display: none;
+    position: absolute;
+    left: 12px;
+    top: 15px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #1B2A4A;
+    background: var(--surface);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    line-height: 1;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  #cardsGrid.selecting .card {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    padding-left: 42px;
+  }
+  /* 선택 모드에서는 왼쪽 체크 원 자리가 생겨 폭이 좁아지므로 보조 배지(📱 앱 수집)는 숨겨 첫 줄이 겹치지 않게 */
+  #cardsGrid.selecting .card .app-badge { display: none; }
+  #cardsGrid.selecting .card .card-check { display: flex; }
+  #cardsGrid.selecting .card.sel-checked {
+    border: 2px solid #1B2A4A;
+    box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.10), var(--shadow);
+  }
+  #cardsGrid.selecting .card.sel-checked .card-check { background: #1B2A4A; }
+  #cardsGrid.selecting .card.sel-checked .card-check::before { content: '✓'; }
+  /* 하단 안내 토스트 */
+  .intake-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(8px);
+    background: #1B2A4A;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 16px;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    z-index: 9997;
+    max-width: 90vw;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .intake-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
@@ -927,10 +1058,17 @@
       <button type="button" class="kim-chip" data-kf="me" id="kimChipMe">본인 0</button>
       <button type="button" class="kim-chip kim" data-kf="kim" id="kimChipKim">👤 김동욱 0</button>
     </div>
-    <div class="view-bar">
+    <div class="view-bar" id="viewBar">
       <div class="view-toggle" id="viewToggle">
         <button type="button" class="vt-btn active" id="viewTimeBtn" data-view="time">🕒 시간순</button>
         <button type="button" class="vt-btn" id="viewPlateBtn" data-view="plate">🚗 차량번호별</button>
+      </div>
+      <!-- v1.16: 조용한 작은 '선택' 버튼 — 선택 모드 ON이면 아래 액션 바로 전환 -->
+      <button type="button" class="sel-start-btn" id="selStartBtn">선택</button>
+      <div class="sel-action-bar" id="selActionBar">
+        <button type="button" class="sel-act sel-all" id="selAllBtn">☑ 전체 선택</button>
+        <button type="button" class="sel-act sel-del" id="selDeleteBtn" disabled>삭제 (0)</button>
+        <button type="button" class="sel-act sel-cancel" id="selCancelBtn">취소</button>
       </div>
     </div>
     <div class="search-bar">
@@ -1066,7 +1204,7 @@
   <div class="modal-backdrop" id="deleteConfirmModal">
     <div class="modal-card" style="max-width:340px;">
       <div class="modal-head">
-        <h3>🗑️ 입고 내역을 삭제할까요?</h3>
+        <h3 id="deleteConfirmTitle">🗑️ 입고 내역을 삭제할까요?</h3>
       </div>
       <div id="deleteConfirmDesc" style="font-size:13.5px; color:var(--muted); margin-bottom:14px; line-height:1.5;"></div>
       <div class="modal-actions">
@@ -1081,7 +1219,10 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3>🗑️ 삭제된 내역</h3>
-        <button type="button" class="modal-close" id="closeTrashBtn">닫기</button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="trashEmptyBtn" class="trash-empty-btn" title="전체 영구삭제" style="display:none;">비우기</button>
+          <button type="button" class="modal-close" id="closeTrashBtn">닫기</button>
+        </div>
       </div>
       <div id="trashListBody" style="display:flex; flex-direction:column; gap:8px; max-height:58vh; overflow-y:auto;"></div>
     </div>
@@ -1104,6 +1245,8 @@
     #requestApprovalBtn:active, #recheckApprovalBtn:active { transform: scale(0.95); opacity: 0.8; }
   </style>
   <div id="adminReqToast" style="display:none; position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:9998; background:#B45309; color:#fff; padding:10px 16px; border-radius:12px; font-size:13.5px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,0.25); cursor:pointer; max-width:92vw; text-align:center;"></div>
+  <!-- v1.16: 하단 안내 토스트 -->
+  <div id="intakeToast" class="intake-toast" role="status" aria-live="polite"></div>
 
 <script>
 const STORAGE_KEY = 'intake_items_v1';
@@ -1206,6 +1349,20 @@ let permDeletedSheetItems = [];
 let deletedItems = [];
 let pendingDeleteId = null;
 const TRASH_KEY = 'intake_trash_v1';
+// v1.16: 다중 선택 · 전체 선택 · 일괄 삭제 · 휴지통 비우기
+let selectMode = false;
+let selectedIds = new Set();
+let pendingDeleteIds = null;   // null 이 아니면 선택한 N건 일괄 삭제
+let pendingPurgeAll = false;   // true 면 휴지통 비우기(전체 영구삭제)
+let suppressClick = false;       // 꾹 누르기 직후 따라오는 click 한 번을 무시
+let suppressClickUntil = 0;
+let toastTimer = null;
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_MOVE_PX = 10;
+const APP_TRASH_KEY = 'intake_app_trash_v1';
+const APP_PERM_KEY = 'intake_app_perm_ids_v1';
+let appDeletedItems = [];          // 앱 저장소(_appLocalOnly) 건의 웹 휴지통
+let appPermDeletedIds = new Set(); // 앱 저장소 건 영구삭제(웹에서 영구 숨김)
 let activeFilter = '전체';
 let searchQuery = '';
 // v1.4: 북포항정비 안에서 전체 / 본인 / 김동욱 1탭 필터
@@ -1780,16 +1937,86 @@ function saveTrash() {
   try { localStorage.setItem(TRASH_KEY, JSON.stringify(deletedItems)); } catch (e) {}
 }
 
+function loadAppTrash() {
+  try {
+    const raw = localStorage.getItem(APP_TRASH_KEY);
+    const arr = raw ? (JSON.parse(raw) || []) : [];
+    appDeletedItems = Array.isArray(arr) ? arr : [];
+  } catch (e) { appDeletedItems = []; }
+  try {
+    const raw = localStorage.getItem(APP_PERM_KEY);
+    const arr = raw ? (JSON.parse(raw) || []) : [];
+    appPermDeletedIds = new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch (e) { appPermDeletedIds = new Set(); }
+}
+
+function saveAppTrash() {
+  try { localStorage.setItem(APP_TRASH_KEY, JSON.stringify(appDeletedItems)); } catch (e) {}
+  try { localStorage.setItem(APP_PERM_KEY, JSON.stringify(Array.from(appPermDeletedIds))); } catch (e) {}
+}
+
+// 앱 저장소(_appLocalOnly) 건이 웹 휴지통/영구삭제로 가려져야 하는지
+function isAppHiddenByTrash(loc) {
+  if (!loc) return false;
+  if (appPermDeletedIds.has(String(loc.id))) return true;
+  for (const d of appDeletedItems) {
+    if (String(d.id) === String(loc.id) || isSameIntake(d, loc)) return true;
+  }
+  return false;
+}
+
 function getAllDeletedItems() {
-  const seen = new Set(deletedSheetItems.map(x => x.id));
-  const localOnly = deletedItems.filter(x => !seen.has(x.id));
-  return [...deletedSheetItems, ...localOnly];
+  const out = [];
+  const seen = new Set();
+  const push = function (x) {
+    if (!x) return;
+    const k = String(x.id);
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(x);
+  };
+  deletedSheetItems.forEach(push);
+  appDeletedItems.forEach(push);
+  deletedItems.forEach(push);
+  return out;
+}
+
+// 휴지통 한 건 영구삭제 — gs-: 오버라이드 _permDeleted · 앱 건: 영구 숨김 목록 · 로컬: 저장배열에서 제거
+function purgeTrashId(id) {
+  id = String(id);
+  if (id.startsWith('gs-')) {
+    saveOverride(id, { _permDeleted: true, _deleted: true });
+    deletedSheetItems = deletedSheetItems.filter(x => x.id !== id);
+    deletedItems = deletedItems.filter(x => x.id !== id);
+  } else {
+    if (appDeletedItems.some(x => x.id === id)) {
+      appPermDeletedIds.add(id);
+      appDeletedItems = appDeletedItems.filter(x => x.id !== id);
+    }
+    deletedItems = deletedItems.filter(x => x.id !== id);
+    saveTrash();
+    saveAppTrash();
+  }
+}
+
+function purgeAllTrash() {
+  const ids = getAllDeletedItems().map(x => x.id);
+  for (const id of ids) purgeTrashId(id);
+  saveTrash();
+  saveAppTrash();
+  return ids.length;
 }
 
 function renderTrash() {
   const box = document.getElementById('trashListBody');
   if (!box) return;
   const list = getAllDeletedItems();
+  // v1.16: 휴지통에 1건 이상이면 빨간 '비우기 (N)' 버튼
+  const emptyBtn = document.getElementById('trashEmptyBtn');
+  if (emptyBtn) {
+    emptyBtn.style.display = list.length ? '' : 'none';
+    emptyBtn.textContent = '비우기 (' + list.length + ')';
+  }
   if (!list.length) {
     box.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:24px 0;">삭제된 내역이 없어요.</div>';
     return;
@@ -1819,6 +2046,9 @@ function renderTrash() {
           sheetItems.unshift(found);
           deletedSheetItems = deletedSheetItems.filter(x => x.id !== id);
         }
+      } else if (appDeletedItems.some(x => x.id === id)) {
+        appDeletedItems = appDeletedItems.filter(x => x.id !== id);
+        saveAppTrash();
       } else {
         const found = deletedItems.find(x => x.id === id);
         if (found) {
@@ -1836,15 +2066,9 @@ function renderTrash() {
 
   box.querySelectorAll('[data-trash-act="purge"]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const id = btn.dataset.id;
-      if (id.startsWith('gs-')) {
-        saveOverride(id, { _permDeleted: true, _deleted: true });
-        deletedSheetItems = deletedSheetItems.filter(x => x.id !== id);
-      } else {
-        deletedItems = deletedItems.filter(x => x.id !== id);
-        saveTrash();
-      }
+      purgeTrashId(btn.dataset.id);
       renderTrash();
+      renderAll();
     });
   });
 }
@@ -2066,6 +2290,7 @@ function getAllItems() {
     for (const loc of appLocalItems) {
       if (usedLocal.has(loc.id)) continue;
       if (appLocalHiddenByDeleted(loc)) continue;
+      if (isAppHiddenByTrash(loc)) continue;   // v1.16: 입고 내역에서 삭제한 앱 저장소 건
       loc._appLocalOnly = true;
       appOnly.push(loc);
     }
@@ -2724,6 +2949,7 @@ function cardHtml(it) {
     : `<span class="car-unknown">차종·차량번호 미확인</span>`;
   return `
       <div class="card${appOnly ? ' app-local' : ''}" data-id="${esc(it.id)}">
+        <span class="card-check" aria-hidden="true"></span>
         <div class="card-head">
           <div class="car-title-wrap">
             <div class="car-title-row">${titleHtml}${appOnly ? '<span class="app-badge">📱 앱 수집</span>' : ''}</div>
@@ -2900,9 +3126,191 @@ function renderMonthBar() {
   if (allBtn) allBtn.classList.toggle('active', sel === 'ALL');
 }
 
+// ─────────────────────────────────────────────────────────────
+//  v1.16: 카드 꾹 누르기(0.5초) · 선택 모드 · 전체 선택 · 일괄 삭제
+// ─────────────────────────────────────────────────────────────
+function showIntakeToast(msg) {
+  const el = document.getElementById('intakeToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    el.classList.remove('show');
+    toastTimer = null;
+  }, 2200);
+}
+
+// 삭제 확인 모달 — 단건 · 일괄 · 휴지통 비우기 공용
+function openDeleteConfirm(title, desc, btnText) {
+  const t = document.getElementById('deleteConfirmTitle');
+  if (t) t.textContent = title;
+  const d = document.getElementById('deleteConfirmDesc');
+  if (d) d.textContent = desc;
+  const b = document.getElementById('deleteConfirmBtn');
+  if (b) b.textContent = btnText || '삭제';
+  const dm = document.getElementById('deleteConfirmModal');
+  if (dm) dm.classList.add('open');
+}
+
+function visibleSelectedIdList() {
+  const vis = getVisibleFilteredItems();
+  const out = [];
+  for (const it of vis) {
+    const id = String(it.id);
+    if (selectedIds.has(id)) out.push(id);
+  }
+  return out;
+}
+
+// 선택 모드에 따른 버튼 글자 · 카드 체크 표시를 한 번에 맞춘다
+function updateSelectionUI() {
+  const bar = document.getElementById('viewBar');
+  if (bar) bar.classList.toggle('selecting', selectMode);
+  const grid = document.getElementById('cardsGrid');
+  if (grid) {
+    grid.classList.toggle('selecting', selectMode);
+    grid.querySelectorAll('.card').forEach(c => {
+      c.classList.toggle('sel-checked', selectMode && selectedIds.has(String(c.dataset.id)));
+    });
+  }
+  const vis = getVisibleFilteredItems();
+  const allSelected = vis.length > 0 && vis.every(it => selectedIds.has(String(it.id)));
+  const allBtn = document.getElementById('selAllBtn');
+  if (allBtn) allBtn.textContent = allSelected ? '선택 해제' : '☑ 전체 선택';
+  const n = selectMode ? visibleSelectedIdList().length : 0;
+  const delBtn = document.getElementById('selDeleteBtn');
+  if (delBtn) {
+    delBtn.textContent = '삭제 (' + n + ')';
+    delBtn.disabled = (n === 0);
+  }
+}
+
+function armClickSuppress(ms) {
+  suppressClick = true;
+  suppressClickUntil = Date.now() + (ms || 450);
+}
+
+function consumeClickSuppress() {
+  if (!suppressClick) return false;
+  if (Date.now() > suppressClickUntil) { suppressClick = false; return false; }
+  suppressClick = false;
+  return true;
+}
+
+function enterSelectMode(id, fromLongPress) {
+  selectMode = true;
+  selectedIds = new Set();
+  if (id != null) selectedIds.add(String(id));
+  if (fromLongPress) armClickSuppress(450);
+  updateSelectionUI();
+}
+
+function exitSelectMode() {
+  selectMode = false;
+  selectedIds = new Set();
+  updateSelectionUI();
+}
+
+function toggleSelect(id) {
+  if (!selectMode || id == null) return;
+  const k = String(id);
+  if (selectedIds.has(k)) selectedIds.delete(k);
+  else selectedIds.add(k);
+  updateSelectionUI();
+}
+
+// 선택된 id 들을 기존 단건 삭제 로직 그대로 휴지통으로 이동
+function moveIdsToTrash(ids) {
+  const delAt = nowStamp();
+  let moved = 0;
+  for (const rawId of ids) {
+    const id = String(rawId);
+    if (id.startsWith('gs-')) {
+      const found = sheetItems.find(x => x.id === id);
+      saveOverride(id, { _deleted: true, deletedAt: delAt });
+      if (found) {
+        found._deleted = true;
+        found.deletedAt = delAt;
+        deletedSheetItems.unshift(found);
+        sheetItems = sheetItems.filter(x => x.id !== id);
+        moved++;
+      }
+    } else {
+      const found = items.find(x => x.id === id);
+      if (found) {
+        found.deletedAt = delAt;
+        deletedItems.unshift(found);
+        items = items.filter(x => x.id !== id);
+        saveItems();
+        saveTrash();
+        moved++;
+      } else {
+        // 앱 사진수집에서 바로 모인 건(_appLocalOnly) → 웹 휴지통으로 이동
+        const appLoc = appLocalItems.find(x => x.id === id);
+        if (appLoc) {
+          const copy = Object.assign({}, appLoc, { deletedAt: delAt, _appTrashOnly: true });
+          appDeletedItems.unshift(copy);
+          saveAppTrash();
+          moved++;
+        }
+      }
+    }
+  }
+  return moved;
+}
+
 function bindCardEvents(grid) {
+  // 선택 모드에서 카드 어디를 눌러도 체크/해제 토글 (그리드에 1번만 등록)
+  if (!grid._selClickBound) {
+    grid._selClickBound = true;
+    grid.addEventListener('click', (e) => {
+      if (!selectMode) return;
+      if (consumeClickSuppress()) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      const card = e.target && e.target.closest ? e.target.closest('.card') : null;
+      if (!card) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleSelect(card.dataset.id);
+    }, true);
+  }
   grid.querySelectorAll('.card').forEach(card => {
     const id = card.dataset.id;
+    // 0.5초 꾹 누르기 → 선택 모드 ON + 이 카드 체크 (짧은 탭·스크롤·버튼 탭과 충돌 없게)
+    let pressTimer = null;
+    let pressX = 0, pressY = 0, pressActive = false;
+    const cancelPress = () => {
+      pressActive = false;
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    };
+    card.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+    card.addEventListener('pointerdown', (e) => {
+      if (selectMode) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('button, a, input, textarea, select')) return;
+      pressX = e.clientX; pressY = e.clientY;
+      pressActive = true;
+      if (pressTimer) clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        if (!pressActive) return;
+        pressActive = false;
+        enterSelectMode(id, true);
+      }, LONG_PRESS_MS);
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!pressActive) return;
+      if (Math.hypot(e.clientX - pressX, e.clientY - pressY) > LONG_PRESS_MOVE_PX) cancelPress();
+    });
+    card.addEventListener('pointerup', cancelPress);
+    card.addEventListener('pointercancel', cancelPress);
+    card.addEventListener('pointerleave', cancelPress);
+
     card.querySelectorAll('[data-act="edit-cats"]').forEach(btn => {
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -2919,17 +3327,17 @@ function bindCardEvents(grid) {
     if (delBtn) delBtn.addEventListener('click', () => {
       const target = getAllItems().find(x => x.id === id);
       pendingDeleteId = id;
-      const desc = document.getElementById('deleteConfirmDesc');
-      if (desc && target) {
-        desc.textContent = `${target.name || '미확인'}${target.phone ? ' (' + formatPhone(target.phone) + ')' : ''} 내역을 삭제된 내역으로 옮길까요?`;
-      }
-      const dm = document.getElementById('deleteConfirmModal');
-      if (dm) dm.classList.add('open');
+      pendingDeleteIds = null;
+      pendingPurgeAll = false;
+      const who = target ? `${target.name || '미확인'}${target.phone ? ' (' + formatPhone(target.phone) + ')' : ''}` : '이';
+      openDeleteConfirm('🗑️ 입고 내역을 삭제할까요?',
+        `${who} 내역을 삭제된 내역으로 옮길까요?`, '삭제');
     });
   });
 }
 
-function renderCards() {
+// 현재 화면에 보이는(월·분류·검색·필터 적용 후) 카드 목록 — 시간순 정렬
+function getVisibleFilteredItems() {
   const all = monthScopedItems();
   const q = searchQuery.trim().toLowerCase();
   const filtered = all.filter(it => {
@@ -2947,14 +3355,23 @@ function renderCards() {
     const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender, extractCarPlate(it), extractCarModel(it), extractIntakeDestination(it), resolveCategories(it).join(' ')].join(' ').toLowerCase();
     return hay.includes(q);
   });
-
   // '시간순' 보기 — 실제 표시 날짜·시간 내림차순(최신순). 차량번호별 보기의 카드·묶음 순서도 같은 기준.
-  const ordered = sortItemsByTimeDesc(filtered);
+  return sortItemsByTimeDesc(filtered);
+}
+
+function renderCards() {
+  const ordered = getVisibleFilteredItems();
+  // 선택 모드에서는 보이는 카드만 선택 상태로 유지
+  if (selectMode) {
+    const visIds = new Set(ordered.map(it => String(it.id)));
+    Array.from(selectedIds).forEach(id => { if (!visIds.has(id)) selectedIds.delete(id); });
+  }
 
   const grid = document.getElementById('cardsGrid');
   updateViewToggle();
   if (ordered.length === 0) {
     grid.innerHTML = `<div class="empty-state">조건에 맞는 입고 내역이 없어요.<br>시트에 새 입고 알림이 쌓이면 1분 안에 자동으로 나타납니다.<br>직접 넣을 때는 상단 <b>+ 카톡 붙여넣기</b>를 쓰세요.</div>`;
+    updateSelectionUI();
     return;
   }
 
@@ -3001,6 +3418,7 @@ function renderCards() {
     grid.innerHTML = ordered.map(cardHtml).join('');
   }
   bindCardEvents(grid);
+  updateSelectionUI();
 }
 
 (function initViewToggle() {
@@ -3266,39 +3684,69 @@ setInterval(() => {
 
 const deleteConfirmModal = document.getElementById('deleteConfirmModal');
 const trashModal = document.getElementById('trashModal');
-document.getElementById('deleteCancelBtn').addEventListener('click', () => {
+function closeDeleteConfirm() {
   pendingDeleteId = null;
+  pendingDeleteIds = null;
+  pendingPurgeAll = false;
   deleteConfirmModal.classList.remove('open');
-});
-deleteConfirmModal.addEventListener('click', (e) => {
-  if (e.target === deleteConfirmModal) { pendingDeleteId = null; deleteConfirmModal.classList.remove('open'); }
-});
+}
+document.getElementById('deleteCancelBtn').addEventListener('click', closeDeleteConfirm);
+deleteConfirmModal.addEventListener('click', (e) => { if (e.target === deleteConfirmModal) closeDeleteConfirm(); });
 document.getElementById('deleteConfirmBtn').addEventListener('click', () => {
   const id = pendingDeleteId;
+  const bulkIds = pendingDeleteIds;
+  const purgeAll = pendingPurgeAll;
   pendingDeleteId = null;
+  pendingDeleteIds = null;
+  pendingPurgeAll = false;
   deleteConfirmModal.classList.remove('open');
-  if (!id) return;
-  if (id.startsWith('gs-')) {
-    const found = sheetItems.find(x => x.id === id);
-    const delAt = nowStamp();
-    saveOverride(id, { _deleted: true, deletedAt: delAt });
-    if (found) {
-      found._deleted = true;
-      found.deletedAt = delAt;
-      deletedSheetItems.unshift(found);
-      sheetItems = sheetItems.filter(x => x.id !== id);
-    }
-  } else {
-    const found = items.find(x => x.id === id);
-    if (found) {
-      found.deletedAt = nowStamp();
-      deletedItems.unshift(found);
-      items = items.filter(x => x.id !== id);
-      saveItems();
-      saveTrash();
-    }
+  if (purgeAll) {
+    const n = purgeAllTrash();
+    renderTrash();
+    renderAll();
+    showIntakeToast('휴지통 ' + n + '건을 영구삭제했어요');
+    return;
   }
+  if (bulkIds && bulkIds.length) {
+    const moved = moveIdsToTrash(bulkIds);
+    exitSelectMode();
+    renderAll();
+    showIntakeToast(moved + '건 휴지통으로 이동했어요');
+    return;
+  }
+  if (!id) return;
+  moveIdsToTrash([id]);
   renderAll();
+});
+
+// v1.16: 선택 · 전체 선택 · 삭제(N) · 취소 · 휴지통 비우기
+document.getElementById('selStartBtn').addEventListener('click', () => enterSelectMode(null));
+document.getElementById('selCancelBtn').addEventListener('click', () => exitSelectMode());
+document.getElementById('selAllBtn').addEventListener('click', () => {
+  if (!selectMode) return;
+  const visIds = getVisibleFilteredItems().map(it => String(it.id));
+  const allSelected = visIds.length > 0 && visIds.every(id => selectedIds.has(id));
+  selectedIds = new Set(allSelected ? [] : visIds);
+  updateSelectionUI();
+});
+document.getElementById('selDeleteBtn').addEventListener('click', () => {
+  if (!selectMode) return;
+  const ids = visibleSelectedIdList();
+  if (!ids.length) return;
+  pendingDeleteIds = ids;
+  pendingDeleteId = null;
+  pendingPurgeAll = false;
+  openDeleteConfirm('🗑️ 선택한 ' + ids.length + '건을 삭제할까요?',
+    '선택한 ' + ids.length + '건을 삭제할까요? 삭제 후 휴지통에서 복원할 수 있어요.', '삭제');
+});
+const trashEmptyBtn = document.getElementById('trashEmptyBtn');
+if (trashEmptyBtn) trashEmptyBtn.addEventListener('click', () => {
+  const n = getAllDeletedItems().length;
+  if (!n) return;
+  pendingPurgeAll = true;
+  pendingDeleteIds = null;
+  pendingDeleteId = null;
+  openDeleteConfirm('🗑️ 휴지통 비우기', '휴지통의 ' + n + '건을 영구삭제할까요? 복구할 수 없어요.', '영구삭제');
 });
 
 document.getElementById('trashBtn').addEventListener('click', () => {
@@ -3345,6 +3793,7 @@ if (recheckApprBtn) {
 }
 
 loadTrash();
+loadAppTrash();
 loadItems();
 // v1.4: 앱 내부 수집 건은 시트 응답을 기다리지 않고 먼저 바로 반영한다
 refreshLocalIntake();
