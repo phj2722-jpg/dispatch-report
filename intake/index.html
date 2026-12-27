@@ -1943,12 +1943,36 @@ function saveAppTrash() {
   try { localStorage.setItem(APP_PERM_KEY, JSON.stringify(Array.from(appPermDeletedIds))); } catch (e) {}
 }
 
+// v1.16.1: 삭제 기록의 삭제 시각(ms). deletedAtMs(Date.now()) 우선, 없으면 deletedAt('YYYY-MM-DD HH:mm', KST) 해석
+function deletedRecordMs(d) {
+  if (!d) return 0;
+  const exact = Number(d.deletedAtMs || 0);
+  if (isFinite(exact) && exact > 0) return exact;
+  const s = String(d.deletedAt || '').trim();
+  if (!s) return 0;
+  return itemSortTimestamp({ createdAt: s });
+}
+
+// v1.16.1: 이 앱 저장소 건이 삭제보다 '나중에' 다시 수집·갱신됐는가
+//  · 앱이 보내는 updatedAt(레코드를 마지막으로 만들거나 고친 시각, epoch ms)이 삭제 시각보다 크면
+//    다시 불러온 건으로 보고 숨기지 않는다(삭제 전부터 있던 같은 건은 그대로 숨김).
+function appLocalRefreshedAfterDeleted(loc, d) {
+  const delMs = deletedRecordMs(d);
+  if (delMs <= 0) return false;
+  const ms = Number((loc && loc._updatedAt) || 0) || 0;
+  return ms > delMs;
+}
+
 // 앱 저장소(_appLocalOnly) 건이 웹 휴지통/영구삭제로 가려져야 하는지
 function isAppHiddenByTrash(loc) {
   if (!loc) return false;
-  if (appPermDeletedIds.has(String(loc.id))) return true;
+  const id = String(loc.id);
+  if (appPermDeletedIds.has(id)) return true;
   for (const d of appDeletedItems) {
-    if (String(d.id) === String(loc.id) || isSameIntake(d, loc)) return true;
+    const sameId = String(d.id) === id;
+    if (!sameId && !isSameIntake(d, loc)) continue;
+    if (appLocalRefreshedAfterDeleted(loc, d)) continue;   // 삭제 뒤 다시 수집·갱신된 건은 보여 준다
+    return true;
   }
   return false;
 }
@@ -2041,6 +2065,7 @@ function renderTrash() {
         const found = deletedItems.find(x => x.id === id);
         if (found) {
           delete found.deletedAt;
+          delete found.deletedAtMs;
           items.unshift(found);
           deletedItems = deletedItems.filter(x => x.id !== id);
           saveItems();
@@ -2151,6 +2176,7 @@ function appLocalRowToItem(row) {
   if (plate) p.carInfo = plate;
   if (row.createdAt) p.createdAt = row.createdAt;
   p._timestampMs = Number(row.timestampMs || 0) || 0;
+  p._updatedAt = Number(row.updatedAt || 0) || 0;   // v1.16.1: 앱 저장소가 마지막으로 만들거나 고친 시각(ms) — 삭제 뒤 재수집 판별용
   return p;
 }
 
@@ -2247,8 +2273,16 @@ function mergeDupIntake(sheetIt, localIt) {
 }
 
 function appLocalHiddenByDeleted(loc) {
-  for (const d of deletedSheetItems) if (isSameIntake(d, loc)) return true;
-  for (const d of permDeletedSheetItems) if (isSameIntake(d, loc)) return true;
+  for (const d of deletedSheetItems) {
+    if (!isSameIntake(d, loc)) continue;
+    if (appLocalRefreshedAfterDeleted(loc, d)) continue;   // v1.16.1: 삭제 뒤 다시 불러온 건은 최소 1건 보여 준다
+    return true;
+  }
+  for (const d of permDeletedSheetItems) {
+    if (!isSameIntake(d, loc)) continue;
+    if (appLocalRefreshedAfterDeleted(loc, d)) continue;
+    return true;
+  }
   return false;
 }
 
@@ -3211,15 +3245,17 @@ function toggleSelect(id) {
 // 선택된 id 들을 기존 단건 삭제 로직 그대로 휴지통으로 이동
 function moveIdsToTrash(ids) {
   const delAt = nowStamp();
+  const delMs = Date.now();   // v1.16.1: 분 단위 nowStamp 로는 같은 분 안의 삭제·재수집을 구분 못 해 정확한 삭제 시각을 함께 저장
   let moved = 0;
   for (const rawId of ids) {
     const id = String(rawId);
     if (id.startsWith('gs-')) {
       const found = sheetItems.find(x => x.id === id);
-      saveOverride(id, { _deleted: true, deletedAt: delAt });
+      saveOverride(id, { _deleted: true, deletedAt: delAt, deletedAtMs: delMs });
       if (found) {
         found._deleted = true;
         found.deletedAt = delAt;
+        found.deletedAtMs = delMs;
         deletedSheetItems.unshift(found);
         sheetItems = sheetItems.filter(x => x.id !== id);
         moved++;
@@ -3228,6 +3264,7 @@ function moveIdsToTrash(ids) {
       const found = items.find(x => x.id === id);
       if (found) {
         found.deletedAt = delAt;
+        found.deletedAtMs = delMs;
         deletedItems.unshift(found);
         items = items.filter(x => x.id !== id);
         saveItems();
@@ -3237,7 +3274,7 @@ function moveIdsToTrash(ids) {
         // 앱 사진수집에서 바로 모인 건(_appLocalOnly) → 웹 휴지통으로 이동
         const appLoc = appLocalItems.find(x => x.id === id);
         if (appLoc) {
-          const copy = Object.assign({}, appLoc, { deletedAt: delAt, _appTrashOnly: true });
+          const copy = Object.assign({}, appLoc, { deletedAt: delAt, deletedAtMs: delMs, _appTrashOnly: true });
           appDeletedItems.unshift(copy);
           saveAppTrash();
           moved++;
