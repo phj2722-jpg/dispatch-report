@@ -906,7 +906,7 @@
   #sketchCanvas {
     display: block;
     width: 100%;
-    aspect-ratio: 1056 / 936;
+    aspect-ratio: 1056 / 1340;
     height: auto;
     background: #FFFFFF;
     touch-action: pan-y;
@@ -1331,7 +1331,7 @@
       <button type="button" class="veh-opt" data-row="2" data-veh-kind="ped" aria-label="보행자" style="grid-row:2; grid-column:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.2px; padding:3px 1.2px; border:1px solid #E2E8F0; border-radius:10.8px; background:#F8FAFC; cursor:pointer; line-height:1;"><canvas class="veh-prev-canvas" data-veh-prev="ped" width="56" height="56" style="width:33.6px;height:33.6px;display:block;" aria-hidden="true"></canvas><span style="font-size:11.4px; font-weight:700; color:#334155; white-space:nowrap;">보행자</span></button>
     </div>
     <div class="canvas-wrap">
-      <canvas id="sketchCanvas" width="1056" height="936"></canvas>
+      <canvas id="sketchCanvas" width="1056" height="1340"></canvas>
       <button type="button" class="sketch-zoom-reset" id="sketchZoomResetBtn" aria-label="화면 100%로 복귀" title="눌러서 100%로 복귀">🔍 100% ↺</button>
       <div class="sketch-toast" id="sketchToast"></div>
       <button type="button" class="sketch-trash" id="sketchTrashBtn" aria-label="선택 모형 삭제" title="선택한 모형 삭제 또는 여기로 끌어다 놓기">🗑️</button>
@@ -2748,10 +2748,10 @@ window.__VEH_SPRITE_DATA = {
   let history = [];
   let redoHistory = [];
 
-  // 약도 화면(뷰포트) 두 손가락 확대·축소·이동 — 저장 이미지(canvas 1056×936)·−/＋ 비율(sketchUserScale)과는 완전히 별개
+  // 약도 화면(뷰포트) 두 손가락 확대·축소·이동 — 저장 이미지(canvas 1056×1340)·−/＋ 비율(sketchUserScale)과는 완전히 별개
   const sketchWrap = canvas.parentElement;
   const sketchZoomResetBtn = document.getElementById('sketchZoomResetBtn');
-  // 약도 화면(뷰포트) 두 손가락 확대·축소·이동 — 저장 이미지(canvas 1056×936)와 별개.
+  // 약도 화면(뷰포트) 두 손가락 확대·축소·이동 — 저장 이미지(canvas 1056×1340)와 별개.
   // 2026-12-26: 핀치 줌아웃(0.6×)까지 지원하고, 화면에 보이는 구도 그대로(변환 행렬 반영) 보고서로 내보낸다.
   const SKETCH_VIEW_ZOOM_MIN = 0.6;
   const SKETCH_VIEW_ZOOM_MAX = 3;
@@ -2770,9 +2770,10 @@ window.__VEH_SPRITE_DATA = {
   //  · 핀치/이동 '중'에는 CSS transform 으로 부드럽게 보여 주고,
   //  · 손을 떼어 배율·위치가 확정되면 즉시 CSS transform 을 none 으로 내리고
   //    캔버스 비트맵을 '뷰포트 크기 × 배율'로 다시 잡아 월드 좌표를 벡터로 직접 그린다(300%에서도 선·글씨 칼선명).
-  //  · 100% 기본 상태에서는 기존처럼 1056×936 캔버스를 그대로 쓴다.
+  //  · 100% 기본 상태에서는 기존처럼 1056×1340 캔버스를 그대로 쓴다.
+  // 2026-12-27: 캔버스 세로 936 → 1340 (상단 특이사항·대차 추가 영역만큼 늘려 약 1:1.27 세로형). 최종 A4 보고서 약도도 같은 비율(contain).
   const SKETCH_W = 1056;
-  const SKETCH_H = 936;
+  const SKETCH_H = 1340;
   let liveViewActive = false;        // true면 캔버스가 뷰포트를 꽉 채우고 viewRenderMatrix 로 월드→비트맵 변환
   let viewRenderMatrix = null;       // {a, d, e, f} — renderSketch 시작 시 ctx 에 적용(실시간·내보내기 공용)
 
@@ -4504,10 +4505,10 @@ window.__VEH_SPRITE_DATA = {
 
   // ── 화면에 보이는 대로 보고서로 내보내기 (핀치 확대·축소·이동 구도 그대로 + 해상도 보정) ──
   //  화면의 핀치 줌은 CSS transform(translate + scale)만 바꿀 뿐 canvas 비트맵은 100% 그대로다.
-  //  그래서 내보내기 직전에 1056×936 오프스크린 캔버스에 같은 변환 행렬을 걸고 벡터·글씨·모형·스프라이트를
+  //  그래서 내보내기 직전에 1056×1340 오프스크린 캔버스에 같은 변환 행렬을 걸고 벡터·글씨·모형·스프라이트를
   //  직접 다시 그려(toDataURL 해상도 보정) 화면에 보이는 구도 그대로의 캔버스를 돌려준다.
   //  · 100% 기본 상태(변환 없음) → 기존과 완전히 동일하게 원본 canvas 를 그대로 그린다.
-  //  · 확대(예: 200%) → 보이는 영역만 1056×936으로 다시 그려 선·글씨·배지가 뭉개지지 않고 선명하다.
+  //  · 확대(예: 200%) → 보이는 영역만 1056×1340으로 다시 그려 선·글씨·배지가 뭉개지지 않고 선명하다.
   //  · 축소(예: 75%) → 화면처럼 캔버스가 가운데 놓이고 양쪽 흰 여백까지 같은 구도로 나온다.
   let reportSketchSource = null;   // 보고서 렌더(renderThemedA4Report/renderA4Report)가 drawImage 할 약도 캔버스
   let viewExportActive = false;    // 확대·축소 구도로 오프스크린 재렌더 중인지 (도로·펜선도 레이어 비트맵 대신 벡터로 직접)
@@ -4543,7 +4544,7 @@ window.__VEH_SPRITE_DATA = {
 
   // ── 약도 화면 실시간 벡터 재렌더(해상도 보정) 도우미 ─────────────────────
   //  핀치·이동이 확정되면 CSS transform 을 none 으로 내리고, 캔버스 비트맵을 뷰포트 CSS 크기 × 배율로 잡은 뒤
-  //  world(1056×936) → 비트맵 변환 행렬로 도로·모양·글씨·스프라이트를 벡터로 다시 그린다.
+  //  world(1056×1340) → 비트맵 변환 행렬로 도로·모양·글씨·스프라이트를 벡터로 다시 그린다.
   function sketchCssSize() {
     return { w: canvas.clientWidth || SKETCH_W, h: canvas.clientHeight || SKETCH_H };
   }
@@ -5814,28 +5815,96 @@ window.__VEH_SPRITE_DATA = {
         const a = it.points[0], b = it.points[1];
         if (isOutside(a) && !isOutside(b)) {
           it.points = [b, a];
-          // 가로 점선은 46/36(가로 328px = 4주기), 세로 점선은 53.3/36(세로 268px ≈ 3주기) — 가장자리 점 조각 방지
-          it.dash = Math.abs(a.y - b.y) < Math.abs(a.x - b.x) ? [46, 36] : [53.3, 36];
+          // 가로 점선은 46/36(가로 328px = 4주기), 세로 점선은 58/36(세로 470px = 5주기) — 가장자리 점 조각 방지
+          it.dash = Math.abs(a.y - b.y) < Math.abs(a.x - b.x) ? [46, 36] : [58, 36];
           changed = true;
         }
       });
       if (changed) saveSketch();
     } catch (e) {}
   }
+  // 2026-12-27: 약도 캔버스 세로 길이 936 → 1340 확대.
+  //  · 예전(936) 기준 저장 좌표는 캔버스 중심(468 → 670)에 맞춰 아래로 (1340-936)/2 = 202px 한 번만 내려 가운데를 맞춘다.
+  //  · 옛 캔버스 가장자리(세로 34/902, 가로 34/1022)에 멈춰 있던 도로 끝은 새 도로 생성기처럼 캔버스 밖 끝(-700/ch+700)까지 연장한다.
+  //  · 세로 점선 차선 주기는 53.3/36 → 58/36(교차로 경계에서 새 가장자리까지 470px = 5주기).
+  const SKETCH_OLD_H = 936;
+  const SKETCH_TALL_SHIFT = Math.round((SKETCH_H - SKETCH_OLD_H) / 2);   // 202
+  function shiftSketchItemsDown(items, dy) {
+    let changed = false;
+    const mv = (v) => Math.round((Number(v) + dy) * 100) / 100;
+    (items || []).forEach(it => {
+      if (!it) return;
+      if (it.type === 'stroke' || it.type === 'erase') {
+        if (Array.isArray(it.points)) it.points.forEach(p => { if (p && isFinite(p.y)) { p.y = mv(p.y); changed = true; } });
+      } else if (it.type === 'car' || it.type === 'text') {
+        if (isFinite(it.y)) { it.y = mv(it.y); changed = true; }
+      } else if (it.type === 'crosswalk') {
+        if (isFinite(it.y1)) it.y1 = mv(it.y1);
+        if (isFinite(it.y2)) it.y2 = mv(it.y2);
+        changed = true;
+      } else if (it.type === 'car-arrow' && !it.toUid) {
+        if (it.targetY != null && isFinite(Number(it.targetY))) { it.targetY = mv(it.targetY); changed = true; }
+        if (it.ctrlY != null && isFinite(Number(it.ctrlY))) { it.ctrlY = mv(it.ctrlY); changed = true; }
+      }
+      // photo·bg·2대 연결 car-arrow(차량 참조만 함)는 그대로 둔다
+    });
+    return changed;
+  }
+  function migrateSketchTallCanvasV2() {
+    try {
+      if (localStorage.getItem(PREFIX + 'sketch_canvas_h_v2') === String(SKETCH_H)) return;
+      localStorage.setItem(PREFIX + 'sketch_canvas_h_v2', String(SKETCH_H));
+      // 옛 캔버스 가장자리(34/902·34/1022)와, 이미 옛 오버스캔으로 뻗어 있던 끝(-700/1636·-800/1856)을 모두 새 끝으로 다시 맞춘다
+      const oldTopY = [34, -700], oldBotY = [SKETCH_OLD_H - 34, SKETCH_OLD_H + 700];
+      const oldLeftX = [34, -800], oldRightX = [SKETCH_W - 34, SKETCH_W + 800];
+      const extend = [];
+      sceneItems.forEach(it => {
+        if (!it || it.type !== 'stroke' || !it.straight || it.isParking || !Array.isArray(it.points)) return;
+        if (it.points.length < 2 || it.points.length > 3) return;
+        if (it.color !== '#181B20' && it.color !== '#EAB308') return;
+        const pts = it.points;
+        const mark = (idx) => {
+          const p = pts[idx], nb = idx === 0 ? pts[1] : pts[pts.length - 2];
+          if (!p || !nb) return;
+          if (Math.abs(p.x - nb.x) < 0.01 && oldTopY.some(v => Math.abs(p.y - v) < 0.01)) extend.push({ p, side: 'top' });
+          else if (Math.abs(p.x - nb.x) < 0.01 && oldBotY.some(v => Math.abs(p.y - v) < 0.01)) extend.push({ p, side: 'bottom' });
+          else if (Math.abs(p.y - nb.y) < 0.01 && oldLeftX.some(v => Math.abs(p.x - v) < 0.01)) extend.push({ p, side: 'left' });
+          else if (Math.abs(p.y - nb.y) < 0.01 && oldRightX.some(v => Math.abs(p.x - v) < 0.01)) extend.push({ p, side: 'right' });
+        };
+        mark(0); mark(pts.length - 1);
+        if (Array.isArray(it.dash) && Math.abs(it.dash[0] - 53.3) < 0.05 && Math.abs(it.dash[1] - 36) < 0.05) it.dash = [58, 36];
+      });
+      shiftSketchItemsDown(sceneItems, SKETCH_TALL_SHIFT);
+      extend.forEach(e => {
+        if (e.side === 'top') e.p.y = -700;
+        else if (e.side === 'bottom') e.p.y = SKETCH_H + 700;
+        else if (e.side === 'left') e.p.x = -800;
+        else if (e.side === 'right') e.p.x = SKETCH_W + 800;
+      });
+      saveSketch();
+    } catch (e) {}
+  }
   const savedScene = localStorage.getItem(PREFIX + 'sketch_scene');
   if (savedScene) {
     try { sceneItems = JSON.parse(savedScene) || []; } catch (e) { sceneItems = []; }
     migrateSketchRoadOverscan();
+    migrateSketchTallCanvasV2();
     migrateSketchDashPhase();
     renderSketch();
   } else {
+    // 저장 약도가 없으면 옛 936 장면도 없다 → 마이그레이션 표시만 남겨 새 1340 장면이 다음 실행에 밀리지 않게 한다
+    try {
+      localStorage.setItem(PREFIX + 'sketch_road_overscan_v1', '1');
+      localStorage.setItem(PREFIX + 'sketch_canvas_h_v2', String(SKETCH_H));
+      localStorage.setItem(PREFIX + 'sketch_dash_phase_v1', '1');
+    } catch (e) {}
     const savedInk = localStorage.getItem(PREFIX + 'sketch_ink') || localStorage.getItem(PREFIX + 'sketch');
     const savedCars = localStorage.getItem(PREFIX + 'sketch_cars');
     if (savedInk) sceneItems.push({ type: 'bg', src: savedInk });
     if (savedCars) {
       try {
         (JSON.parse(savedCars) || []).forEach(c => {
-          sceneItems.push({ type: 'car', x: c.x, y: c.y, angleDeg: c.angleDeg, kind: c.kind || (c.isMy ? 'my' : 'ot') });
+          sceneItems.push({ type: 'car', x: c.x, y: Number(c.y) + SKETCH_TALL_SHIFT, angleDeg: c.angleDeg, kind: c.kind || (c.isMy ? 'my' : 'ot') });   // 2026-12-27: 옛 936 좌표 → 새 1340 중앙으로
         });
       } catch (e) {}
     }
@@ -5986,7 +6055,7 @@ window.__VEH_SPRITE_DATA = {
   applySketchLockUI();
 
   function sketchClientToWorld(clientX, clientY) {
-    // 화면 CSS 좌표 → 월드(1056×936) 좌표.
+    // 화면 CSS 좌표 → 월드(1056×1340) 좌표.
     //  · 실시간 해상도 보정(live) 모드: 캔버스가 뷰포트를 꽉 채우므로 rect 가 곧 뷰포트. 화면 = pan + zoom·s·world
     //  · CSS transform 모드(핀치·이동 중): rect 가 이미 translate·scale 된 박스라 rect.left - pan 이 뷰포트 좌상단
     const rect = canvas.getBoundingClientRect();
@@ -6061,7 +6130,7 @@ window.__VEH_SPRITE_DATA = {
   }
 
   // ── 약도 화면(뷰포트) 두 손가락 핀치 줌 + 이동 · 1탭 100% 복귀 ──
-  // CSS transform은 화면 표시에만 쓰고, 보고서 저장/미리보기/공유 시에는 같은 변환을 1056×936 오프스크린 캔버스에
+  // CSS transform은 화면 표시에만 쓰고, 보고서 저장/미리보기/공유 시에는 같은 변환을 1056×1340 오프스크린 캔버스에
   // 직접 다시 그려(벡터 재렌더 = 해상도 보정) 화면에 보이는 구도 그대로 내보낸다(renderSketchViewExport).
   function isSketchViewZoomed() { return viewZoom > 1.01; }
   function isSketchViewModified() {
@@ -6120,7 +6189,7 @@ window.__VEH_SPRITE_DATA = {
     viewPanStart = null;
     viewPanMoved = false;
     if (wasLive) {
-      // 실시간 비트맵(확대 구도)을 기본 1056×936 비트맵으로 되돌린 뒤 100% 렌더
+      // 실시간 비트맵(확대 구도)을 기본 1056×1340 비트맵으로 되돌린 뒤 100% 렌더
       liveViewActive = false;
       viewRenderMatrix = null;
       if (canvas.width !== SKETCH_W) canvas.width = SKETCH_W;
@@ -6134,7 +6203,7 @@ window.__VEH_SPRITE_DATA = {
     return { x: wr.left + sketchWrap.clientLeft, y: wr.top + sketchWrap.clientTop };
   }
   // 현재 약도 화면(확대 중이면 지금 보이는 화면) 정중앙의 논리 좌표 — 모형 소환 위치로 쓴다.
-  // 1.0× 이면 기존처럼 캔버스 정중앙(528, 468), 확대 상태면 .canvas-wrap 뷰포트 정중앙을 캔버스 논리 좌표로 역변환.
+  // 1.0× 이면 기존처럼 캔버스 정중앙(528, SKETCH_H/2=670), 확대 상태면 .canvas-wrap 뷰포트 정중앙을 캔버스 논리 좌표로 역변환.
   function getSketchViewCenter() {
     if (!isSketchViewModified()) return { x: SKETCH_W / 2, y: SKETCH_H / 2 };
     const css = sketchCssSize();
@@ -9481,7 +9550,7 @@ window.__VEH_SPRITE_DATA = {
     const scale = Math.min(availW / SKETCH_W, availH / SKETCH_H);
     const dw = SKETCH_W * scale;
     const dh = SKETCH_H * scale;
-    c.drawImage(reportSketchSource || canvas, mx + (contentW - dw) / 2, mapY + mapHeadH + (availH - dh) / 2, dw, dh);
+    c.drawImage(reportSketchSource || canvas, mx + (contentW - dw) / 2, mapY + mapHeadH + pad + (availH - dh) / 2, dw, dh);
 
     return out;
   }
@@ -9624,6 +9693,7 @@ window.__VEH_SPRITE_DATA = {
     });
     return {
       v: 1,
+      sketchH: SKETCH_H,
       author: getReporter(),
       showSsn,
       extraOtherNums: [...(extraOtherNums || [])],
@@ -9664,6 +9734,7 @@ window.__VEH_SPRITE_DATA = {
     if (Array.isArray(p.sceneItems)) {
       pushHistory();
       sceneItems = p.sceneItems;
+      if (!(Number(p.sketchH) >= SKETCH_H)) shiftSketchItemsDown(sceneItems, SKETCH_TALL_SHIFT);   // 2026-12-27: 예전 936 보고서 약도는 중앙으로 내림
       resetSketchUserScale();
       selectedCar = null;
       renderSketch();
@@ -11961,7 +12032,7 @@ window.__VEH_SPRITE_DATA = {
         return;
       }
       const list = loadAiExamples().filter(x => x.desc !== desc);
-      list.unshift({ desc, items: packed.items, summary: packed.summary, savedAt: Date.now() });
+      list.unshift({ desc, items: packed.items, summary: packed.summary, savedAt: Date.now(), h: SKETCH_H });
       saveAiExamples(list);
       renderAiExamplesUI();
       setAiExampleStatus('저장됐어요! 이제 이 설명이나 비슷한 설명으로 그리면 참고해요.', false);
@@ -12002,7 +12073,7 @@ window.__VEH_SPRITE_DATA = {
     const lanesV = Math.max(isOneWay ? 1 : 2, Math.min(12, Number(spec.lanesV || 4)));
     const maxPerSideHV = isOneWay ? Math.max(lanesH, lanesV) : (Math.max(lanesH, lanesV) / 2);
     // 4차로 이상(왕복 8·10·12차로 등, maxTotalLanes > 6)은 도로 폭(LANE)과 차량 모형 비율을 함께 줄여
-    // 1056×936 캔버스 밖으로 삼거리·사거리 팔이 잘리지 않게 한다. (편도 1~3차로·주차장은 기존 그대로)
+    // 1056×1340 캔버스 밖으로 삼거리·사거리 팔이 잘리지 않게 한다. (편도 1~3차로·주차장은 기존 그대로)
     const maxTotalLanes = Math.max(lanesH, lanesV);
     const roadScale = (!roadType.startsWith('parking_') && maxTotalLanes > 6) ? Math.min(1, 560 / (maxTotalLanes * 100)) : 1;
     const LANE = Math.round(100 * roadScale);
@@ -12014,7 +12085,7 @@ window.__VEH_SPRITE_DATA = {
     const pad = 34;
     // 2026-12-26: 최소 축소(0.6×)에서도 위·아래·좌·우 도로가 화면 끝까지 끊기지 않고 이어지도록
     // 도로(직선·사거리·삼거리·T자·오거리·육거리·회전교차로) 선을 캔버스 밖으로 넉넉히 연장해 그린다.
-    // 0.6×에서 보이는 월드 범위(좌우 ±704, 위아래 ±624)보다 크게 잡는다.
+    // 0.6×에서 보이는 월드 범위(좌우 ±880, 위아래 ±1117)보다 크게 잡는다.
     const RD_L = -800, RD_R = cw + 800, RD_T = -700, RD_B = ch + 700;
     const lineRoadScale = () => (roadType === 'cross5' || roadType === 'cross6' || roadType === 'roundabout') ? polyRoadScale : roadScale;
 
@@ -12164,11 +12235,11 @@ window.__VEH_SPRITE_DATA = {
     // 2026-12-26: 점선 차선은 반드시 '교차로 안쪽 경계(끝점)'에서 시작해 바깥쪽으로 그린다(fromBoundary=true).
     //   바깥 오버스캔(-800) 쪽에서 시작하면 lineDash 위상이 경계 끝에서 어긋나 작은 점(.) 조각이 남는다.
     //   경계에서 시작하면 네 방향 모두 같은 길이의 온전한 첫 점선으로 대칭되게 떨어진다.
-    // 2026-12-26: 교차로 경계에서 캔버스 가장자리까지 거리(가로 328px · 세로 268px)가 점선 주기의 정수배가 되게
+    // 2026-12-26: 교차로 경계에서 캔버스 가장자리까지 거리(가로 328px · 세로 470px)가 점선 주기의 정수배가 되게
     //   줄 길이를 맞춘다 → 교차로 끝에도, 캔버스(보고서 약도) 가장자리에도 작은 점(.) 조각이 남지 않는다.
-    //   · 가로 328 = 4 × (46 + 36)   · 세로 268 ≈ 3 × (53.3 + 36)
+    //   · 가로 328 = 4 × (46 + 36)   · 세로 470 = 5 × (58 + 36)   (2026-12-27 세로 캔버스 936 → 1340: 268 → 470)
     const H_DASH = [46, 36];
-    const V_DASH = [53.3, 36];
+    const V_DASH = [58, 36];
     const drawHDividers = (x1, x2, fromBoundary) => {
       if (x2 - x1 < 40) return;
       const segH = (y, color, dashed, w) => addLine(fromBoundary ? [[x2, y], [x1, y]] : [[x1, y], [x2, y]], color, dashed, true, w, false, dashed ? H_DASH : null);
@@ -12511,6 +12582,7 @@ window.__VEH_SPRITE_DATA = {
       for (const it of exactMatch.items) {
         sceneItems.push(JSON.parse(JSON.stringify(it)));
       }
+      if (!(Number(exactMatch.h) >= SKETCH_H)) shiftSketchItemsDown(sceneItems, SKETCH_TALL_SHIFT);
       selectedCar = null;
       renderSketch();
       saveSketch();
@@ -12616,6 +12688,7 @@ ${description}
             sceneItems.push(JSON.parse(JSON.stringify(it)));
           }
         }
+        if (!(Number(baseEx.h) >= SKETCH_H)) shiftSketchItemsDown(sceneItems, SKETCH_TALL_SHIFT);
         buildStructuredRoadSketch(Object.assign({}, parsed, { skipRoads: true }));
       } else {
         buildStructuredRoadSketch(parsed);
@@ -12967,6 +13040,7 @@ ${description}
         row.querySelector('.road-load-btn').addEventListener('click', () => {
           pushHistory();
           sceneItems = Array.isArray(rd.items) ? JSON.parse(JSON.stringify(rd.items)) : [];
+          if (!(Number(rd.h) >= SKETCH_H)) shiftSketchItemsDown(sceneItems, SKETCH_TALL_SHIFT);   // 2026-12-27: 936 기준 저장 도로는 202px 내려 중앙 맞춤
           resetSketchUserScale();
           resetSketchView(false);   // 2026-12-26: 저장 도로를 불러오면 화면 확대·축소(줌)를 100% 기본으로 리셋
           selectedCar = null;
@@ -13037,6 +13111,7 @@ ${description}
         id: 'rd_' + Date.now(),
         name,
         savedAt: Date.now(),
+        h: SKETCH_H,
         items: packed
       });
       writeSavedRoads(list);
@@ -13664,7 +13739,7 @@ ${description}
       const srcW = (bwNorm / 1000) * img.width;
       const srcH = (bhNorm / 1000) * img.height;
 
-      const W = 528, H = 468;
+      const W = Math.round(SKETCH_W / 2), H = Math.round(SKETCH_H / 2);   // 528×670 — 캔버스(1056×1340)와 같은 비율의 1/2 크롭
       const off = document.createElement('canvas');
       off.width = W;
       off.height = H;
