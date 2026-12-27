@@ -6188,6 +6188,14 @@ window.__VEH_SPRITE_DATA = {
   function isSketchViewModified() {
     return Math.abs(viewZoom - 1) > 0.001 || Math.abs(viewPanX) > 0.5 || Math.abs(viewPanY) > 0.5;
   }
+  // 2026-12-27: 확대(>1×) 시 상·하·좌·우 자유 이동 여유(뷰포트 크기 대비).
+  //   기본 100% 구도에서 오른쪽/아래로는 wrap*(zoom-1)만큼만 보이던 것을, 도로가 캔버스 밖까지
+  //   연장해 그린 오버스캔(좌우 -800..1856 · 위 -700 · 아래 2040) 안에서 0.5뷰포트만큼 더 밀 수 있게 한다.
+  //   · 109%(1.09×)에서 wrap 330×419 기준: 왼쪽 +165px · 오른쪽 -194.7px · 위 +209.5px · 아래 -247.2px
+  //   · 0.5를 넘기면 최소 배율에서 도로 연장 끝(위 -700·아래 2040)이 화면 안에 들어와 도로가 끊겨 보이고,
+  //     약도가 화면 밖으로 완전히 사라질 수 있어 0.5로 제한한다.
+  const VIEW_PAN_OVERSCAN_X = 0.5;
+  const VIEW_PAN_OVERSCAN_Y = 0.5;
   function clampViewPan() {
     const wrapW = canvas.offsetWidth || 1;
     const wrapH = canvas.offsetHeight || 1;
@@ -6202,10 +6210,13 @@ window.__VEH_SPRITE_DATA = {
       if (viewZoom >= 0.9999) { viewPanX = 0; viewPanY = 0; }
       return;
     }
-    const minX = wrapW * (1 - viewZoom);
-    const minY = wrapH * (1 - viewZoom);
-    viewPanX = Math.max(minX, Math.min(0, viewPanX));
-    viewPanY = Math.max(minY, Math.min(0, viewPanY));
+    // 확대(>1.0×): 100% 기본 구도(viewPan 0,0)를 기준으로 좌우·상하 모두 오버스캔 도로 쪽으로 여유 있게 이동.
+    const baseMinX = wrapW * (1 - viewZoom);   // 기본 구도에서 오른쪽 끝(캔버스 오른쪽 가장자리)까지 보는 위치
+    const baseMinY = wrapH * (1 - viewZoom);   // 기본 구도에서 아래쪽 끝(캔버스 아래 가장자리)까지 보는 위치
+    const marginX = wrapW * VIEW_PAN_OVERSCAN_X;
+    const marginY = wrapH * VIEW_PAN_OVERSCAN_Y;
+    viewPanX = Math.max(baseMinX - marginX, Math.min(marginX, viewPanX));
+    viewPanY = Math.max(baseMinY - marginY, Math.min(marginY, viewPanY));
   }
   function applySketchViewTransform(animate) {
     clearTimeout(viewTransformTimer);
