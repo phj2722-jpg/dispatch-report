@@ -6196,18 +6196,30 @@ window.__VEH_SPRITE_DATA = {
   //     약도가 화면 밖으로 완전히 사라질 수 있어 0.5로 제한한다.
   const VIEW_PAN_OVERSCAN_X = 0.5;
   const VIEW_PAN_OVERSCAN_Y = 0.5;
+  // 도로 생성기(buildStructuredRoadSketch)가 캔버스 밖까지 연장해 그리는 범위와,
+  // 그 연장 끝이 화면 가장자리에 닿지 않게 남기는 여유(논리 px).
+  // 축소(<1×) 이동은 이 오버스캔 범위 안에서 상·하·좌·우 끝까지 허용한다(끝에서 도로가 끊겨 보이지 않게).
+  const SKETCH_ROAD_OVERSCAN = { left: -800, right: SKETCH_W + 800, top: -700, bottom: SKETCH_H + 700 };
+  const SKETCH_ROAD_EDGE_SAFE = 24;
   function clampViewPan() {
     const wrapW = canvas.offsetWidth || 1;
     const wrapH = canvas.offsetHeight || 1;
     if (viewZoom <= 1) {
-      // 축소(0.6~1.0×): 캔버스가 뷰포트 안에 다 들어오므로 0 ~ wrapW(1-zoom) 범위 전 구간을 이동할 수 있다.
-      //   그만큼 뷰포트가 오버스캔된 도로 월드(0.6×에서 좌우 ±704·상하 ±624까지 연장)를 비추므로
-      //   1손가락 드래그로 상하좌우 자유롭게 이동할 수 있다(기본 100%일 때만 가운데 고정).
-      const maxX = wrapW * (1 - viewZoom);
-      const maxY = wrapH * (1 - viewZoom);
-      viewPanX = Math.max(0, Math.min(maxX, viewPanX));
-      viewPanY = Math.max(0, Math.min(maxY, viewPanY));
-      if (viewZoom >= 0.9999) { viewPanX = 0; viewPanY = 0; }
+      // 축소(0.6~1.0×): 뷰포트가 보여 주는 월드 범위가 도로 오버스캔(좌우 -800..1856·위 -700·아래 2040)을
+      //   뺀 안쪽(각 끝 24 여유)에 머물도록 pan 범위를 잡는다 → 1손가락 드래그로 상하좌우 끝까지 자유롭게 이동.
+      //   (기본 100%일 때만 가운데 0,0 고정)
+      if (viewZoom >= 0.9999) { viewPanX = 0; viewPanY = 0; return; }
+      const z = viewZoom;
+      const l = SKETCH_ROAD_OVERSCAN.left + SKETCH_ROAD_EDGE_SAFE;     // -776
+      const r = SKETCH_ROAD_OVERSCAN.right - SKETCH_ROAD_EDGE_SAFE;    // 1832
+      const t = SKETCH_ROAD_OVERSCAN.top + SKETCH_ROAD_EDGE_SAFE;      // -676
+      const b = SKETCH_ROAD_OVERSCAN.bottom - SKETCH_ROAD_EDGE_SAFE;   // 2016
+      const minX = wrapW * (1 - r * z / SKETCH_W);
+      const maxX = -l * wrapW * z / SKETCH_W;
+      const minY = wrapH * (1 - b * z / SKETCH_H);
+      const maxY = -t * wrapH * z / SKETCH_H;
+      viewPanX = Math.max(minX, Math.min(maxX, viewPanX));
+      viewPanY = Math.max(minY, Math.min(maxY, viewPanY));
       return;
     }
     // 확대(>1.0×): 100% 기본 구도(viewPan 0,0)를 기준으로 좌우·상하 모두 오버스캔 도로 쪽으로 여유 있게 이동.
