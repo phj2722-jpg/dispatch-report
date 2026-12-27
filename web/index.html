@@ -751,6 +751,17 @@
       padding-left: 4px !important;
       padding-right: 4px !important;
     }
+    /* 약도 저장 버튼까지 하단 2행(사진 넣기·AI카메라·약도 저장 ... 💾·📂)에 유지되도록 좁은 화면에서만 여백을 줄임 */
+    #sketchBottomRow label[data-tool-key="photo"],
+    #sketchBottomRow #sketchAiCamBtn {
+      padding-left: 5px !important;
+      padding-right: 5px !important;
+    }
+    #sketchBottomRow #exportSketchBtn {
+      padding-left: 3px !important;
+      padding-right: 3px !important;
+      font-size: 11px !important;
+    }
   }
 
   .tool-btn {
@@ -1354,6 +1365,7 @@
         📷 AI카메라
         <input type="file" id="sketchAiCamInput" accept="image/*" capture="environment" style="display:none;">
       </label>
+      <button type="button" class="tool-btn" data-tool-key="export-sketch" id="exportSketchBtn" style="display:inline-flex;align-items:center;padding:6px 10px;" title="약도 이미지만 PNG로 저장" aria-label="약도 저장">약도 저장</button>
       <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="save-road" id="saveRoadBtn" style="padding:6px 10px;" title="도로 저장" aria-label="도로 저장">💾</button>
       <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="load-road" id="loadRoadBtn" style="padding:6px 10px;" title="도로 불러오기" aria-label="도로 불러오기">📂</button>
     </div>
@@ -2857,7 +2869,7 @@ window.__VEH_SPRITE_DATA = {
       ['eraser', 'undo', 'redo', 'clear', 'text', 'hw-auto', 'lock']
     ];
     const OLD_ROW_NAMES = ['pen', 'car', 'sig', 'act'];
-    const BOTTOM_KEYS = ['photo', 'ai-cam', 'save-road', 'load-road'];
+    const BOTTOM_KEYS = ['photo', 'ai-cam', 'export-sketch', 'save-road', 'load-road'];
     const ALL_TOP_KEYS = [].concat.apply([], TOP_GROUPS);
     const ALL_KEYS = ALL_TOP_KEYS.concat(BOTTOM_KEYS);
 
@@ -2865,7 +2877,7 @@ window.__VEH_SPRITE_DATA = {
     // 상단 1행: 자차·대차·신호등·노면표시·횡단보도 ... 손글씨(오른쪽 끝)
     // 상단 2행: 지우개·뒤로·앞으로·새로고침·텍스트
     // 하단 1행: 검·빨·파·초·직선·점선 ... 완료(오른쪽 끝)
-    // 하단 2행: 사진 넣기·AI카메라 ... 💾·📂(오른쪽 끝, load-road가 맨 오른쪽)
+    // 하단 2행: 사진 넣기·AI카메라·약도 저장 ... 💾·📂(오른쪽 끝, load-road가 맨 오른쪽)
     // 도구함 기본 보관: 주황 펜 · 노랑 펜 2개
     const DEFAULT_TOOLBOX_KEYS = ['pen-orange', 'pen-yellow'];
     const DEFAULT_LAYOUT_SPEC = {
@@ -2876,7 +2888,7 @@ window.__VEH_SPRITE_DATA = {
       ],
       bottom: [
         { row: 0, flow: ['pen-black', 'pen-red', 'pen-blue', 'pen-green', 'straight', 'dashed'], right: ['lock'] },
-        { row: 1, flow: ['photo', 'ai-cam'], right: ['load-road', 'save-road'] }
+        { row: 1, flow: ['photo', 'ai-cam', 'export-sketch'], right: ['load-road', 'save-road'] }
       ]
     };
     function defaultSectionOf(key) {
@@ -3214,9 +3226,9 @@ window.__VEH_SPRITE_DATA = {
         return m;
       };
       // 0) (2026-12-26 제거) −/＋ 비율 버튼 자리 배치 규칙 — 버튼이 없어져 더 이상 쓰지 않는다
-      // 1) 횡단보도 근처(같은 줄 우선, 좌우로 가까운 빈 칸)
+      // 1) 횡단보도 근처(같은 줄 우선, 좌우로 가까운 빈 칸) — 상단 도구 전용. 하단 도구(예: 약도 저장)는 기본 자리(하단) 주변에 넣는다
       const anchorKeys = ['crosswalk', 'sig-ped-green', 'sig-ped-red', 'sig-straight-left'];
-      const anchorKey = anchorKeys.find(k => pos[k] && pos[k].s === 'top');
+      const anchorKey = (!defPos || defPos.s !== 'bottom') ? anchorKeys.find(k => pos[k] && pos[k].s === 'top') : null;
       if (anchorKey) {
         const a = pos[anchorKey];
         let best = null;
@@ -3244,8 +3256,9 @@ window.__VEH_SPRITE_DATA = {
         }
         if (best) return { s: defPos.s, r: best.r, c: best.c };
       }
-      // 3) 맨 끝 새 줄
-      return { s: 'top', r: maxRowOf('top') + 1, c: 0 };
+      // 3) 맨 끝 새 줄 (하단 도구는 하단에)
+      const fallbackSec = defPos ? defPos.s : 'top';
+      return { s: fallbackSec, r: maxRowOf(fallbackSec) + 1, c: 0 };
     }
 
     function loadLayout() {
@@ -3315,6 +3328,12 @@ window.__VEH_SPRITE_DATA = {
             positions = migrateOldLayout(old);
             boxKeys = Array.isArray(old.box) ? old.box.filter(k => ALL_KEYS.indexOf(k) >= 0) : [];
             boxKeys.forEach(k => { delete positions[k]; });
+            // 구버전 변환본에 없던 새 도구(예: 약도 저장)는 빈 칸에만 끼워 넣는다
+            const defOld = computeDefaultLayout();
+            ALL_KEYS.forEach(k => {
+              if (positions[k] || boxKeys.indexOf(k) >= 0) return;
+              positions[k] = findFreeSpotForNewTool(k, positions, defOld[k]);
+            });
             usingDefault = false;
             normalizePositions();
             saveLayout();
@@ -13286,6 +13305,21 @@ ${description}
     roadTabTrash.addEventListener('click', () => {
       roadTabMode = 'trash';
       renderSavedRoadsUI();
+    });
+  }
+
+  // 약도 저장 — 약도(캔버스)만 현재 화면 확대·축소·이동 구도 그대로 1056×1340 PNG로 저장한다(보고서 저장과 같은 저장 헬퍼 재사용)
+  const exportSketchBtn = document.getElementById('exportSketchBtn');
+  if (exportSketchBtn) {
+    exportSketchBtn.addEventListener('click', () => {
+      const out = renderSketchViewExport(false);   // 선택 테두리·회전 핸들·배지 제외, 확대/이동 구도 그대로
+      const dataUrl = out.toDataURL('image/png');  // 100% 상태면 화면 캔버스 그 자체이므로 renderSketch(true) 전에 읽는다
+      renderSketch(true);
+      const now = new Date();
+      const pad2 = n => String(n).padStart(2, '0');
+      const stamp = `${now.getFullYear()}년${pad2(now.getMonth() + 1)}월${pad2(now.getDate())}일_${pad2(now.getHours())}시${pad2(now.getMinutes())}분`;
+      triggerImageDownload(dataUrl, `약도_${stamp}.png`);
+      showSketchToast('🖼️ 약도 저장 완료!');
     });
   }
 
