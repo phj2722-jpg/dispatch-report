@@ -4,18 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="color-scheme" content="light dark">
-<meta name="update-notes" content="• 입고 내역 분류를 입고대기·입고완료 대신 북포항정비·신동아정비·덕우정비·한진렌트·롯데렌트 5개로 정리 (한 건에 정비소+렌트 태그를 함께 붙일 수 있음)&#10;• 카드의 분류 배지를 누르거나 수정 화면에서 5개 태그를 직접 켜고 끌 수 있음&#10;• 안내 문구를 『입고&렌트』로 통일">
+<meta name="update-notes" content="• 입고 내역 분류를 카톡 방 이름 기준 5개(북포항정비·신동아정비·덕우정비·한진렌트·롯데렌트) 1:1로 정리 — 방 이름 하나가 정확히 한 분류로만 집계&#10;• 분류 통계 카드를 4칸 컴팩트 그리드로 바꿔 한 화면에 전부 표시 (가로 스크롤 없음)&#10;• 월 선택 바(◀ 2026년 12월 ▶ + 전체) 추가 — 월을 바꾸면 통계와 목록이 함께 바뀜&#10;• 상단 헤더를 두 줄로 정리해 좁은 화면에서도 제목이 한 줄로 표시">
 <title>차량 입고 내역</title>
 <style>
   :root {
-    --bg: #F1F5F9;
+    /* 출동 보고서(web/index.html)와 한 회사에서 만든 형제 앱 톤 — 웜 크림 배경 · 순백 카드 · 딥 차콜네이비 강조 */
+    --bg: #F3F1EC;
     --surface: #FFFFFF;
-    --surface-sub: #F8FAFC;
-    --text: #0F172A;
-    --muted: #64748B;
-    --border: #E2E8F0;
-    --accent: #1D4ED8;
-    --accent-soft: #EFF6FF;
+    --surface-sub: #F8F7F4;
+    --text: #181B20;
+    --muted: #666B75;
+    --border: #DDD8CE;
+    --navy: #1B2A4A;
+    --accent: #1B2A4A;
+    --accent-soft: #EFECE4;
     --amber-bg: #FEF3C7;
     --amber-tx: #B45309;
     --blue-bg: #DBEAFE;
@@ -32,18 +34,19 @@
     --cat-deokwoo-bg: #EDE9FE;  --cat-deokwoo-tx: #6D28D9;
     --cat-hanjin-bg: #FFEDD5;   --cat-hanjin-tx: #C2410C;
     --cat-lotte-bg: #FFE4E6;    --cat-lotte-tx: #BE123C;
-    --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    --shadow: 0 2px 10px rgba(24, 27, 32, 0.06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0B1120;
-      --surface: #1E293B;
-      --surface-sub: #0F172A;
+      --bg: #121418;
+      --surface: #1B1E24;
+      --surface-sub: #232730;
       --text: #F1F5F9;
       --muted: #94A3B8;
-      --border: #334155;
-      --accent: #3B82F6;
-      --accent-soft: rgba(59, 130, 246, 0.16);
+      --border: #2F3440;
+      --navy: #3B82F6;
+      --accent: #8AB4FF;
+      --accent-soft: rgba(96, 165, 250, 0.16);
       --amber-bg: rgba(245, 158, 11, 0.2);
       --amber-tx: #FCD34D;
       --blue-bg: rgba(59, 130, 246, 0.2);
@@ -70,14 +73,15 @@
     color: var(--text);
     padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
+  /* 출동 보고서처럼 라이트 헤더 — 무거운 풀네이비 띠 대신 웜 크림 바탕 + 딥 차콜네이비 글자 */
   .header {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: #0F172A;
-    color: #F8FAFC;
-    padding: 14px 16px 12px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: var(--bg);
+    color: var(--text);
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid var(--border);
   }
   .header-top {
     display: flex;
@@ -87,49 +91,72 @@
     max-width: 960px;
     margin: 0 auto;
   }
+  .title-wrap { min-width: 0; flex: 1; }
+  /* 제목·상태는 390px 폭에서도 절대 줄바꿈되지 않는다 */
   .title-wrap h1 {
     margin: 0;
     font-size: 18px;
     font-weight: 800;
     letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .title-wrap .sub {
     font-size: 12px;
-    color: #94A3B8;
+    color: var(--muted);
     margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    max-width: 960px;
+    margin: 10px auto 0;
+  }
+  .header-actions .btn-add-top { padding: 8px 10px; }
+  .header-actions .btn-icon-top {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+  .header-actions #openPasteBtn { flex: 1; text-align: center; }
   .btn-add-top {
-    background: #2563EB;
+    background: var(--navy);
     color: #fff;
     border: none;
-    border-radius: 10px;
+    border-radius: 11px;
     padding: 9px 13px;
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
   }
+  .btn-add-top:active { transform: scale(0.98); }
   .container {
     max-width: 960px;
     margin: 0 auto;
     padding: 12px 14px;
   }
+  /* 분류 통계 — 390px 폭에서도 한 화면에 전부 보이는 4칸 컴팩트 그리드 (가로 스크롤 없음) */
   .stats-row {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
     margin-bottom: 10px;
-    scrollbar-width: none;
+    overflow: hidden;
   }
-  .stats-row::-webkit-scrollbar { display: none; }
   .stat-pill {
-    flex: 0 0 auto;
+    min-width: 0;
+    width: 100%;
     background: var(--surface);
     border: 1.5px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 12px;
-    min-width: 78px;
+    border-radius: 11px;
+    padding: 7px 7px 6px;
     cursor: pointer;
     text-align: left;
   }
@@ -138,15 +165,71 @@
     background: var(--accent-soft);
   }
   .stat-pill .label {
-    font-size: 11px;
+    font-size: 10px;
     color: var(--muted);
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .stat-pill .num {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 800;
-    margin-top: 2px;
+    margin-top: 1px;
     font-family: 'JetBrains Mono', monospace;
+    line-height: 1.15;
+  }
+  /* 월 선택 바 (◀ 2026년 12월 ▶ + 전체) */
+  .month-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .month-nav {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .month-nav:disabled { opacity: 0.3; cursor: default; }
+  .month-label {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+  }
+  .month-all {
+    flex: 0 0 auto;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .month-all.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   .search-bar {
     display: flex;
@@ -176,7 +259,7 @@
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 13px 14px;
     box-shadow: var(--shadow);
   }
@@ -260,8 +343,9 @@
   .cat-toggle.cat-hanjin.on { background: var(--cat-hanjin-bg); color: var(--cat-hanjin-tx); }
   .cat-toggle.cat-lotte.on { background: var(--cat-lotte-bg); color: var(--cat-lotte-tx); }
   /* 통계 필터 pill 색 구분 */
-  .stat-pill .label { display: inline-flex; align-items: center; gap: 4px; }
-  .stat-pill .cat-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: currentColor; opacity: 0.9; }
+  .stat-pill .label { display: flex; align-items: center; gap: 3px; min-width: 0; }
+  .stat-pill .label .lbl-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .stat-pill .cat-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: 0 0 auto; background: currentColor; opacity: 0.9; }
   .stat-pill.pill-bukpo .label { color: var(--cat-bukpo-tx); }
   .stat-pill.pill-shindonga .label { color: var(--cat-shindonga-tx); }
   .stat-pill.pill-deokwoo .label { color: var(--cat-deokwoo-tx); }
@@ -418,7 +502,7 @@
   }
   .btn-primary {
     flex: 1;
-    background: var(--accent);
+    background: var(--navy);
     color: #fff;
     border: none;
     border-radius: 10px;
@@ -554,9 +638,9 @@
     white-space: nowrap;
   }
   .vt-btn.active {
-    background: var(--accent);
+    background: var(--navy);
     color: #fff;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+    box-shadow: 0 1px 3px rgba(24, 27, 32, 0.18);
   }
   .scroll-hint {
     flex: 1 1 190px;
@@ -614,19 +698,25 @@
   <div class="header">
     <div class="header-top">
       <div class="title-wrap">
-        <h1>🚘 차량 입고 내역</h1>
+        <h1>🚗 차량 입고 내역</h1>
         <div class="sub" id="syncSubtitle">구글 시트 자동 연동 · 카톡 붙여넣기 지원</div>
       </div>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <button type="button" class="btn-add-top" id="syncBtn" style="background:#334155; padding:9px 11px;">🔄</button>
-        <button type="button" class="btn-add-top" id="trashBtn" style="background:#334155; padding:9px 11px;">🗑️</button>
-        <button type="button" class="btn-add-top" id="usersBtn" style="background:#334155; padding:9px 11px;">👥</button>
-        <button type="button" class="btn-add-top" id="openPasteBtn">+ 카톡 붙여넣기</button>
-      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-add-top btn-icon-top" id="syncBtn" title="시트 새로고침">🔄</button>
+      <button type="button" class="btn-add-top btn-icon-top" id="trashBtn" title="삭제된 내역">🗑️</button>
+      <button type="button" class="btn-add-top btn-icon-top" id="usersBtn" title="사용자">👥</button>
+      <button type="button" class="btn-add-top" id="openPasteBtn">+ 카톡 붙여넣기</button>
     </div>
   </div>
 
   <div class="container">
+    <div class="month-bar" id="monthBar">
+      <button type="button" class="month-nav" id="monthPrevBtn" aria-label="이전 달">◀</button>
+      <div class="month-label" id="monthLabel">전체 기간</div>
+      <button type="button" class="month-nav" id="monthNextBtn" aria-label="다음 달">▶</button>
+      <button type="button" class="month-all" id="monthAllBtn">전체</button>
+    </div>
     <div class="stats-row" id="statsRow"></div>
     <div class="view-bar">
       <div class="view-toggle" id="viewToggle">
@@ -699,7 +789,7 @@
         </div>
       </div>
       <div class="field-group">
-        <label>🏷️ 분류 (정비소 · 렌트 — 여러 개 선택 가능)</label>
+        <label>🏷️ 분류 (방 이름 기준 자동 1개 · 직접 바꿀 때는 여러 개 선택 가능)</label>
         <div class="cat-toggle-row" id="editCats">
           <button type="button" class="cat-toggle cat-bukpo" data-cat="북포항정비">🔧 북포항정비</button>
           <button type="button" class="cat-toggle cat-shindonga" data-cat="신동아정비">🔧 신동아정비</button>
@@ -707,7 +797,7 @@
           <button type="button" class="cat-toggle cat-hanjin" data-cat="한진렌트">🔑 한진렌트</button>
           <button type="button" class="cat-toggle cat-lotte" data-cat="롯데렌트">🔑 롯데렌트</button>
         </div>
-        <div class="hint-txt" id="editCatsHint">카톡 원문·메모에서 찾은 분류가 자동으로 켜져 있어요. 직접 켜고 끄면 그대로 저장됩니다.</div>
+        <div class="hint-txt" id="editCatsHint">카톡 방 이름으로 정해진 분류가 자동으로 켜져 있어요. 직접 켜고 끄면 그대로 저장됩니다.</div>
       </div>
       <div class="field-group">
         <label>요청사항 / 메모</label>
@@ -823,10 +913,15 @@ let syncInFlight = false;
 let lastSyncAt = 0;
 
 // ─────────────────────────────────────────────────────────────
-//  입고 내역 분류 — 정비소 3곳(북포항정비·신동아정비·덕우정비) + 렌트 2곳(한진렌트·롯데렌트)
-//  · 한 건에 정비소와 렌트가 함께 붙을 수 있습니다. (예: 북포항정비 방의 "롯데렌트이용")
-//  · 방 이름·원문·메모·입고유형·차량정보 전체에서 자동으로 찾고,
-//    사용자가 수정 모달에서 직접 켜고 끄면 그 선택(it.categories)이 자동 분류보다 우선합니다.
+//  입고 내역 분류 (v1.3) — 카톡 방 이름(room) 기준 5개 분류 1:1 매핑
+//  · 정비소 3곳(북포항정비·신동아정비·덕우정비) + 렌트 2곳(한진렌트·롯데렌트)
+//  · 방 이름 하나는 정확히 한 분류로만 집계됩니다. (1:1)
+//    예) room='북포항정비 입고 3' 이면 본문에 '롯데렌트이용'이 있어도 북포항정비 1건뿐!
+//  · 우선순위:
+//      ① 수정 모달에서 직접 정한 it.categories 가 있으면 그대로
+//      ② 앱(입고&렌트)이 함께 실어 보낸 [분류] 마커 (사용자가 1탭으로 고른 분류)
+//      ③ 방 이름(room) 매칭 또는 [방] 마커 매칭
+//      ④ 어디에도 맞지 않으면 기타/미분류
 //  · 예전 '입고대기/입고완료' status 값은 데이터 호환을 위해 그대로 두되 화면에는 더 쓰지 않습니다.
 // ─────────────────────────────────────────────────────────────
 const CATEGORIES = ['북포항정비', '신동아정비', '덕우정비', '한진렌트', '롯데렌트'];
@@ -835,24 +930,49 @@ const CATEGORY_ICON = { '북포항정비': '🔧', '신동아정비': '🔧', '�
 const CATEGORY_SLUG = { '북포항정비': 'bukpo', '신동아정비': 'shindonga', '덕우정비': 'deokwoo', '한진렌트': 'hanjin', '롯데렌트': 'lotte' };
 const UNCATEGORIZED = '기타/미분류';
 
-// 한 건에서 분류를 자동으로 찾는다. (다중 태그)
+// 방 이름·마커 글자 → 분류 하나 (v1.3 1:1). 위에서부터 먼저 맞는 것 하나만 돌려준다.
+const ROOM_CATEGORY_RULES = [
+  { key: '북포항', cat: '북포항정비' },
+  { key: '신동아', cat: '신동아정비' },
+  { key: '덕우', cat: '덕우정비' },
+  { key: '김덕수', cat: '덕우정비' },
+  { key: '한진', cat: '한진렌트' },
+  { key: '진승태', cat: '한진렌트' },
+  { key: '롯데', cat: '롯데렌트' },
+  { key: '김동욱', cat: '롯데렌트' }
+];
+
+function categoryFromName(name) {
+  const s = String(name == null ? '' : name).replace(/[\s\u00A0]+/g, '');
+  if (!s) return '';
+  for (let i = 0; i < ROOM_CATEGORY_RULES.length; i++) {
+    if (s.indexOf(ROOM_CATEGORY_RULES[i].key) >= 0) return ROOM_CATEGORY_RULES[i].cat;
+  }
+  return '';
+}
+
+// 앱(입고&렌트)이 함께 보낸 [분류] / [방] 마커 — 사용자가 1탭으로 고른 분류라 방 이름보다 먼저 본다
+function categoryFromMarkers(text) {
+  const s = String(text == null ? '' : text);
+  if (s.indexOf('[분류]') < 0 && s.indexOf('[방]') < 0) return '';
+  const re = /\[(?:분류|방)\]\s*([^\n\[\]]+)/g;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const cat = categoryFromName(m[1]);
+    if (cat) return cat;
+  }
+  return '';
+}
+
+// 한 건에서 분류를 정한다. (1:1 — 최대 1개, 어디에도 안 맞으면 [] = 기타/미분류)
+// 본문(raw·memo)의 '롯데렌트이용' 같은 글은 보지 않는다 — 오직 방 이름과 [분류] 마커만.
 function detectCategories(it) {
   if (!it) return [];
-  const text = [it.room, it.raw, it.memo, it.carInfo, it.intakeType]
-    .map(function (v) { return String(v == null ? '' : v); }).join('\n');
-  if (!text.trim()) return [];
-  const found = [];
-  const add = function (c) { if (found.indexOf(c) < 0) found.push(c); };
-  if (/북포항/.test(text)) add('북포항정비');
-  if (/신동아/.test(text)) add('신동아정비');
-  if (/덕우/.test(text)) add('덕우정비');
-  // 한진 — '한진렌트·한진렌터카'는 바로, '한진'만 있으면 가까운 곳에 렌트·렌터카·대차 문맥이 있을 때만
-  if (/한진\s*(?:렌트|렌터카)/.test(text)
-      || /한진[^\n]{0,12}(?:렌트|렌터카|대차)|(?:렌트|렌터카|대차)[^\n]{0,12}한진/.test(text)) add('한진렌트');
-  // 롯데 — '롯데대물·롯데자차·롯데손해보험' 같은 보험사 표현은 걷어내고 남는 롯데만 렌트
-  const lotteText = text.replace(/롯데\s*(?:대물|자차|보험|손해보험|화재|다이렉트)/g, '');
-  if (/롯데/.test(lotteText)) add('롯데렌트');
-  return found;
+  const marked = categoryFromMarkers(it.raw) || categoryFromMarkers(it.memo);
+  if (marked) return [marked];
+  const byRoom = categoryFromName(it.room);
+  if (byRoom) return [byRoom];
+  return [];
 }
 
 // 화면·필터가 쓰는 최종 분류: 사용자가 직접 정한 값(it.categories)이 있으면 그것, 없으면 자동 감지
@@ -1776,7 +1896,7 @@ function parseKakaoText(rawInput) {
 }
 
 function renderStats() {
-  const all = getAllItems();
+  const all = monthScopedItems();
   const counts = { '전체': all.length };
   counts[UNCATEGORIZED] = 0;
   for (const c of CATEGORIES) counts[c] = 0;
@@ -1797,7 +1917,7 @@ function renderStats() {
     const dot = CATEGORY_KIND[k] ? '<span class="cat-dot"></span>' : '';
     return `
     <button type="button" class="stat-pill ${pillCls(k)} ${activeFilter === k ? 'active' : ''}" data-filter="${esc(k)}">
-      <div class="label">${dot}${esc(k)}</div>
+      <div class="label">${dot}<span class="lbl-txt">${esc(k)}</span></div>
       <div class="num">${counts[k] || 0}</div>
     </button>
   `;
@@ -1948,6 +2068,74 @@ function parseItemTime(it) {
   return isNaN(t) ? 0 : t;
 }
 
+// ─────────────────────────────────────────────────────────────
+//  월 단위 보기 (v1.3) — 데이터가 있는 달만 ◀ ▶ 로 이동, 기본은 데이터가 있는 최신 달
+//  · 기본 선택: 데이터가 있는 가장 최신 월 · '전체' 버튼 1탭으로 모든 기간
+//  · 월을 바꾸면 분류 통계 숫자와 아래 목록(시간순·차량번호별)이 함께 바뀐다
+// ─────────────────────────────────────────────────────────────
+let selectedMonth = null; // null = 아직 데이터가 없어 안 골랐음(데이터가 오면 최신 달 자동 선택) · 'ALL' = 전체 기간 · 'YYYY-MM'
+
+function itemMonthKey(it) {
+  const raw = String((it && (it.createdAt || it.timestamp)) || '').trim();
+  const m = raw.match(/^(\d{4})[-./](\d{1,2})/);
+  if (m) return m[1] + '-' + String(m[2]).padStart(2, '0');
+  const t = parseItemTime(it);
+  if (t > 0) {
+    const d = new Date(t);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  return '';
+}
+
+function availableMonths(all) {
+  const set = {};
+  for (const it of all) {
+    const k = itemMonthKey(it);
+    if (k) set[k] = true;
+  }
+  return Object.keys(set).sort();
+}
+
+function resolveSelectedMonth(months) {
+  if (selectedMonth === null) return months.length ? months[months.length - 1] : 'ALL';
+  if (selectedMonth === 'ALL') return 'ALL';
+  if (months.indexOf(selectedMonth) >= 0) return selectedMonth;
+  if (months.length) { selectedMonth = months[months.length - 1]; return selectedMonth; }
+  return 'ALL';
+}
+
+function monthLabelText(key) {
+  if (!key || key === 'ALL') return '전체 기간';
+  return key.slice(0, 4) + '년 ' + parseInt(key.slice(5, 7), 10) + '월';
+}
+
+function itemsInMonth(all, sel) {
+  if (sel === 'ALL') return all;
+  return all.filter(it => itemMonthKey(it) === sel);
+}
+
+function monthScopedItems() {
+  const all = getAllItems();
+  const sel = resolveSelectedMonth(availableMonths(all));
+  return itemsInMonth(all, sel);
+}
+
+function renderMonthBar() {
+  const all = getAllItems();
+  const months = availableMonths(all);
+  const sel = resolveSelectedMonth(months);
+  const scoped = itemsInMonth(all, sel);
+  const label = document.getElementById('monthLabel');
+  const prev = document.getElementById('monthPrevBtn');
+  const next = document.getElementById('monthNextBtn');
+  const allBtn = document.getElementById('monthAllBtn');
+  if (label) label.textContent = monthLabelText(sel) + ' · ' + scoped.length + '건';
+  const idx = months.indexOf(sel);
+  if (prev) prev.disabled = (sel === 'ALL') ? months.length === 0 : idx <= 0;
+  if (next) next.disabled = (sel === 'ALL') ? true : (idx < 0 || idx >= months.length - 1);
+  if (allBtn) allBtn.classList.toggle('active', sel === 'ALL');
+}
+
 function bindCardEvents(grid) {
   grid.querySelectorAll('.card').forEach(card => {
     const id = card.dataset.id;
@@ -1975,7 +2163,7 @@ function bindCardEvents(grid) {
 }
 
 function renderCards() {
-  const all = getAllItems();
+  const all = monthScopedItems();
   const q = searchQuery.trim().toLowerCase();
   const filtered = all.filter(it => {
     if (activeFilter !== '전체') {
@@ -2056,10 +2244,42 @@ function renderCards() {
 })();
 
 function renderAll() {
+  renderMonthBar();
   renderStats();
   renderCards();
   renderUsers();
 }
+
+(function initMonthBar() {
+  const prev = document.getElementById('monthPrevBtn');
+  const next = document.getElementById('monthNextBtn');
+  const allBtn = document.getElementById('monthAllBtn');
+  if (!prev || !next || !allBtn) return;
+  prev.addEventListener('click', () => {
+    const months = availableMonths(getAllItems());
+    if (!months.length) return;
+    const sel = resolveSelectedMonth(months);
+    if (sel === 'ALL') selectedMonth = months[months.length - 1];
+    else {
+      const i = months.indexOf(sel);
+      if (i > 0) selectedMonth = months[i - 1];
+    }
+    renderAll();
+  });
+  next.addEventListener('click', () => {
+    const months = availableMonths(getAllItems());
+    if (!months.length) return;
+    const sel = resolveSelectedMonth(months);
+    if (sel === 'ALL') return;
+    const i = months.indexOf(sel);
+    if (i >= 0 && i < months.length - 1) selectedMonth = months[i + 1];
+    renderAll();
+  });
+  allBtn.addEventListener('click', () => {
+    selectedMonth = 'ALL';
+    renderAll();
+  });
+})();
 
 let editCatsTouched = false;
 
@@ -2085,9 +2305,13 @@ function selectedEditCats() {
 
 function openEditCats(it) {
   editCatsTouched = false;
+  const room = String((it && it.room) || '').trim();
+  const autoHint = room
+    ? "카톡 방 '" + room + "' 이름 기준으로 분류했어요. 직접 켜고 끄면 그대로 저장됩니다."
+    : '카톡 방 이름이 없어 자동 분류하지 않았어요. 직접 켜고 끄면 그대로 저장됩니다.';
   setEditCats(resolveCategories(it), hasManualCategories(it)
     ? '직접 정한 분류입니다. 켜고 끄면 그대로 저장돼요.'
-    : '카톡 원문·메모에서 찾은 분류가 자동으로 켜져 있어요. 직접 켜고 끄면 그대로 저장됩니다.');
+    : autoHint);
 }
 
 (function initEditCatToggles() {
