@@ -60,7 +60,8 @@
   .app {
     max-width: 980px;
     margin: 0 auto;
-    padding: 14px 14px calc(78px + env(safe-area-inset-bottom));
+    /* 2026-12-27: 맨 아래 약도 카드 밑 여백을 약 8px로 축소 — 하단 고정 바 실제 높이를 --bottom-bar-h(JS)로 반영 */
+    padding: 14px 14px calc(8px + env(safe-area-inset-bottom) + var(--bottom-bar-h, 56px));
   }
 
   /* Header */
@@ -359,6 +360,9 @@
     box-shadow: var(--shadow);
     margin-bottom: 12px;
   }
+
+  /* 2026-12-27: 맨 아래 약도 카드 아래 margin은 두지 않는다 — 카드↔하단 바 간격은 .app padding-bottom이 담당 */
+  .app > .card:last-child { margin-bottom: 0; }
 
   .card-head {
     display: flex;
@@ -1981,6 +1985,26 @@ window.__VEH_SPRITE_DATA = {
     return viewOffsetTop + getVisibleViewportHeight();
   }
 
+  // 하단 고정 바(.bottom-bar) 실제 높이를 CSS 변수 --bottom-bar-h로 반영한다.
+  // .app padding-bottom = 8px + env(safe-area-inset-bottom) + --bottom-bar-h 이므로
+  // 맨 아래까지 스크롤하면 마지막 카드(약도) 하단과 .bottom-bar 상단 사이가 정확히 8px가 된다.
+  // (safe-area-inset-bottom은 바의 padding-bottom에 포함돼 있어 한 번 빼고 계산한다)
+  function syncBottomBarHeightVar() {
+    const bar = document.querySelector('.bottom-bar');
+    if (!bar) return;
+    const r = bar.getBoundingClientRect();
+    if (!r || r.height <= 0) return; // 키보드 열림 등으로 바가 숨겨진 동안에는 이전 값 유지
+    const cs = getComputedStyle(bar);
+    const padTop = parseFloat(cs.paddingTop) || 0;
+    const padBottom = parseFloat(cs.paddingBottom) || 0; // calc(8px + env(safe-area-inset-bottom))
+    const safe = Math.max(0, padBottom - padTop);
+    document.documentElement.style.setProperty('--bottom-bar-h', (r.height - safe).toFixed(2) + 'px');
+  }
+  syncBottomBarHeightVar();
+  if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+    document.fonts.ready.then(() => syncBottomBarHeightVar());
+  }
+
   // 키보드 열림 감지 → body.kb-open (하단 고정 버튼 바 숨김) ---------------------
   // Android WebView(adjustResize) + visualViewport 환경에서 두 신호를 조합한다.
   //   · 가시 뷰포트 높이(visualViewport.height 또는 innerHeight 중 작은 값)가
@@ -2042,7 +2066,10 @@ window.__VEH_SPRITE_DATA = {
   function updateKbOpenClass() {
     const open = shouldKbOpen();
     const isOpen = document.body.classList.contains('kb-open');
-    if (open !== isOpen) document.body.classList.toggle('kb-open', open);
+    if (open !== isOpen) {
+      document.body.classList.toggle('kb-open', open);
+      syncBottomBarHeightVar();
+    }
     return open;
   }
 
@@ -2172,6 +2199,7 @@ window.__VEH_SPRITE_DATA = {
     if (vh > baseViewportHeight) baseViewportHeight = vh;
     // 키보드 열림/닫힘 상태를 먼저 반영한 뒤 카드 정렬
     updateKbOpenClass();
+    syncBottomBarHeightVar();
     const ae = document.activeElement;
     if (ae && isTypingInput(ae)) {
       const panel = ae.closest && ae.closest('.vehicle-panel');
