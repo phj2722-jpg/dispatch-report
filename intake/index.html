@@ -923,8 +923,8 @@
     color: var(--text);
     border-radius: 10px;
     min-height: 34px;
-    padding: 0 10px;
-    font-size: 12.5px;
+    padding: 0 8px;
+    font-size: 12px;
     font-weight: 800;
     font-family: inherit;
     white-space: nowrap;
@@ -946,6 +946,14 @@
     color: var(--red-tx);
   }
   .sel-act.sel-del:disabled { opacity: 0.45; cursor: default; }
+  /* v1.16.2: 선택한 카드들의 차량번호만 줄바꿈으로 복사 (360px 한 줄 유지) */
+  .sel-act.sel-copy {
+    flex: 0 0 auto;
+    border-color: var(--navy);
+    background: var(--navy);
+    color: #fff;
+  }
+  .sel-act.sel-copy:disabled { opacity: 0.4; cursor: default; }
   .sel-act.sel-cancel { flex: 0 0 auto; color: var(--muted); }
   .trash-empty-btn {
     border: 1.5px solid #FCA5A5;
@@ -1055,6 +1063,7 @@
       <button type="button" class="sel-start-btn" id="selStartBtn">선택</button>
       <div class="sel-action-bar" id="selActionBar">
         <button type="button" class="sel-act sel-all" id="selAllBtn">☑ 전체 선택</button>
+        <button type="button" class="sel-act sel-copy" id="selCopyBtn" disabled>번호 복사 (0)</button>
         <button type="button" class="sel-act sel-del" id="selDeleteBtn" disabled>삭제 (0)</button>
         <button type="button" class="sel-act sel-cancel" id="selCancelBtn">취소</button>
       </div>
@@ -3206,6 +3215,72 @@ function updateSelectionUI() {
     delBtn.textContent = '삭제 (' + n + ')';
     delBtn.disabled = (n === 0);
   }
+  const copyN = selectMode ? collectSelectedPlates().length : 0;
+  const copyBtn = document.getElementById('selCopyBtn');
+  if (copyBtn) {
+    copyBtn.textContent = '번호 복사 (' + copyN + ')';
+    copyBtn.disabled = (copyN === 0);
+  }
+}
+
+// v1.16.2: 선택한 카드들의 차량번호만 모아서 복사
+//  · extractCarPlate 결과에서 앞뒤 공백 제거 · 빈 값/'-' 제외 · 선택 순서 유지 · 정확히 같은 번호 중복 제거
+function isCopyablePlate(p) {
+  const s = String(p == null ? '' : p).trim();
+  return !!s && !/^[-–—]+$/.test(s);
+}
+
+function collectSelectedPlates() {
+  const out = [];
+  if (!selectMode) return out;
+  const byId = new Map();
+  for (const it of getAllItems()) byId.set(String(it.id), it);
+  const seen = new Set();
+  for (const id of visibleSelectedIdList()) {
+    const it = byId.get(id);
+    if (!it) continue;
+    const plate = String(extractCarPlate(it) || '').trim();
+    if (!isCopyablePlate(plate)) continue;
+    if (seen.has(plate)) continue;
+    seen.add(plate);
+    out.push(plate);
+  }
+  return out;
+}
+
+// 클립보드 복사: navigator.clipboard 우선, 실패(또는 Android WebView의 비보안 컨텍스트)면 textarea + execCommand('copy')
+function legacyCopyText(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      return navigator.clipboard.writeText(text)
+        .then(function () { return true; })
+        .catch(function () { return legacyCopyText(text); });
+    } catch (e) {
+      return Promise.resolve(legacyCopyText(text));
+    }
+  }
+  return Promise.resolve(legacyCopyText(text));
 }
 
 function armClickSuppress(ms) {
@@ -3753,6 +3828,18 @@ document.getElementById('selAllBtn').addEventListener('click', () => {
   const allSelected = visIds.length > 0 && visIds.every(id => selectedIds.has(id));
   selectedIds = new Set(allSelected ? [] : visIds);
   updateSelectionUI();
+});
+document.getElementById('selCopyBtn').addEventListener('click', () => {
+  if (!selectMode) return;
+  const plates = collectSelectedPlates();
+  if (!plates.length) {
+    showIntakeToast('복사할 차량번호가 없어요');
+    return;
+  }
+  copyTextToClipboard(plates.join('\n')).then(function (ok) {
+    if (ok) showIntakeToast('차량번호 ' + plates.length + '건 복사했어요');
+    else showIntakeToast('복사에 실패했어요');
+  });
 });
 document.getElementById('selDeleteBtn').addEventListener('click', () => {
   if (!selectMode) return;
