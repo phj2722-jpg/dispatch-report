@@ -12041,6 +12041,38 @@ window.__VEH_SPRITE_DATA = {
   let pendingAiTextPrompt = null;
   let pendingAiVehicleFile = null;
   let pendingAiVehicleTarget = 'my';
+  // AI카메라 대상(자차 my / 대차 ot / 대차 N otN)을 카메라 앱을 다녀오는 사이 WebView가 리로드돼도 잃지 않도록 저장
+  const AI_CAM_TARGET_KEY = PREFIX + 'pending_ai_cam_target';
+  const AI_CAM_TARGET_RE = /^(my|ot\d*)$/;
+  function normalizeAiVehicleTarget(t) {
+    const s = String(t == null ? '' : t).trim();
+    return AI_CAM_TARGET_RE.test(s) ? s : 'my';
+  }
+  function rememberAiVehicleTarget(t) {
+    const target = normalizeAiVehicleTarget(t);
+    pendingAiVehicleTarget = target;
+    try { localStorage.setItem(AI_CAM_TARGET_KEY, target); } catch (_) {}
+    try { sessionStorage.setItem(AI_CAM_TARGET_KEY, target); } catch (_) {}
+    return target;
+  }
+  function readStoredAiVehicleTarget() {
+    let v = null;
+    try { v = localStorage.getItem(AI_CAM_TARGET_KEY); } catch (_) {}
+    if (v == null) {
+      try { v = sessionStorage.getItem(AI_CAM_TARGET_KEY); } catch (_) {}
+    }
+    if (v == null) return null;
+    const s = String(v).trim();
+    return AI_CAM_TARGET_RE.test(s) ? s : null;
+  }
+  function clearStoredAiVehicleTarget() {
+    try { localStorage.removeItem(AI_CAM_TARGET_KEY); } catch (_) {}
+    try { sessionStorage.removeItem(AI_CAM_TARGET_KEY); } catch (_) {}
+  }
+  (function restorePendingAiVehicleTarget() {
+    const stored = readStoredAiVehicleTarget();
+    if (stored) pendingAiVehicleTarget = stored;
+  })();
 
   // Preserve active input focus & soft keyboard when returning from another app or home screen
   (function initKeyboardPreserve() {
@@ -12125,6 +12157,8 @@ window.__VEH_SPRITE_DATA = {
     pendingAiSketchDataUrl = null;
     pendingAiTextPrompt = null;
     pendingAiVehicleFile = null;
+    pendingAiVehicleTarget = 'my';
+    clearStoredAiVehicleTarget();
   });
   aiKeyModal.addEventListener('click', (e) => {
     if (e.target === aiKeyModal) {
@@ -12134,6 +12168,8 @@ window.__VEH_SPRITE_DATA = {
       pendingAiTextPrompt = null;
       pendingAiVehicleFile = null;
       pendingAiSettlementFile = null;
+      pendingAiVehicleTarget = 'my';
+      clearStoredAiVehicleTarget();
     }
   });
   document.getElementById('aiKeySave').addEventListener('click', () => {
@@ -12150,8 +12186,11 @@ window.__VEH_SPRITE_DATA = {
       runAiReportImport(f, k);
     } else if (pendingAiVehicleFile) {
       const f = pendingAiVehicleFile;
-      const tgt = pendingAiVehicleTarget || 'my';
+      const storedTgt = readStoredAiVehicleTarget();
+      const tgt = storedTgt || normalizeAiVehicleTarget(pendingAiVehicleTarget);
       pendingAiVehicleFile = null;
+      pendingAiVehicleTarget = 'my';
+      clearStoredAiVehicleTarget();
       runAiVehicleCameraImport(f, tgt, k);
     } else if (pendingAiSettlementFile) {
       const f = pendingAiSettlementFile;
@@ -13573,7 +13612,7 @@ ${description}
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('.ai-cam-btn');
     if (!btn) return;
-    pendingAiVehicleTarget = btn.getAttribute('data-cam-target') || 'my';
+    rememberAiVehicleTarget(btn.getAttribute('data-cam-target'));
     aiVehicleCamInput.value = '';
     aiVehicleCamInput.click();
   });
@@ -13582,15 +13621,111 @@ ${description}
     const file = aiVehicleCamInput.files && aiVehicleCamInput.files[0];
     aiVehicleCamInput.value = '';
     if (!file) return;
+    const storedTgt = readStoredAiVehicleTarget();
+    const tgt = storedTgt || normalizeAiVehicleTarget(pendingAiVehicleTarget);
+    pendingAiVehicleTarget = tgt;
     const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
     if (!apiKey) {
       pendingAiVehicleFile = file;
+      rememberAiVehicleTarget(tgt);
       geminiApiKeyInput.value = '';
       aiKeyModal.classList.add('open');
     } else {
-      runAiVehicleCameraImport(file, pendingAiVehicleTarget || 'my', apiKey);
+      pendingAiVehicleTarget = 'my';
+      clearStoredAiVehicleTarget();
+      runAiVehicleCameraImport(file, tgt, apiKey);
     }
   });
+
+  // AI 응답 JSON 안전 파싱: 코드펜스/앞뒤 설명 텍스트/후행 쉼표를 방어
+  function stripTrailingCommasInJson(s) {
+    let out = '';
+    let inStr = false;
+    let esc = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        out += ch;
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; out += ch; continue; }
+      if (ch === ',') {
+        let j = i + 1;
+        while (j < s.length && /\s/.test(s[j])) j++;
+        if (s[j] === '}' || s[j] === ']') continue;
+      }
+      out += ch;
+    }
+    return out;
+  }
+  function parseAiJsonSafe(rawText) {
+    let text = String(rawText == null ? '' : rawText).trim();
+    text = text.replace(/^```[a-zA-Z0-9_-]*\s*/, '').replace(/```\s*$/, '').trim();
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) {
+      const err = new Error('응답에서 JSON 객체({...})를 찾지 못했어요.');
+      err.kind = 'json';
+      throw err;
+    }
+    const jsonBody = stripTrailingCommasInJson(text.slice(start, end + 1));
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonBody);
+    } catch (e) {
+      const err = new Error('JSON 문법 오류: ' + ((e && e.message) ? String(e.message).slice(0, 120) : 'parse error'));
+      err.kind = 'json';
+      throw err;
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      const err = new Error('응답이 JSON 객체 형식이 아니에요.');
+      err.kind = 'json';
+      throw err;
+    }
+    return parsed;
+  }
+
+  // AI 요청 공통: 일시 오류(429/500/502/503/504·네트워크·타임아웃)만 최대 2회 자동 재시도, 400/401/403은 즉시 반환
+  async function fetchWithAiRetry(url, init, onRetry) {
+    const AI_RETRY_STATUSES = [429, 500, 502, 503, 504];
+    const AI_RETRY_DELAYS_MS = [1200, 2400];
+    const AI_TIMEOUT_MS = 25000;
+    const totalAttempts = AI_RETRY_DELAYS_MS.length + 1;
+    let lastErr = null;
+    for (let attempt = 1; attempt <= totalAttempts; attempt++) {
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, AI_TIMEOUT_MS) : null;
+      let res = null;
+      try {
+        const opts = Object.assign({}, init || {});
+        if (ctrl) opts.signal = ctrl.signal;
+        res = await fetch(url, opts);
+      } catch (e) {
+        const aborted = !!(e && (e.name === 'AbortError' || (ctrl && ctrl.signal && ctrl.signal.aborted)));
+        lastErr = new Error(aborted ? '요청 시간 초과 (25초)' : ((e && e.message) || '네트워크 연결 실패'));
+        lastErr.kind = aborted ? 'timeout' : 'network';
+        res = null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      if (res) {
+        if (AI_RETRY_STATUSES.indexOf(res.status) === -1) return res;
+        lastErr = new Error('HTTP ' + res.status);
+        lastErr.kind = 'http';
+        lastErr.status = res.status;
+        lastErr.response = res;
+      }
+      if (attempt >= totalAttempts) break;
+      if (typeof onRetry === 'function') {
+        try { onRetry(attempt + 1, totalAttempts, lastErr); } catch (_) {}
+      }
+      await new Promise(r => setTimeout(r, AI_RETRY_DELAYS_MS[attempt - 1]));
+    }
+    throw lastErr || new Error('AI 요청에 실패했어요.');
+  }
 
   async function runAiVehicleCameraImport(file, targetPrefix, apiKey) {
     const targetLabel = targetPrefix === 'my' ? '자차' : (targetPrefix === 'ot' ? '대차' : ('대차 ' + targetPrefix.replace('ot', '')));
@@ -13612,7 +13747,7 @@ ${description}
         '{"car":"","plate":"","ins":"","name":"","ssn":"","injury":"","dashcam":"","phone":"","repair":"","etc":""}'
       ].join('\n');
 
-      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
+      const res = await fetchWithAiRetry('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -13627,6 +13762,8 @@ ${description}
             temperature: 0.1
           }
         })
+      }, (attempt, total) => {
+        showImportNotice(`요청이 몰려 잠시 후 다시 시도해요... (${attempt}/${total})`, false);
       });
 
       if (!res.ok) {
@@ -13637,6 +13774,8 @@ ${description}
         } catch (_) {}
         if (res.status === 400 || res.status === 401 || res.status === 403) {
           showImportNotice('API 키가 올바르지 않거나 만료됐어요.\n(' + errText + ')', true);
+        } else if (res.status === 429 || res.status >= 500) {
+          showImportNotice('AI 서버가 잠시 몰려 응답하지 않아요.\n(' + errText + ' · 자동 재시도 후에도 실패)\n잠시 후 다시 시도해 주세요.', false);
         } else {
           showImportNotice('AI 인식 요청에 실패했어요.\n(' + errText + ')', true);
         }
@@ -13649,8 +13788,7 @@ ${description}
         showImportNotice('AI가 사진에서 정보를 찾지 못했어요.\n글씨가 잘 보이게 다시 찍어 주세요.', false);
         return;
       }
-      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const parsed = JSON.parse(cleaned);
+      const parsed = parseAiJsonSafe(rawText);
       const keys = ['car','plate','ins','name','ssn','injury','dashcam','phone','repair','etc'];
       let filledCount = 0;
       if (String(parsed.ssn || '').trim() && !showSsn) {
@@ -13676,7 +13814,17 @@ ${description}
       }
       showImportNotice(`📷 AI가 ${targetLabel} 정보 ${filledCount}개 항목을 채웠어요!\n빠진 부분이나 오타가 없는지 확인해 주세요.`, false);
     } catch (err) {
-      showImportNotice('사진을 AI로 분석하는 중 오류가 났어요.\n네트워크 연결과 API 키를 확인해 주세요.', true);
+      const kind = err && err.kind;
+      const rawMsg = (err && err.message) ? String(err.message) : String(err);
+      if (kind === 'json') {
+        showImportNotice('AI가 보낸 응답이 JSON 형식이 아니어서 읽지 못했어요.\n(' + rawMsg + ')\n사진을 다시 찍어 시도해 주세요.', false);
+      } else if (kind === 'timeout') {
+        showImportNotice('AI 응답이 너무 늦어 시간이 초과됐어요.\n(요청당 25초 제한 · 자동 재시도 포함)\n네트워크 상태를 확인하고 다시 시도해 주세요.', false);
+      } else if (kind === 'network') {
+        showImportNotice('네트워크 연결이 끊겼어요.\n(' + rawMsg + ')\n연결 상태를 확인하고 다시 시도해 주세요.', false);
+      } else {
+        showImportNotice('사진을 AI로 분석하는 중 오류가 났어요.\n(' + rawMsg + ')', false);
+      }
     }
   }
 
