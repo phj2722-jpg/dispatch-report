@@ -1019,6 +1019,121 @@
   }
   .btn-export:active { transform: scale(0.99); }
 
+  /* AI 모델 선택 모달 */
+  .topbar-dropdown-model-label {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .ai-model-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 10px;
+  }
+  .ai-model-opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 11px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .ai-model-opt:active { background: var(--surface-2); }
+  .ai-model-radio {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 900;
+    color: #FFFFFF;
+  }
+  .ai-model-opt.selected {
+    border-color: var(--navy);
+    background: rgba(27, 42, 74, 0.06);
+  }
+  .ai-model-opt.selected .ai-model-radio {
+    border-color: var(--navy);
+    background: var(--navy);
+  }
+  .ai-model-opt.selected .ai-model-radio::after { content: '✓'; }
+  .ai-model-opt-main { flex: 1; min-width: 0; }
+  .ai-model-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .ai-model-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .ai-model-desc {
+    margin-top: 2px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+  .ai-model-id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+  }
+  #aiModelTestBtn {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  #aiModelTestBtn:disabled { opacity: 0.6; cursor: default; }
+  #aiModelTestResult {
+    min-height: 18px;
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  #aiModelToast {
+    display: none;
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 9999;
+    max-width: 90vw;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+  #aiModelToast.show { display: block; }
+
   /* Modal */
   .modal-backdrop {
     display: none;
@@ -1141,6 +1256,7 @@
           <button type="button" class="topbar-dropdown-item" id="dispatchUsersBtn" role="menuitem">👥 사용자</button>
           <button type="button" class="topbar-dropdown-item" id="menuBtn" role="menuitem" aria-label="최근 저장 내역">📋 최근 저장 내역</button>
           <button type="button" class="topbar-dropdown-item" id="settlementMenuBtn" role="menuitem">💰 출동 정산</button>
+          <button type="button" class="topbar-dropdown-item" id="aiModelMenuBtn" role="menuitem" aria-label="AI모델 선택">🤖 AI모델 <span class="topbar-dropdown-model-label" id="aiModelMenuLabel">3.6 Flash</span></button>
         </div>
       </div>
       <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--sub); cursor:pointer; user-select:none; white-space:nowrap; margin-left:auto;">
@@ -1845,6 +1961,49 @@
   </div>
 </div>
 
+<!-- AI Model Modal -->
+<div class="modal-backdrop" id="aiModelModal">
+  <div class="modal-card" style="max-width:360px;">
+    <div class="modal-head">
+      <h3>🤖 AI모델 선택</h3>
+    </div>
+    <div style="font-size:12.5px; line-height:1.55; color:var(--text-muted); margin-bottom:10px;">
+      보고서 AI 인식·정산 AI카메라·AI 약도에 쓰는 <b>Google Gemini</b> 모델이에요.<br>
+      무료 서버가 몰릴 때는 <b>3.5 Lite</b>가 가장 빠르고 안정적이에요.
+    </div>
+    <div class="ai-model-list" id="aiModelList" role="radiogroup" aria-label="AI 모델 선택">
+      <button type="button" class="ai-model-opt" data-ai-model="gemini-3.6-flash" role="radio" aria-checked="false">
+        <span class="ai-model-radio" aria-hidden="true"></span>
+        <span class="ai-model-opt-main">
+          <span class="ai-model-name">3.6 Flash<span class="ai-model-badge">추천 기본</span></span>
+          <div class="ai-model-desc"><span class="ai-model-id">gemini-3.6-flash</span> · 정확도와 속도 균형</div>
+        </span>
+      </button>
+      <button type="button" class="ai-model-opt" data-ai-model="gemini-3.5-flash-lite" role="radio" aria-checked="false">
+        <span class="ai-model-radio" aria-hidden="true"></span>
+        <span class="ai-model-opt-main">
+          <span class="ai-model-name">3.5 Lite</span>
+          <div class="ai-model-desc"><span class="ai-model-id">gemini-3.5-flash-lite</span> · 가장 빠르고 안정적</div>
+        </span>
+      </button>
+      <button type="button" class="ai-model-opt" data-ai-model="gemini-3.8-flash" role="radio" aria-checked="false">
+        <span class="ai-model-radio" aria-hidden="true"></span>
+        <span class="ai-model-opt-main">
+          <span class="ai-model-name">3.8 Flash</span>
+          <div class="ai-model-desc"><span class="ai-model-id">gemini-3.8-flash</span> · 고정밀 (무료 서버 혼잡 시 503 가능)</div>
+        </span>
+      </button>
+    </div>
+    <button type="button" class="btn-sub" id="aiModelTestBtn">🔌 연결 테스트</button>
+    <div id="aiModelTestResult" aria-live="polite"></div>
+    <div class="modal-actions" style="display:flex; gap:8px;">
+      <button type="button" class="btn-sub" id="aiModelCancel" style="flex:1;">닫기</button>
+      <button type="button" class="btn-primary" id="aiModelSave" style="flex:1.4;">저장</button>
+    </div>
+  </div>
+</div>
+<div id="aiModelToast" role="status" aria-live="polite"></div>
+
 <!-- Dispatch User Profile Modal -->
 <div class="modal-backdrop" id="dispatchProfileModal">
   <div class="modal-card" style="max-width:360px;">
@@ -1941,6 +2100,44 @@ window.__VEH_SPRITE_DATA = {
 <script>
 (function() {
   const PREFIX = 'dispatch_v1_';
+
+  // ── AI 모델 선택 (출동 보고서의 Gemini generateContent 호출 6곳 공용 헬퍼) ──
+  // 저장값이 없거나 알 수 없는 값이면 기본 'gemini-3.6-flash' 를 쓴다.
+  const AI_MODEL_STORAGE_KEY = 'dispatch_ai_model_v1';
+  const DEFAULT_AI_MODEL = 'gemini-3.6-flash';
+  const AI_MODEL_OPTIONS = [
+    { id: 'gemini-3.6-flash', label: '3.6 Flash', thinkingLevel: 'minimal' },
+    { id: 'gemini-3.5-flash-lite', label: '3.5 Lite', thinkingLevel: 'minimal' },
+    { id: 'gemini-3.8-flash', label: '3.8 Flash', thinkingLevel: 'LOW' }
+  ];
+  function isKnownAiModel(modelId) {
+    return AI_MODEL_OPTIONS.some(m => m.id === modelId);
+  }
+  function getGeminiModel() {
+    let v = null;
+    try { v = localStorage.getItem(AI_MODEL_STORAGE_KEY); } catch (_) {}
+    return isKnownAiModel(v) ? v : DEFAULT_AI_MODEL;
+  }
+  function setGeminiModel(modelId) {
+    const v = isKnownAiModel(modelId) ? modelId : DEFAULT_AI_MODEL;
+    try { localStorage.setItem(AI_MODEL_STORAGE_KEY, v); } catch (_) {}
+    return v;
+  }
+  function getGeminiModelMeta(modelId) {
+    const v = (modelId !== undefined && modelId !== null && isKnownAiModel(modelId)) ? modelId : getGeminiModel();
+    return AI_MODEL_OPTIONS.find(m => m.id === v) || AI_MODEL_OPTIONS[0];
+  }
+  function getGeminiModelLabel(modelId) {
+    return getGeminiModelMeta(modelId).label;
+  }
+  function getGeminiEndpoint(apiKey, modelId) {
+    const model = (modelId !== undefined && modelId !== null && isKnownAiModel(modelId)) ? modelId : getGeminiModel();
+    return 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
+  }
+  // gemini-3.8-flash 에는 thinkingLevel 'minimal' 을 넣으면 에러가 나므로 'LOW' 를 쓴다.
+  function getGeminiThinkingConfig(modelId) {
+    return { thinkingLevel: getGeminiModelMeta(modelId).thinkingLevel };
+  }
   const FIELDS = [
     'my_car','my_plate','my_ins','my_name','my_ssn','my_injury','my_dashcam','my_phone','my_repair','my_etc',
     'ot_car','ot_plate','ot_ins','ot_name','ot_ssn','ot_injury','ot_dashcam','ot_phone','ot_repair','ot_etc'
@@ -8719,7 +8916,7 @@ window.__VEH_SPRITE_DATA = {
 
     const b64 = oc.toDataURL('image/png').split(',')[1];
     try {
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey);
+      const url = getGeminiEndpoint(apiKey);
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -8730,7 +8927,7 @@ window.__VEH_SPRITE_DATA = {
               { inline_data: { mime_type: 'image/png', data: b64 } }
             ]
           }],
-          generationConfig: { temperature: 0, maxOutputTokens: 48 }
+          generationConfig: { temperature: 0, maxOutputTokens: 48, thinkingConfig: getGeminiThinkingConfig() }
         })
       });
       if (!res.ok) return;
@@ -11770,7 +11967,7 @@ window.__VEH_SPRITE_DATA = {
         '{"feeIntake":[{"name":"","count":"","unit":"개","amount":"","note":""}],"rent":[{"name":"","count":"","unit":"대","amount":"","note":""}],"otherIntake":[{"name":"","count":"","unit":"대","amount":"","note":""}]}'
       ].join('\n');
 
-      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+      const res = await fetch(getGeminiEndpoint(apiKey), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -11782,7 +11979,8 @@ window.__VEH_SPRITE_DATA = {
           }],
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.1
+            temperature: 0.1,
+            thinkingConfig: getGeminiThinkingConfig()
           }
         })
       });
@@ -12256,6 +12454,138 @@ window.__VEH_SPRITE_DATA = {
       runAiTextSketch(pr, k);
     }
   });
+
+  // ── 🤖 AI모델 선택 모달 ──
+  const aiModelModal = document.getElementById('aiModelModal');
+  const aiModelMenuBtn = document.getElementById('aiModelMenuBtn');
+  const aiModelMenuLabel = document.getElementById('aiModelMenuLabel');
+  const aiModelListEl = document.getElementById('aiModelList');
+  const aiModelTestBtn = document.getElementById('aiModelTestBtn');
+  const aiModelTestResult = document.getElementById('aiModelTestResult');
+  const aiModelSaveBtn = document.getElementById('aiModelSave');
+  const aiModelCancelBtn = document.getElementById('aiModelCancel');
+  const aiModelToastEl = document.getElementById('aiModelToast');
+  const AI_TEST_TIMEOUT_MS = 20000;
+  let pendingAiModel = getGeminiModel();
+  let aiModelToastTimer = null;
+  let aiModelTestSeq = 0;
+  let aiModelTestRunning = false;
+
+  function showAiModelToast(msg, ms = 1800) {
+    if (!aiModelToastEl) return;
+    aiModelToastEl.textContent = msg;
+    aiModelToastEl.classList.add('show');
+    clearTimeout(aiModelToastTimer);
+    aiModelToastTimer = setTimeout(() => aiModelToastEl.classList.remove('show'), ms);
+  }
+  function renderAiModelOptions() {
+    if (!aiModelListEl) return;
+    aiModelListEl.querySelectorAll('.ai-model-opt').forEach(btn => {
+      const on = btn.getAttribute('data-ai-model') === pendingAiModel;
+      btn.classList.toggle('selected', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  function refreshAiModelMenuLabel() {
+    if (aiModelMenuLabel) aiModelMenuLabel.textContent = getGeminiModelLabel();
+  }
+  function setAiModelTestResult(msg, color) {
+    if (!aiModelTestResult) return;
+    aiModelTestResult.textContent = msg || '';
+    aiModelTestResult.style.color = color || 'var(--text-muted)';
+  }
+  function openAiModelModal() {
+    if (!aiModelModal) return;
+    pendingAiModel = getGeminiModel();
+    renderAiModelOptions();
+    setAiModelTestResult('', '');
+    aiModelModal.classList.add('open');
+  }
+  function closeAiModelModal() {
+    if (aiModelModal) aiModelModal.classList.remove('open');
+  }
+  async function runAiModelConnectionTest() {
+    if (aiModelTestRunning) return;
+    const model = pendingAiModel;
+    const label = getGeminiModelLabel(model);
+    const apiKey = (localStorage.getItem(PREFIX + 'gemini_api_key') || '').trim();
+    if (!apiKey) {
+      setAiModelTestResult('🔑 키 먼저 저장해 주세요', '#DC2626');
+      return;
+    }
+    aiModelTestRunning = true;
+    const seq = ++aiModelTestSeq;
+    if (aiModelTestBtn) { aiModelTestBtn.disabled = true; aiModelTestBtn.textContent = '⏳ 연결 확인 중…'; }
+    setAiModelTestResult('⏳ ' + label + ' 연결 확인 중… (최대 20초)', 'var(--text-muted)');
+    const startedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const elapsedSec = () => (((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - startedAt) / 1000;
+    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, AI_TEST_TIMEOUT_MS) : null;
+    let msg = '', color = '#DC2626';
+    try {
+      const opts = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'ok' }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 8, thinkingConfig: getGeminiThinkingConfig(model) }
+        })
+      };
+      if (ctrl) opts.signal = ctrl.signal;
+      const res = await fetch(getGeminiEndpoint(apiKey, model), opts);
+      if (res.ok) {
+        msg = '✅ 성공 (' + elapsedSec().toFixed(1) + '초)';
+        color = '#16A34A';
+      } else {
+        let detail = '';
+        if (res.status === 400 || res.status === 401 || res.status === 403) detail = ' · 키를 확인해 주세요';
+        msg = '❌ 실패 · HTTP ' + res.status + detail;
+      }
+    } catch (e) {
+      const aborted = !!(e && (e.name === 'AbortError' || (ctrl && ctrl.signal && ctrl.signal.aborted)));
+      msg = aborted ? ('❌ 실패 · 시간 초과 (' + (AI_TEST_TIMEOUT_MS / 1000) + '초)') : '❌ 실패 · 네트워크 오류';
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (seq === aiModelTestSeq) {
+        aiModelTestRunning = false;
+        if (aiModelTestBtn) { aiModelTestBtn.disabled = false; aiModelTestBtn.textContent = '🔌 연결 테스트'; }
+      }
+    }
+    if (seq === aiModelTestSeq) setAiModelTestResult(msg, color);
+  }
+  if (aiModelMenuBtn) {
+    aiModelMenuBtn.addEventListener('click', () => {
+      if (typeof closeTopbarMenu === 'function') closeTopbarMenu();
+      openAiModelModal();
+    });
+  }
+  if (aiModelListEl) {
+    aiModelListEl.querySelectorAll('.ai-model-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-ai-model');
+        if (!isKnownAiModel(id)) return;
+        pendingAiModel = id;
+        renderAiModelOptions();
+        setAiModelTestResult('', '');
+      });
+    });
+  }
+  if (aiModelTestBtn) aiModelTestBtn.addEventListener('click', runAiModelConnectionTest);
+  if (aiModelCancelBtn) aiModelCancelBtn.addEventListener('click', closeAiModelModal);
+  if (aiModelModal) {
+    aiModelModal.addEventListener('click', (e) => {
+      if (e.target === aiModelModal) closeAiModelModal();
+    });
+  }
+  if (aiModelSaveBtn) {
+    aiModelSaveBtn.addEventListener('click', () => {
+      const saved = setGeminiModel(pendingAiModel);
+      refreshAiModelMenuLabel();
+      closeAiModelModal();
+      showAiModelToast('🤖 AI모델 ' + getGeminiModelLabel(saved) + ' 저장');
+    });
+  }
+  refreshAiModelMenuLabel();
 
   // AI Text-to-Sketch
   const aiTextSketchModal = document.getElementById('aiTextSketchModal');
@@ -13000,13 +13330,13 @@ ${description}
 - 만약 사용자 예시[i]의 도로 모양을 그대로 쓰는 게 훨씬 정확하다면 baseExampleIndex에 해당 숫자(0, 1, 2)를 넣으세요. 아니면 null.`;
 
     try {
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey);
+      const url = getGeminiEndpoint(apiKey);
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.15 }
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.15, thinkingConfig: getGeminiThinkingConfig() }
         })
       });
       const json = await res.json();
@@ -13590,7 +13920,7 @@ ${description}
         '{"my_car":"","my_plate":"","my_ins":"","my_name":"","my_ssn":"","my_injury":"","my_dashcam":"","my_phone":"","my_repair":"","my_etc":"","ot_car":"","ot_plate":"","ot_ins":"","ot_name":"","ot_ssn":"","ot_injury":"","ot_dashcam":"","ot_phone":"","ot_repair":"","ot_etc":"","extras":[],"has_sketch":false,"sketch_box":null}'
       ].join('\n');
 
-      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+      const res = await fetch(getGeminiEndpoint(apiKey), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -13602,7 +13932,8 @@ ${description}
           }],
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.1
+            temperature: 0.1,
+            thinkingConfig: getGeminiThinkingConfig()
           }
         })
       });
@@ -13797,7 +14128,7 @@ ${description}
         '{"car":"","plate":"","ins":"","name":"","ssn":"","injury":"","dashcam":"","phone":"","repair":"","etc":""}'
       ].join('\n');
 
-      const res = await fetchWithAiRetry('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+      const res = await fetchWithAiRetry(getGeminiEndpoint(apiKey), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -13809,7 +14140,8 @@ ${description}
           }],
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.1
+            temperature: 0.1,
+            thinkingConfig: getGeminiThinkingConfig()
           }
         })
       }, (attempt, total) => {
@@ -14146,7 +14478,7 @@ ${description}
         '{"sketch_box":{"x1":0,"y1":0,"x2":1000,"y2":1000},"objects":[{"kind":"my","cx":500,"cy":780,"w":55,"h":85,"angleDeg":0}],"connections":[{"fromIndex":0,"toIndex":1}],"crosswalks":[{"x1":300,"y1":400,"x2":700,"y2":400}],"labels":[{"text":"애니카","cx":700,"cy":300,"w":80,"h":32,"color":"#16A34A"}],"watermarks":[{"x1":20,"y1":900,"x2":180,"y2":980}]}'
       ].join('\n');
 
-      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+      const res = await fetch(getGeminiEndpoint(apiKey), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -14156,7 +14488,7 @@ ${description}
               { inline_data: { mime_type: 'image/jpeg', data: b64 } }
             ]
           }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.1, thinkingConfig: getGeminiThinkingConfig() }
         })
       });
 
