@@ -1,7 +1,7 @@
 {
-  "version": "1.12",
-  "versionCode": 13,
-  "url": "https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.12.apk",
-  "sha256": "959d9ef80891fc9be1366e7e95ea4b315e61fb562dd7dd3c079faa3115324ccd",
-  "notes": "업데이트 후 버전 알림이 반복되지 않도록 수정 (뒤로가기 창 닫기·2번 종료 포함)"
+  "version": "1.13",
+  "versionCode": 14,
+  "url": "https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.13.apk",
+  "sha256": "0f74890ca23e8d54a70cb0d3ddc402e6efcd5f7dca87b91b6100b130c8b6af04",
+  "notes": "런처 아이콘 배경을 형제 앱과 같은 스카이 라이트 블루(#7CC4FA)로 통일 (문서+빨간 체크 그림·기능 변경 없음)"
 }
