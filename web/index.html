@@ -2354,11 +2354,13 @@ window.__VEH_SPRITE_DATA = {
         syncChipsForField('ot_' + k);
       });
       if (Array.isArray(sceneItems)) {
+        // 2026-12-27: 신호등(sig-)·노면표시(rm-)를 뺀 모든 차량·보행자 모형(승용 my/ot · SUV · 승합 · 포터 · 택시 · 버스 · 덤프 · 이륜 · 자전거 · 보행자)이 바꾸기 대상
+        //   (예전엔 kind가 my/ot인 승용만 바꿔서 SUV·포터 등 다른 차종 모형은 그대로 남았다)
+        const isSwapVehicle = (it) => it && it.type === 'car' && (typeof isVehicleStampItem === 'function'
+          ? isVehicleStampItem(it)
+          : (() => { const k = it.kind || (it.isMy ? 'my' : 'ot'); return !String(k).startsWith('sig-') && !String(k).startsWith('rm-'); })());
         const hasSwappableSketch = sceneItems.some(it => {
-          if (it.type === 'car') {
-            const k = it.kind || (it.isMy ? 'my' : 'ot');
-            return k === 'my' || k === 'ot';
-          }
+          if (isSwapVehicle(it)) return true;
           if ((it.type === 'stroke' || it.type === 'car-arrow') && it.color) {
             const c = String(it.color).toUpperCase();
             return c === '#DC2626' || c === '#2563EB';
@@ -2368,18 +2370,21 @@ window.__VEH_SPRITE_DATA = {
         if (hasSwappableSketch) {
           if (typeof pushHistory === 'function') pushHistory();
           sceneItems.forEach(it => {
-            if (it.type === 'car') {
-              const k = it.kind || (it.isMy ? 'my' : 'ot');
-              if (k === 'my') {
-                it.kind = 'ot';
+            if (isSwapVehicle(it)) {
+              // 실제 표시 판정(vehicleDisplayColor·drawVehicleStamp와 같은 기준)으로 자차↔대차를 반전한다
+              const wasMy = (it.kind === 'my') || !!it.isMy || it.customLabel === '자차';
+              if (wasMy) {
+                // 자차 → 대차 (기본 파란색 대차)
                 it.isMy = false;
+                it.customLabel = '대차';
+                if (it.kind === 'my') it.kind = 'ot';   // 승용만 kind가 자차/대차 구분 — SUV·포터 등 차종 kind는 그대로 둔다
                 delete it.customColor;
-                delete it.customLabel;
-              } else if (k === 'ot') {
-                it.kind = 'my';
+              } else {
+                // 대차 → 자차 (빨간색 고정)
                 it.isMy = true;
+                it.customLabel = '자차';
+                if (it.kind === 'ot') it.kind = 'my';
                 delete it.customColor;
-                delete it.customLabel;
               }
             } else if ((it.type === 'stroke' || it.type === 'car-arrow') && it.color) {
               const c = String(it.color).toUpperCase();
@@ -2387,9 +2392,9 @@ window.__VEH_SPRITE_DATA = {
               else if (c === '#2563EB') it.color = '#DC2626';
             }
           });
-          // 단일 차량 진행방향 화살표는 바뀐 차량의 표시 색을 다시 따라간다(자차 빨강 ↔ 대차 파랑·초록·보라 등)
+          // 단일·2대 연결 차량 진행방향 화살표 모두 바뀐 차량의 표시 색을 다시 따라간다(자차 빨강 ↔ 대차 파랑 등)
           sceneItems.forEach(it => {
-            if (it.type === 'car-arrow' && !it.toUid) {
+            if (it.type === 'car-arrow') {
               const fromCar = sceneItems.find(x => x && x.type === 'car' && x.uid && x.uid === it.fromUid);
               if (fromCar && typeof vehicleDisplayColor === 'function') it.color = vehicleDisplayColor(fromCar);
             }
@@ -4179,7 +4184,9 @@ window.__VEH_SPRITE_DATA = {
         if (!b || a === b) return;
         const kindA = a.kind || (a.isMy ? 'my' : 'ot');
         const kind = b.kind || (b.isMy ? 'my' : 'ot');
-        const arrowCol = b.customColor || a.customColor || (kind === 'my' ? '#DC2626' : '#2563EB');
+        // 2026-12-27: 연결 화살표 색도 차량의 실제 표시 색(vehicleDisplayColor — 자차/대차·customColor·팔레트 반영)을 따라간다
+        //   (예전엔 customColor/kind만 봐서 자차로 바뀐 SUV·포터가 파랑으로, 파랑 대차로 바뀐 차가 초록 등으로 남았다)
+        const arrowCol = (typeof vehicleDisplayColor === 'function' ? (vehicleDisplayColor(b) || vehicleDisplayColor(a)) : '') || item.color || (kind === 'my' ? '#DC2626' : '#2563EB');
         const halfA = getCarArrowHalfLen(kindA) * au;
         const halfB = getCarArrowHalfLen(kind) * au;
         const startTailA = halfA + 16 * au;
