@@ -2607,11 +2607,71 @@ function cardHtml(it) {
     `;
 }
 
+// ─────────────────────────────────────────────────────────────
+//  '시간순' 정렬용 타임스탬프 — 카드에 실제로 표시하는 날짜·시간(item.createdAt)을 그대로 해석한다.
+//  · '2026-12-27 13:15'(시트·앱 저장) · ISO(Z/+09:00) · epoch(ms)
+//  · '2026년 12월 27일 오후 1:15'(화면 표시) · '2026. 12. 27. 오후 1:15'(카톡 붙여넣기)
+//  · Apps Script 'Sun Dec 27 2026 13:15:00 GMT+0900 (Korean Standard Time)'
+//  타임존 없는 값은 한국 시간(KST)으로 해석하고, 해석할 수 없으면 0(정렬 시 맨 아래)을 돌려준다.
+// ─────────────────────────────────────────────────────────────
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+function itemSortTimestamp(it) {
+  if (!it) return 0;
+  const cand = [it.createdAt, it.timestamp, it.date];
+  for (let i = 0; i < cand.length; i++) {
+    const v = cand[i];
+    if (v == null || v === '') continue;
+    if (typeof v === 'number' && isFinite(v)) {
+      if (v > 1e11) return v;          // epoch ms
+      if (v > 1e9) return v * 1000;     // epoch s
+      continue;
+    }
+    const raw = String(v).trim();
+    if (!raw) continue;
+    // 숫자 문자열 epoch ('1798344900000' ms · 10자리 s)
+    if (/^\d{10,13}$/.test(raw)) {
+      const n = Number(raw);
+      return n > 1e11 ? n : n * 1000;
+    }
+    // 타임존이 명시된 값(Z · ±HH:MM · GMT · UTC)은 Date.parse 가 절대 시각으로 읽는다
+    if (/(?:Z\s*$|[+-]\d{2}:?\d{2}\s*$|GMT|UTC)/i.test(raw)) {
+      const tz = Date.parse(raw);
+      if (!isNaN(tz)) return tz;
+    }
+    // '2026-12-27 13:15[:30]' · '2026/12/27 13:15' · '2026. 12. 27. 오후 1:15' · '2026년 12월 27일 오후 1:15'
+    const m = raw.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*(?:일)?\s*[.,]?\s*(?:T\s*)?(오전|오후)?\s*(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?/);
+    if (m) {
+      let hh = Number(m[5]);
+      if (m[4] === '오후' && hh < 12) hh += 12;
+      if (m[4] === '오전' && hh === 12) hh = 0;
+      return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hh, Number(m[6]), Number(m[7] || 0)) - KST_OFFSET_MS;
+    }
+    // 날짜만 있는 값('2026-12-27')은 한국 시간 그날 0시로
+    const dOnly = raw.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*(?:일)?\.?$/);
+    if (dOnly) return Date.UTC(Number(dOnly[1]), Number(dOnly[2]) - 1, Number(dOnly[3])) - KST_OFFSET_MS;
+    const parsed = Date.parse(raw.replace(' ', 'T'));
+    if (!isNaN(parsed)) return parsed;
+  }
+  const ms = Number((it && it._timestampMs) || 0) || 0;
+  return ms > 0 ? ms : 0;
+}
+
+// 목록을 실제 날짜·시간 내림차순(최신순)으로 — 방/업체와 상관없이 섞어 정렬.
+// 날짜를 해석할 수 없는 건은 맨 아래로, 같은 시각이면 원래 순서를 유지한다(안정 정렬).
+function sortItemsByTimeDesc(list) {
+  return (list || [])
+    .map(function (it, idx) { return { it: it, idx: idx, t: itemSortTimestamp(it) }; })
+    .sort(function (a, b) {
+      const aOk = a.t > 0, bOk = b.t > 0;
+      if (aOk && bOk) { if (b.t !== a.t) return b.t - a.t; }
+      else if (aOk !== bOk) return aOk ? -1 : 1;
+      return a.idx - b.idx;
+    })
+    .map(function (x) { return x.it; });
+}
+
 function parseItemTime(it) {
-  const raw = String((it && (it.createdAt || it.timestamp)) || '').trim();
-  if (!raw) return 0;
-  const t = Date.parse(raw.replace(' ', 'T'));
-  return isNaN(t) ? 0 : t;
+  return itemSortTimestamp(it);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -2627,8 +2687,9 @@ function itemMonthKey(it) {
   if (m) return m[1] + '-' + String(m[2]).padStart(2, '0');
   const t = parseItemTime(it);
   if (t > 0) {
-    const d = new Date(t);
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    // itemSortTimestamp 는 절대 시각(ms, KST 해석 포함) → 기기 타임존과 무관하게 한국 시간 월로
+    const d = new Date(t + KST_OFFSET_MS);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
   }
   return '';
 }
@@ -2731,16 +2792,19 @@ function renderCards() {
     return hay.includes(q);
   });
 
+  // '시간순' 보기 — 실제 표시 날짜·시간 내림차순(최신순). 차량번호별 보기의 카드·묶음 순서도 같은 기준.
+  const ordered = sortItemsByTimeDesc(filtered);
+
   const grid = document.getElementById('cardsGrid');
   updateViewToggle();
-  if (filtered.length === 0) {
+  if (ordered.length === 0) {
     grid.innerHTML = `<div class="empty-state">조건에 맞는 입고 내역이 없어요.<br>시트에 새 입고 알림이 쌓이면 1분 안에 자동으로 나타납니다.<br>직접 넣을 때는 상단 <b>+ 카톡 붙여넣기</b>를 쓰세요.<br><br>📜 긴 카톡 스크롤 캡처는 <b>『입고&렌트』 앱 → 스크롤 캡처 분석</b>으로 원본 화질 그대로 읽어 차량번호별로 모을 수 있어요.</div>`;
     return;
   }
 
   if (viewMode === 'plate') {
     const groups = new Map();
-    for (const it of filtered) {
+    for (const it of ordered) {
       const plate = extractCarPlate(it);
       const key = plate || '__NONE__';
       if (!groups.has(key)) groups.set(key, []);
@@ -2778,7 +2842,7 @@ function renderCards() {
         </div>`;
     }).join('');
   } else {
-    grid.innerHTML = filtered.map(cardHtml).join('');
+    grid.innerHTML = ordered.map(cardHtml).join('');
   }
   bindCardEvents(grid);
 }
