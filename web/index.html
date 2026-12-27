@@ -821,6 +821,11 @@
     background: var(--pop-bg, #EFF6FF) !important;
     box-shadow: inset 0 -3px 0 var(--pop-acc, #2563EB) !important;
   }
+  /* 2026-12-27: 모형 팝업 버튼 꾹 눌러 순서 바꾸기 — 터치 스크롤·텍스트 선택·컨텍스트 메뉴 차단, 드래그 중 표시 */
+  #vehicleStampPopover, #signalPopover, #roadMarkingPopover { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #vehicleStampPopover .veh-opt, #signalPopover .sig-opt, #roadMarkingPopover .rm-opt { touch-action: none; }
+  .pop-reorder-dragging { opacity: 0.25 !important; border-style: dashed !important; }
+  .pop-reorder-target { outline: 2px dashed var(--pop-acc, #2563EB); outline-offset: -2px; }
   .tool-btn:active, .stamp-col-dot:active { transform: scale(0.95); }
   .stamp-col-dot { transition: none; -webkit-tap-highlight-color: transparent; }
   .tool-btn, .chip { -webkit-tap-highlight-color: transparent; }
@@ -7044,6 +7049,183 @@ window.__VEH_SPRITE_DATA = {
   });
   window.__hideSignalPopover = hideSignalPopover;
   window.__hideRoadMarkingPopover = hideRoadMarkingPopover;
+
+  // ── 2026-12-27: 모형 팝업(차량 자차·대차 공용 / 신호등 / 노면표시) 종류 버튼 순서 바꾸기 ──
+  //  상단 툴바 자유 격자와 같은 규칙: 650ms 꾹 누르면 드래그 시작, 대기 중 10px 넘게 흔들리면 취소.
+  //  짧은 탭은 기존 그대로(pointerdown 강조 → click 소환). 드래그로 다른 칸에 놓으면 그 자리로 옮겨(순서 삽입) 재배열하고
+  //  순서는 PREFIX + 'popover_order_v1' 에 저장해 새로고침·재실행 뒤에도 유지한다.
+  (function initPopoverReorder() {
+    const POP_DRAG_DELAY = 650;
+    const POP_DRAG_TOLERANCE = 10;
+    const POP_ORDER_KEY = PREFIX + 'popover_order_v1';
+    const POP_GROUPS = [
+      { id: 'vehicleStampPopover', sel: '.veh-opt', attr: 'data-veh-kind', cols: 5 },   // 자차·대차가 함께 쓰는 순서 1개
+      { id: 'signalPopover', sel: '.sig-opt', attr: 'data-sig-kind', cols: 5 },
+      { id: 'roadMarkingPopover', sel: '.rm-opt', attr: 'data-rm-kind', cols: 4 }
+    ];
+    function loadOrderMap() {
+      try { const m = JSON.parse(localStorage.getItem(POP_ORDER_KEY) || '{}'); return (m && typeof m === 'object') ? m : {}; } catch (e) { return {}; }
+    }
+    function saveOrderMap(m) { try { localStorage.setItem(POP_ORDER_KEY, JSON.stringify(m)); } catch (e) {} }
+    function orderedKeysOf(g) {
+      const el = document.getElementById(g.id);
+      if (!el) return [];
+      const keys = Array.prototype.map.call(el.querySelectorAll(g.sel), b => b.getAttribute(g.attr)).filter(Boolean);
+      const saved = loadOrderMap()[g.id] || [];
+      const out = [];
+      saved.forEach(k => { if (keys.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });
+      keys.forEach(k => { if (out.indexOf(k) < 0) out.push(k); });
+      return out;
+    }
+    function applyPopoverOrder(g) {
+      const el = document.getElementById(g.id);
+      if (!el) return;
+      const order = orderedKeysOf(g);
+      const byKey = {};
+      el.querySelectorAll(g.sel).forEach(b => { byKey[b.getAttribute(g.attr)] = b; });
+      order.forEach((k, i) => {
+        const b = byKey[k];
+        if (!b) return;
+        b.style.order = String(i);
+        // 2줄(5×2 / 4×2) 레이아웃 유지 — 칸을 명시해 순서가 바뀌어도 줄이 무너지지 않는다
+        b.style.gridRow = String(Math.floor(i / g.cols) + 1);
+        b.style.gridColumn = String((i % g.cols) + 1);
+      });
+    }
+    POP_GROUPS.forEach(applyPopoverOrder);
+    window.__popoverOrder = function (id) {
+      const g = POP_GROUPS.find(x => x.id === id);
+      return g ? orderedKeysOf(g) : null;
+    };
+
+    let drag = null;   // { g, btn, key, pid, startX, startY, timer, ghost, targetBtn, offX, offY }
+    let suppressClickUntil = 0;
+
+    function positionGhost(x, y) {
+      if (!drag || !drag.ghost) return;
+      drag.ghost.style.transform = 'translate3d(' + (x - drag.offX) + 'px, ' + (y - drag.offY) + 'px, 0) scale(1.08)';
+    }
+    function clearDragVisual() {
+      if (!drag) return;
+      if (drag.ghost && drag.ghost.parentElement) drag.ghost.parentElement.removeChild(drag.ghost);
+      if (drag.btn) drag.btn.classList.remove('pop-reorder-dragging');
+      if (drag.targetBtn) drag.targetBtn.classList.remove('pop-reorder-target');
+      drag.ghost = null; drag.targetBtn = null;
+    }
+    function beginDrag(g, btn) {
+      if (!drag || drag.btn !== btn) return;
+      drag.timer = null;
+      const rect = btn.getBoundingClientRect();
+      drag.offX = Math.max(0, Math.min(rect.width, drag.startX - rect.left));
+      drag.offY = Math.max(0, Math.min(rect.height, drag.startY - rect.top));
+      const ghost = btn.cloneNode(true);
+      ghost.removeAttribute('id');
+      ghost.classList.remove('pop-reorder-dragging', 'pop-reorder-target', 'active');
+      ghost.style.position = 'fixed';
+      ghost.style.left = '0px'; ghost.style.top = '0px';
+      ghost.style.width = rect.width + 'px'; ghost.style.height = rect.height + 'px';
+      ghost.style.margin = '0'; ghost.style.pointerEvents = 'none'; ghost.style.zIndex = '9999';
+      ghost.style.opacity = '0.92'; ghost.style.boxShadow = '0 8px 20px rgba(0,0,0,0.24)';
+      ghost.style.transformOrigin = 'center center';
+      ghost.style.order = ''; ghost.style.gridRow = ''; ghost.style.gridColumn = '';
+      document.body.appendChild(ghost);
+      drag.ghost = ghost;
+      btn.classList.add('pop-reorder-dragging');
+      positionGhost(drag.startX, drag.startY);
+      if (navigator.vibrate) { try { navigator.vibrate(25); } catch (_) {} }
+    }
+    function targetAt(g, x, y) {
+      const el = document.elementFromPoint(x, y);
+      const btn = el && el.closest ? el.closest(g.sel) : null;
+      if (!btn || btn.closest('#' + g.id) !== document.getElementById(g.id)) return null;
+      return btn;
+    }
+    function onMove(e) {
+      if (!drag || e.pointerId !== drag.pid) return;
+      drag.x = e.clientX; drag.y = e.clientY;
+      if (!drag.ghost) {
+        if (drag.timer && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > POP_DRAG_TOLERANCE) {
+          clearTimeout(drag.timer); drag.timer = null; drag = null;   // 650ms 전에 흔들리면 길게 누르기 취소
+        }
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      positionGhost(e.clientX, e.clientY);
+      const t = targetAt(drag.g, e.clientX, e.clientY);
+      const next = (t && t !== drag.btn) ? t : null;
+      if (next !== drag.targetBtn) {
+        if (drag.targetBtn) drag.targetBtn.classList.remove('pop-reorder-target');
+        drag.targetBtn = next;
+        if (drag.targetBtn) drag.targetBtn.classList.add('pop-reorder-target');
+      }
+    }
+    function onEnd(e) {
+      if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.pid)) return;
+      const d = drag;
+      if (d.timer) { clearTimeout(d.timer); d.timer = null; }
+      if (!d.ghost) { drag = null; return; }   // 드래그 전이면 그냥 기존 클릭 동작(모형 소환)
+      const g = d.g;
+      const order = orderedKeysOf(g);
+      const toBtn = d.targetBtn;
+      clearDragVisual();
+      drag = null;
+      suppressClickUntil = Date.now() + 350;
+      if (toBtn) {
+        const toIdx = order.indexOf(toBtn.getAttribute(g.attr)), fromIdx = order.indexOf(d.key);
+        if (toIdx >= 0 && fromIdx >= 0 && toIdx !== fromIdx) {
+          order.splice(fromIdx, 1);
+          order.splice(toIdx, 0, d.key);
+          const map = loadOrderMap(); map[g.id] = order; saveOrderMap(map);
+          applyPopoverOrder(g);
+          if (typeof showSketchToast === 'function') showSketchToast('🔀 순서를 바꿨어요', 800);
+        }
+      }
+    }
+    function onCancel(e) {
+      if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.pid)) return;
+      const wasGhost = !!drag.ghost;
+      if (drag.timer) clearTimeout(drag.timer);
+      clearDragVisual();
+      drag = null;
+      if (wasGhost) suppressClickUntil = Date.now() + 350;
+    }
+    POP_GROUPS.forEach(g => {
+      const el = document.getElementById(g.id);
+      if (!el) return;
+      el.addEventListener('pointerdown', (e) => {
+        if (sketchLocked) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (!e.isPrimary) return;
+        const btn = e.target.closest ? e.target.closest(g.sel) : null;
+        if (!btn || btn.closest('#' + g.id) !== el) return;
+        const key = btn.getAttribute(g.attr);
+        if (!key) return;
+        if (drag) { if (drag.timer) clearTimeout(drag.timer); clearDragVisual(); drag = null; }
+        drag = { g, btn, key, pid: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, timer: null, ghost: null, targetBtn: null, offX: 0, offY: 0 };
+        const d = drag;
+        d.timer = setTimeout(() => { if (drag === d) beginDrag(g, btn); }, POP_DRAG_DELAY);
+      });
+      // 드래그 뒤 손을 떼면 click 이 버튼(모형 소환)에 닿기 전 캡처 단계에서 막는다
+      el.addEventListener('click', (e) => {
+        if (Date.now() < suppressClickUntil) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
+      }, true);
+      el.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+      el.addEventListener('dragstart', (e) => { e.preventDefault(); });
+    });
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onCancel);
+    // 팝업 바깥을 누르면(팝업이 닫히면) 진행 중이던 길게 누르기·드래그를 정리
+    document.addEventListener('pointerdown', (e) => {
+      if (!drag) return;
+      const el = document.getElementById(drag.g.id);
+      if (el && el.contains(e.target)) return;
+      if (drag.timer) clearTimeout(drag.timer);
+      clearDragVisual();
+      drag = null;
+    }, true);
+    window.__popDragState = function () { return drag ? { key: drag.key, dragging: !!drag.ghost, target: drag.targetBtn ? drag.targetBtn.getAttribute(drag.g.attr) : null } : null; };   // 검증용
+  })();
 
   // 차량·신호등 식별 라벨(자차/대차/버스/포터/덤프/이륜차/보행자/신호 문구)은
   // 모든 도로선·펜선·횡단보도·화살표·다른 차량 모형을 다 그린 뒤 최상단 오버레이로 그린다.
