@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="color-scheme" content="light dark">
-<meta name="update-notes" content="• 입고 내역 분류를 카톡 방 이름 기준 5개(북포항정비·신동아정비·덕우정비·한진렌트·롯데렌트) 1:1로 정리 — 방 이름 하나가 정확히 한 분류로만 집계&#10;• 분류 통계 카드를 4칸 컴팩트 그리드로 바꿔 한 화면에 전부 표시 (가로 스크롤 없음)&#10;• 월 선택 바(◀ 2026년 12월 ▶ + 전체) 추가 — 월을 바꾸면 통계와 목록이 함께 바뀜&#10;• 상단 헤더를 두 줄로 정리해 좁은 화면에서도 제목이 한 줄로 표시">
+<meta name="update-notes" content="• 앱 『사진수집』에서 알림·스크롤 캡처·번호판 수정·삭제한 건이 시트를 기다리지 않고 『입고 내역』에 바로 표시&#10;• 카드 맨 위를 차종 → 차량번호 순서로 크게 바꾸고, 이름·연락처는 아래 보조 줄로 이동&#10;• 북포항정비 건 중 발신자 김동욱 입고는 👤 김동욱 배지로 표시 · 본인/김동욱 1탭 필터&#10;• 같은 달(월 단위) 중복 접수 방지 — 다른 달 같은 차량은 정상 별도 건으로 유지">
 <title>차량 입고 내역</title>
 <style>
   :root {
@@ -34,6 +34,8 @@
     --cat-deokwoo-bg: #EDE9FE;  --cat-deokwoo-tx: #6D28D9;
     --cat-hanjin-bg: #FFEDD5;   --cat-hanjin-tx: #C2410C;
     --cat-lotte-bg: #FFE4E6;    --cat-lotte-tx: #BE123C;
+    /* 김동욱 입고(북포항정비) 전용 — 틸 계열로 다른 태그와 구분 */
+    --kim-bg: #CCFBF1;          --kim-tx: #0F766E;       --kim-border: #5EEAD4;
     --shadow: 0 2px 10px rgba(24, 27, 32, 0.06);
   }
   @media (prefers-color-scheme: dark) {
@@ -62,6 +64,7 @@
       --cat-deokwoo-bg: rgba(139, 92, 246, 0.28);  --cat-deokwoo-tx: #C4B5FD;
       --cat-hanjin-bg: rgba(249, 115, 22, 0.26);   --cat-hanjin-tx: #FDBA74;
       --cat-lotte-bg: rgba(244, 63, 94, 0.26);     --cat-lotte-tx: #FDA4AF;
+      --kim-bg: rgba(20, 184, 166, 0.22);            --kim-tx: #5EEAD4;       --kim-border: rgba(45, 212, 191, 0.45);
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
     }
   }
@@ -118,6 +121,9 @@
     margin: 10px auto 0;
   }
   .header-actions .btn-add-top { padding: 8px 10px; }
+  /* v1.4: 앱(입고&렌트) 안에서는 🔄·🗑️·👥 아이콘 버튼이 네이티브 상단 헤더로 이동 → 웹 헤더의 버튼줄 숨김 */
+  html[data-app-bridge] .header-actions { display: none; }
+  html[data-app-bridge] .header { padding-top: 10px; padding-bottom: 9px; }
   .header-actions .btn-icon-top {
     background: var(--surface);
     color: var(--text);
@@ -142,10 +148,10 @@
     margin: 0 auto;
     padding: 12px 14px;
   }
-  /* 분류 통계 — 390px 폭에서도 한 화면에 전부 보이는 4칸 컴팩트 그리드 (가로 스크롤 없음) */
+  /* 분류 통계 — v1.4: 전체 카드 없이 5개 분류(미분류 있으면 +1)를 3칸 2줄 그리드로 컴팩트하게 */
   .stats-row {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 10px;
     overflow: hidden;
@@ -179,6 +185,56 @@
     margin-top: 1px;
     font-family: 'JetBrains Mono', monospace;
     line-height: 1.15;
+  }
+  /* v1.4: 북포항정비 카드 안 본인/김동욱 분리 건수 */
+  .stat-pill .stat-sub {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9.5px;
+    line-height: 1.3;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .stat-pill .stat-sub .kim-c { color: var(--kim-tx); }
+  /* v1.4: 북포항정비 전체 / 본인 / 김동욱 1탭 필터 칩 */
+  .kim-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin: -4px 0 10px;
+  }
+  .kim-filter-bar[hidden] { display: none; }
+  .kim-filter-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--cat-bukpo-tx);
+    white-space: nowrap;
+    margin-right: 1px;
+  }
+  .kim-chip {
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kim-chip.active { border-color: var(--navy); background: var(--navy); color: #fff; }
+  .kim-chip.kim { color: var(--kim-tx); border-color: var(--kim-border); background: var(--kim-bg); }
+  .kim-chip.kim.active { background: var(--kim-tx); border-color: var(--kim-tx); color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    .kim-chip.kim.active { color: #083344; }
   }
   /* 월 선택 바 (◀ 2026년 12월 ▶ + 전체) */
   .month-bar {
@@ -278,6 +334,69 @@
     gap: 6px;
     flex-wrap: wrap;
   }
+  /* v1.4: 카드 맨 위 제목 — 차종 먼저 → 차량번호 (정비소·렌트 모두 동일) */
+  .car-title-wrap { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .car-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  /* 차종은 작은 배지로 먼저, 차량번호는 그보다 확실히 크고 굵게 */
+  .model-title {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--navy);
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px 8px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .plate-title {
+    display: inline-flex;
+    align-items: center;
+    font-size: 19.5px;
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    color: #111827;
+    background: #FACC15;
+    border: 1.5px solid #111827;
+    border-radius: 8px;
+    padding: 1px 9px;
+    line-height: 1.22;
+    white-space: nowrap;
+  }
+  .car-unknown {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--muted);
+    line-height: 1.2;
+  }
+  .owner-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .owner-name-txt { font-size: 14px; font-weight: 800; color: var(--text); }
+  .phone-link.sm {
+    font-size: 12.5px;
+    padding: 2px 7px;
+    border-radius: 7px;
+    gap: 4px;
+  }
+  .app-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--green-tx);
+    background: var(--green-bg);
+    border-radius: 999px;
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
   .car-tag {
     font-size: 12px;
     font-weight: 600;
@@ -369,6 +488,15 @@
   .badge.ins-self { background: var(--blue-bg); color: var(--blue-tx); border-color: transparent; }
   .badge.ins-other { background: var(--slate-bg); color: var(--slate-tx); border-color: transparent; }
   .badge.fault { background: var(--amber-bg); color: var(--amber-tx); border-color: transparent; }
+  /* v1.4: 북포항정비 + 발신자 김동욱 입고 전용 배지 */
+  .badge.kim-badge {
+    background: var(--kim-bg);
+    color: var(--kim-tx);
+    border-color: var(--kim-border);
+    font-weight: 800;
+  }
+  .badge.app-live { background: var(--blue-bg); color: var(--blue-tx); border-color: transparent; }
+  .foot-note { font-size: 11px; color: var(--muted); font-weight: 600; }
   .info-row {
     display: flex;
     align-items: center;
@@ -706,7 +834,6 @@
       <button type="button" class="btn-add-top btn-icon-top" id="syncBtn" title="시트 새로고침">🔄</button>
       <button type="button" class="btn-add-top btn-icon-top" id="trashBtn" title="삭제된 내역">🗑️</button>
       <button type="button" class="btn-add-top btn-icon-top" id="usersBtn" title="사용자">👥</button>
-      <button type="button" class="btn-add-top" id="openPasteBtn">+ 카톡 붙여넣기</button>
     </div>
   </div>
 
@@ -718,6 +845,13 @@
       <button type="button" class="month-all" id="monthAllBtn">전체</button>
     </div>
     <div class="stats-row" id="statsRow"></div>
+    <!-- v1.4: 북포항정비 전체 / 본인 / 김동욱 1탭 필터 -->
+    <div class="kim-filter-bar" id="kimFilterBar" hidden>
+      <span class="kim-filter-label">🔧 북포항정비</span>
+      <button type="button" class="kim-chip active" data-kf="all" id="kimChipAll">전체 0</button>
+      <button type="button" class="kim-chip" data-kf="me" id="kimChipMe">본인 0</button>
+      <button type="button" class="kim-chip kim" data-kf="kim" id="kimChipKim">👤 김동욱 0</button>
+    </div>
     <div class="view-bar">
       <div class="view-toggle" id="viewToggle">
         <button type="button" class="vt-btn active" id="viewTimeBtn" data-view="time">🕒 시간순</button>
@@ -784,8 +918,8 @@
           <input type="text" id="editIntakeType">
         </div>
         <div class="field-group">
-          <label>차량번호/차종</label>
-          <input type="text" id="editCarInfo">
+          <label>🚗 차종 · 차량번호 (카드 맨 위 제목이에요 · 예: 싼타페 31머2059)</label>
+          <input type="text" id="editCarInfo" placeholder="예: 그랜저 47머9926">
         </div>
       </div>
       <div class="field-group">
@@ -909,6 +1043,10 @@ const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxhZaKdBe74JBO7z2Q0
 const SECRET = "intake2026";
 const AUTO_SYNC_MS = 60000;
 const NATIVE = (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null;
+// v1.4: 앱(입고&렌트) WebView 안이면 상단 아이콘 버튼을 네이티브 헤더로 옮겼으므로 웹 헤더 버튼줄을 숨긴다
+if (NATIVE) {
+  try { document.documentElement.setAttribute('data-app-bridge', '1'); } catch (e) {}
+}
 let syncInFlight = false;
 let lastSyncAt = 0;
 
@@ -990,11 +1128,17 @@ function hasManualCategories(it) {
 let items = [];
 let sheetItems = [];
 let deletedSheetItems = [];
+let permDeletedSheetItems = [];
 let deletedItems = [];
 let pendingDeleteId = null;
 const TRASH_KEY = 'intake_trash_v1';
 let activeFilter = '전체';
 let searchQuery = '';
+// v1.4: 북포항정비 안에서 전체 / 본인 / 김동욱 1탭 필터
+let kimFilter = 'all';
+// v1.4: 시트 연동 상태 (헤더 상태줄은 updateSyncSubtitle 하나로 관리)
+let sheetSynced = false;
+let sheetSyncError = '';
 
 // ─────────────────────────────────────────────────────────────
 //  설치된 사용자 (내 정보)
@@ -1523,6 +1667,7 @@ function mergeSheetAndLocal(rows) {
 
   const parsedSheet = [];
   const parsedDeletedSheet = [];
+  const parsedPermDeleted = [];
   const userRows = [];
   for (const row of (rows || [])) {
     if (isUserRow(row)) { userRows.push(row); continue; }
@@ -1536,7 +1681,7 @@ function mergeSheetAndLocal(rows) {
       Object.assign(p, localOverrides[p.id]);
       p._edited = true;
     }
-    if (p._permDeleted) continue;
+    if (p._permDeleted) { parsedPermDeleted.push(p); continue; }
     if (p._deleted) {
       parsedDeletedSheet.push(p);
       continue;
@@ -1545,6 +1690,7 @@ function mergeSheetAndLocal(rows) {
   }
   sheetItems = parsedSheet;
   deletedSheetItems = parsedDeletedSheet;
+  permDeletedSheetItems = parsedPermDeleted;
   appUsers = collectAppUsers(userRows);
   mergeMyProfile();
 }
@@ -1637,11 +1783,207 @@ function saveOverride(id, patch) {
   } catch (e) {}
 }
 
+// ─────────────────────────────────────────────────────────────
+//  v1.4: 앱 내부 즉시 반영 (AndroidBridge.getLocalRecordsJson)
+//  · 『사진수집』 탭(실시간 알림 수신 · 스크롤 캡처 반영 · 번호판 수정 · 삭제)이
+//    앱 저장소(IntakeStore)에 남긴 건을 시트 응답을 기다리지 않고 바로 합쳐 보여 준다.
+//  · 중복 기준은 달 단위(YYYY-MM) — 같은 달 + 같은 방/분류 + 같은 전화번호/차량번호/본문 핵심 키
+//    → 1건만 유지.  다른 달이면 같은 차량이어도 별도 건으로 정상 유지.
+//  · AndroidBridge 가 없는 일반 브라우저에서는 아무 일도 하지 않는다 (기존 시트 방식 그대로).
+// ─────────────────────────────────────────────────────────────
+let appLocalItems = [];
+let appLocalLoadedAt = 0;
+let appLocalBridgeOk = false;
+
+// 카드 본문 미리보기용 — 내부 마커([분류]·[차량번호]·[사진…]·[스크롤 캡처] 등)를 꺼내 깔끔하게
+function stripInternalMarkers(text) {
+  return String(text == null ? '' : text)
+    .replace(/\[(?:분류|방)\]\s*(?:북포항정비|신동아정비|덕우정비|한진렌트|롯데렌트)?\s*/g, ' ')
+    .replace(/\[(?:차량번호|OCR\s*번호판|원문\s*번호판|차종)\]\s*[^\[\n]*/g, ' ')
+    .replace(/\[(?:사진\s*수집\s*\d+\s*장|사진\s*대기(?:\s*\d+\s*장)?|사진\s*미수집|스크롤\s*캡처)\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function memoPreviewOf(it) {
+  return stripInternalMarkers((it && (it.memo || it.raw)) || '');
+}
+
+// 앱 브리지 행 하나 → 웹 입고 건 모양 (시트 행과 같은 parseSingleBlock 을 그대로 쓴다)
+function appLocalRowToItem(row) {
+  if (!row || !row.id) return null;
+  const room = String(row.room || '').trim();
+  const sender = String(row.sender || '').trim();
+  if (row.testMode === true || row.kind === 'test' || (room === '테스트' && sender === '도우미')) return null;
+  const p = parseSingleBlock(String(row.rawText || ''), row.timestamp || row.createdAt || '');
+  if (!p) return null;
+  p.id = String(row.id);
+  p.room = room;
+  p.sender = sender;
+  p.source = 'app';
+  p._appLocalOnly = true;
+  p.kind = row.kind || '';
+  if (row.name) p.name = row.name;
+  if (row.phone) p.phone = formatPhone(row.phone);
+  if (row.selfIns) p.selfIns = row.selfIns;
+  if (row.otherIns) p.otherIns = row.otherIns;
+  if (row.fault) p.fault = row.fault;
+  if (row.intakeType) p.intakeType = row.intakeType;
+  const plate = normalizePlateText(row.plate || row.carInfo || '');
+  if (plate) p.carInfo = plate;
+  if (row.createdAt) p.createdAt = row.createdAt;
+  p._timestampMs = Number(row.timestampMs || 0) || 0;
+  return p;
+}
+
+// AndroidBridge.getLocalRecordsJson() 을 지금 바로 읽어 앱 수집 건을 바꿔 끼운다. 돌려주는 값: 읽은 건수
+function refreshLocalIntake() {
+  if (!NATIVE || typeof NATIVE.getLocalRecordsJson !== 'function') return 0;
+  let rows;
+  try {
+    const raw = NATIVE.getLocalRecordsJson();
+    rows = JSON.parse(raw || '[]');
+    if (!Array.isArray(rows)) rows = [];
+  } catch (e) {
+    return 0;
+  }
+  appLocalBridgeOk = true;
+  const parsed = [];
+  for (const row of rows) {
+    const it = appLocalRowToItem(row);
+    if (it) parsed.push(it);
+  }
+  appLocalItems = parsed;
+  appLocalLoadedAt = Date.now();
+  return appLocalItems.length;
+}
+
+// ── 달 단위(YYYY-MM) 중복 판정 — 앱 MonthlyDedupe 와 같은 규칙 ──
+function intakeMonthKey(it) {
+  const k = itemMonthKey(it);
+  if (k) return k;
+  const ms = Number((it && it._timestampMs) || 0);
+  if (ms > 0) {
+    const d = new Date(ms);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  return '';
+}
+
+function normRoomText(it) {
+  return String((it && it.room) || '').replace(/[\s\u00A0]+/g, '');
+}
+
+function intakePlaceMatch(a, b) {
+  const ra = normRoomText(a), rb = normRoomText(b);
+  if (ra && rb && ra === rb) return true;
+  const ca = resolveCategories(a), cb = resolveCategories(b);
+  if (ca.length && cb.length) return ca.some(function (c) { return cb.indexOf(c) >= 0; });
+  return !ra && !rb;
+}
+
+function intakeCoreText(it) {
+  return stripInternalMarkers((it && (it.raw || it.memo)) || '').replace(/[\s\u00A0]+/g, '');
+}
+
+function intakeCoreMatch(a, b) {
+  const pa = phoneDigits(a && a.phone), pb = phoneDigits(b && b.phone);
+  if (pa.length >= 9 && pb.length >= 9 && pa === pb) return true;
+  const va = normalizePlateText(extractCarPlate(a)), vb = normalizePlateText(extractCarPlate(b));
+  if (va && vb && va === vb) return true;
+  const ta = intakeCoreText(a), tb = intakeCoreText(b);
+  if (ta.length >= 8 && tb.length >= 8 && ta.slice(0, 80) === tb.slice(0, 80)) return true;
+  return false;
+}
+
+// 같은 달(YYYY-MM) + 같은 방/분류 + 같은 전화번호 또는 차량번호 또는 정규화 본문 핵심 키 → 같은 입고 건
+// 다른 달이면 같은 번호라도 중복이 아니다 (예: 11월 입고 차가 12월 다시 입고)
+function isSameIntake(a, b) {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  const ma = intakeMonthKey(a), mb = intakeMonthKey(b);
+  if (!ma || !mb || ma !== mb) return false;
+  if (!intakePlaceMatch(a, b)) return false;
+  return intakeCoreMatch(a, b);
+}
+
+// 시트 건에 같은 달 같은 로컬 건이 있으면 — 시트 건의 id(수정·삭제 기록 유지)를 쓰되
+// 앱이 가진 최신 값(번호판·사진 상태 등)을 덮어쓴 병합 건
+function mergeDupIntake(sheetIt, localIt) {
+  const m = Object.assign({}, sheetIt);
+  m._appMerged = true;
+  m._localId = localIt.id;
+  m._appPhotoRaw = localIt.raw;
+  m.kind = localIt.kind;
+  if (localIt.room) m.room = localIt.room;
+  if (localIt.sender) m.sender = localIt.sender;
+  if (localIt.name && localIt.name !== '미확인') m.name = localIt.name;
+  if (localIt.phone) m.phone = localIt.phone;
+  if (localIt.selfIns) m.selfIns = localIt.selfIns;
+  if (localIt.otherIns) m.otherIns = localIt.otherIns;
+  if (localIt.fault) m.fault = localIt.fault;
+  if (localIt.intakeType) m.intakeType = localIt.intakeType;
+  const lp = normalizePlateText(localIt.carInfo);
+  if (lp) { m.carInfo = lp; m._edited = true; }
+  return m;
+}
+
+function appLocalHiddenByDeleted(loc) {
+  for (const d of deletedSheetItems) if (isSameIntake(d, loc)) return true;
+  for (const d of permDeletedSheetItems) if (isSameIntake(d, loc)) return true;
+  return false;
+}
+
 function getAllItems() {
   const seenIds = new Set(sheetItems.map(x => x.id));
   const localOnly = items.filter(x => !seenIds.has(x.id));
-  return [...sheetItems, ...localOnly];
+  let combined;
+  if (!appLocalItems.length) {
+    combined = [...sheetItems, ...localOnly];
+  } else {
+    const usedLocal = new Set();
+    const rows = [];
+    for (const s of sheetItems) {
+      let dup = null;
+      for (const loc of appLocalItems) {
+        if (usedLocal.has(loc.id)) continue;
+        if (isSameIntake(s, loc)) { dup = loc; break; }
+      }
+      if (dup) {
+        usedLocal.add(dup.id);
+        rows.push(mergeDupIntake(s, dup));
+      } else {
+        rows.push(s);
+      }
+    }
+    const appOnly = [];
+    for (const loc of appLocalItems) {
+      if (usedLocal.has(loc.id)) continue;
+      if (appLocalHiddenByDeleted(loc)) continue;
+      loc._appLocalOnly = true;
+      appOnly.push(loc);
+    }
+    combined = [...rows, ...appOnly, ...localOnly];
+  }
+  // 월 단위 중복 제거 — 같은 달 + 같은 방/분류 + 같은 전화번호/차량번호/본문 키 → 1건만 유지
+  const kept = [];
+  for (const it of combined) {
+    let dup = false;
+    for (const k of kept) {
+      if (isSameIntake(k, it)) { dup = true; break; }
+    }
+    if (!dup) kept.push(it);
+  }
+  return kept;
 }
+
+// MainActivity 가 앱 데이터 변경(알림 · 스크롤 캡처 반영 · 번호판 수정 · 삭제) 직후 이 함수를 부른다
+window.__refreshLocalIntake = function () {
+  refreshLocalIntake();
+  renderAll();
+  updateSyncSubtitle();
+  return appLocalItems.length;
+};
 
 function loadItems() {
   try {
@@ -1714,6 +2056,25 @@ function clockText(ts) {
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
+// v1.4: 헤더 상태줄 — 앱 내부 수집(브리지)과 시트 연동 상태를 한 곳에서 맞춘다
+function updateSyncSubtitle() {
+  const sub = document.getElementById('syncSubtitle');
+  if (!sub) return;
+  const total = getAllItems().length;
+  const me = getProfile();
+  const pendingMe = (me && !me.synced) ? ' · 내 정보 전송 대기' : '';
+  if (sheetSynced) {
+    let line = '시트 연동됨 · ' + total + '건 · ' + clockText(lastSyncAt) + ' 기준';
+    if (appLocalBridgeOk) line += ' · 앱 바로반영';
+    sub.textContent = line + pendingMe;
+  } else if (appLocalBridgeOk) {
+    sub.textContent = '앱 수집 ' + total + '건 바로 반영'
+      + (sheetSyncError ? ' · ' + sheetSyncError : ' · 시트 확인 중…') + pendingMe;
+  } else if (sheetSyncError) {
+    sub.textContent = sheetSyncError;
+  }
+}
+
 async function syncFromSheet(showFeedback) {
   const sub = document.getElementById('syncSubtitle');
   if (showFeedback && sub) sub.textContent = '시트에서 불러오는 중...';
@@ -1722,9 +2083,11 @@ async function syncFromSheet(showFeedback) {
   try {
     const data = await requestSheet(sheetUrl(''));
     if (data && data.ok === false) {
-      if (sub) sub.textContent = (data.error === 'unauthorized')
+      sheetSynced = false;
+      sheetSyncError = (data.error === 'unauthorized')
         ? '시트 비밀키가 맞지 않아요'
         : '시트 응답 오류 (' + (data.error || 'unknown') + ')';
+      updateSyncSubtitle();
       return;
     }
     const rawRows = (data && Array.isArray(data.items)) ? data.items
@@ -1733,18 +2096,19 @@ async function syncFromSheet(showFeedback) {
       .map(function (row) {
         return Object.assign({}, row, { timestamp: normalizeTime(row.timestamp) });
       });
+    // v1.4: 시트를 받는 동안에도 앱 저장소의 최신 수집 건을 다시 읽어 합친다
+    refreshLocalIntake();
     mergeSheetAndLocal(rows);
     lastSyncAt = Date.now();
+    sheetSynced = true;
+    sheetSyncError = '';
     renderAll();
-    if (sub) {
-      let line = '시트 연동됨 · ' + sheetItems.length + '건 · ' + clockText(lastSyncAt) + ' 기준';
-      const me = getProfile();
-      if (me && !me.synced) line += ' · 내 정보 전송 대기';
-      sub.textContent = line;
-    }
+    updateSyncSubtitle();
     retryProfileSync();
   } catch (e) {
-    if (sub) sub.textContent = '시트 연결 실패 · 🔄 를 눌러 다시 시도';
+    sheetSynced = false;
+    sheetSyncError = '시트 연결 실패 · 🔄 를 눌러 다시 시도';
+    updateSyncSubtitle();
   } finally {
     syncInFlight = false;
   }
@@ -1761,10 +2125,7 @@ async function retryProfileSync() {
     if (r.ok) {
       me.synced = true;
       saveProfileLocal(me);
-      const sub = document.getElementById('syncSubtitle');
-      if (sub && String(sub.textContent || '').indexOf('내 정보 전송 대기') >= 0) {
-        sub.textContent = String(sub.textContent).replace(' · 내 정보 전송 대기', '');
-      }
+      updateSyncSubtitle();
     }
   } catch (e) {
   } finally {
@@ -1895,6 +2256,29 @@ function parseKakaoText(rawInput) {
   return results;
 }
 
+function renderKimFilterBar(bukpoTotal, meCount, kimCount) {
+  const bar = document.getElementById('kimFilterBar');
+  if (!bar) return;
+  if (bukpoTotal <= 0) { bar.hidden = true; return; }
+  bar.hidden = false;
+  if (activeFilter !== '북포항정비') kimFilter = 'all';
+  if (kimCount === 0 && kimFilter === 'kim') kimFilter = 'all';
+  const cAll = document.getElementById('kimChipAll');
+  const cMe = document.getElementById('kimChipMe');
+  const cKim = document.getElementById('kimChipKim');
+  if (cAll) cAll.textContent = '전체 ' + bukpoTotal;
+  if (cMe) cMe.textContent = '본인 ' + meCount;
+  if (cKim) cKim.textContent = '👤 김동욱 ' + kimCount;
+  bar.querySelectorAll('.kim-chip').forEach(function (btn) {
+    btn.classList.toggle('active', activeFilter === '북포항정비' && btn.dataset.kf === kimFilter);
+    btn.onclick = function () {
+      activeFilter = '북포항정비';
+      kimFilter = btn.dataset.kf || 'all';
+      renderAll();
+    };
+  });
+}
+
 function renderStats() {
   const all = monthScopedItems();
   const counts = { '전체': all.length };
@@ -1905,9 +2289,18 @@ function renderStats() {
     if (!cats.length) counts[UNCATEGORIZED] += 1;
     for (const c of cats) counts[c] += 1;
   }
-  const order = ['전체', ...CATEGORIES];
+  // v1.4: 북포항정비 안에서 본인 / 김동욱(발신자에 김동욱) 분리 건수
+  let bukpoTotal = 0, kimCount = 0;
+  for (const it of all) {
+    if (resolveCategories(it).indexOf('북포항정비') < 0) continue;
+    bukpoTotal += 1;
+    if (isKimDongwookIntake(it)) kimCount += 1;
+  }
+  const meCount = Math.max(0, bukpoTotal - kimCount);
+  // v1.4: '전체' 카드 제거 — 5개 분류 + (있을 때만) 기타/미분류만 3칸 2줄로 배치
+  const order = [...CATEGORIES];
   if (counts[UNCATEGORIZED] > 0) order.push(UNCATEGORIZED);
-  if (order.indexOf(activeFilter) < 0) activeFilter = '전체';
+  if (activeFilter !== '전체' && order.indexOf(activeFilter) < 0) activeFilter = '전체';
   const pillCls = function (k) {
     if (k === UNCATEGORIZED) return 'pill-other';
     return CATEGORY_KIND[k] ? ('pill-' + CATEGORY_SLUG[k] + ' pill-' + CATEGORY_KIND[k]) : '';
@@ -1915,19 +2308,32 @@ function renderStats() {
   const row = document.getElementById('statsRow');
   row.innerHTML = order.map(function (k) {
     const dot = CATEGORY_KIND[k] ? '<span class="cat-dot"></span>' : '';
+    const sub = k === '북포항정비'
+      ? `<div class="stat-sub"><span>본인 ${meCount}</span><span>·</span><span class="kim-c">김동욱 ${kimCount}</span></div>`
+      : '';
     return `
     <button type="button" class="stat-pill ${pillCls(k)} ${activeFilter === k ? 'active' : ''}" data-filter="${esc(k)}">
       <div class="label">${dot}<span class="lbl-txt">${esc(k)}</span></div>
       <div class="num">${counts[k] || 0}</div>
+      ${sub}
     </button>
   `;
   }).join('');
   row.querySelectorAll('.stat-pill').forEach(btn => {
     btn.addEventListener('click', () => {
-      activeFilter = btn.dataset.filter;
+      // 활성 분류 카드를 다시 탭하면 필터 해제 → 전체 보기
+      if (activeFilter === btn.dataset.filter) {
+        activeFilter = '전체';
+        kimFilter = 'all';
+      } else {
+        activeFilter = btn.dataset.filter;
+        if (activeFilter === '북포항정비') kimFilter = 'all';
+        else kimFilter = 'all';
+      }
       renderAll();
     });
   });
+  renderKimFilterBar(bukpoTotal, meCount, kimCount);
 }
 
 function esc(s) {
@@ -1962,9 +2368,14 @@ function extractCarPlate(it) {
   const raw = String(it.raw || '');
   const memo = String(it.memo || '');
   const src = raw + '\n' + memo;
-  // 사용자가 수정 화면에서 차량번호를 직접 고친 경우에는 그 값이 우선
+  // 사용자가 수정 화면에서 차량번호(또는 차종+차량번호)를 직접 고친 경우에는 그 값이 우선
   if (it._edited && it.carInfo) {
-    const edited = normalizePlateText(it.carInfo);
+    const editedRaw = String(it.carInfo);
+    const bp = editedRaw.match(/(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)\s*(\d{2,3})\s*([가-힣])\s*(\d{4})(?!\d)/);
+    if (bp) return bp[1] + bp[2] + bp[3] + bp[4];
+    const nm = editedRaw.match(/(^|[^\d가-힣])(\d{2,3})\s*([가-힣])\s*(\d{4})(?![\d가-힣])/);
+    if (nm) return nm[2] + nm[3] + nm[4];
+    const edited = normalizePlateText(editedRaw);
     if (edited) return edited;
   }
   let m = raw.match(/\[차량번호\]\s*([^\n\[\]]+)/);
@@ -1973,7 +2384,14 @@ function extractCarPlate(it) {
     if (marked) return marked;
   }
   const ci = normalizePlateText(it.carInfo);
-  if (ci) return ci;
+  if (ci) {
+    // '차량번호/차종' 칸에 '싼타페 31머2059' 처럼 같이 적었으면 번호판 부분만
+    const bp = ci.match(/(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(\d{2,3})([가-힣])(\d{4})(?!\d)/);
+    if (bp) return bp[1] + bp[2] + bp[3] + bp[4];
+    const nm = ci.match(/(^|[^\d가-힣])(\d{2,3})([가-힣])(\d{4})(?![\d가-힣])/);
+    if (nm) return nm[2] + nm[3] + nm[4];
+    return ci;
+  }
   // 영업용·구형 번호판(지역명 포함): 서울31바1234
   m = src.match(/(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)\s*(\d{2,3})\s*([가-힣])\s*(\d{4})(?!\d)/);
   if (m) return m[1] + m[2] + m[3] + m[4];
@@ -1983,8 +2401,83 @@ function extractCarPlate(it) {
   return '';
 }
 
+// ─────────────────────────────────────────────────────────────
+//  v1.4: 차종 추출 — 카드 맨 위 제목은 '차종 → 차량번호' 순서
+//   · 사용자가 수정 모달에서 직접 고친 값(_edited carInfo) 우선
+//   · [차종] 마커 → carInfo 안의 차종 → 원문·메모의 차종 이름(한국에서 흔한 모델명)
+// ─────────────────────────────────────────────────────────────
+const CAR_MODELS = [
+  '아이오닉5', '아이오닉6', '아이오닉', '그랜드스타렉스', '스타리아', '트레일블레이저', '팰리세이드',
+  '싼타페', '산타페', '아반떼', '그랜저', '카니발', '제네시스', '말리부', '쏘나타', '소나타', '스포티지',
+  '셀토스', '스타렉스', '모하비', '스팅어', '카렌스', '티볼리', '코란도', '렉스턴', '토레스', '액티언',
+  '베뉴', '투싼', '포터', '봉고', '모닝', '스파크', '코나', '스토닉', '트랙스', '크루즈', '알페온', '임팔라',
+  '맥스크루즈', '베르나', '엑센트', '프라이드', '라세티', '마티즈', '다마스', '라보', '카운티', '캠리',
+  '어코드', '시빅', '쏘렌토', 'QM6', 'QM5', 'QM3', 'SM7', 'SM6', 'SM5', 'SM3', 'GV70', 'GV80', 'G70', 'G80',
+  'G90', 'EV6', 'EV5', 'EV9', 'K3', 'K5', 'K7', 'K8', 'i30', 'i40', 'XC60', 'XC90', 'RAV4', 'CR-V', 'A6',
+  'Q5', 'Q7', 'E300', '520d', '320d', 'ES300h', '모델3', '모델Y', '레이', '아우디', 'BMW', '벤츠', '테슬라',
+  '렉서스', '포르쉐', '지프', '미니쿠퍼'
+];
+const CAR_MODEL_ASCII = CAR_MODELS.map(function (m) { return /^[A-Za-z0-9-]+$/.test(m); });
+
+function findModelInText(text) {
+  const s = String(text == null ? '' : text);
+  if (!s) return '';
+  for (let i = 0; i < CAR_MODELS.length; i++) {
+    const m = CAR_MODELS[i];
+    const esc = m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = CAR_MODEL_ASCII[i]
+      ? new RegExp('(^|[^A-Za-z0-9])(' + esc + ')(?![A-Za-z0-9])', 'i')
+      : new RegExp('(^|[^가-힣A-Za-z])(' + esc + ')', 'i');
+    const hit = s.match(re);
+    if (hit) return hit[2];
+  }
+  return '';
+}
+
+function extractCarModel(it) {
+  if (!it) return '';
+  // 1) 수정 모달에서 직접 고친 차종·차량번호 값 우선
+  if (it._edited && it.carInfo) {
+    const m = findModelInText(it.carInfo);
+    if (m) return m;
+  }
+  const rawAll = String(it._appPhotoRaw || it.raw || '');
+  const memo = String(it.memo || '');
+  // 2) [차종] 마커
+  const marked = rawAll.match(/\[차종\]\s*([^\]\n]+)/);
+  if (marked && marked[1].trim()) return marked[1].trim();
+  // 3) carInfo 안에 함께 적힌 차종
+  const ci = String(it.carInfo || '');
+  if (ci) {
+    const m1 = findModelInText(ci);
+    if (m1) return m1;
+  }
+  // 4) 메모·원문에서 차종 이름 찾기 (원문은 앞부분 우선)
+  const hay = memo + '\n' + rawAll;
+  const m2 = findModelInText(hay);
+  if (m2) return m2;
+  // 5) '산타페 / 31 머2059' 처럼 번호판 앞에 '/' 로 적힌 차종
+  const sl = hay.match(/(?:^|\n|\s)([가-힣A-Za-z0-9]{2,10})\s*\/\s*(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)?\s*\d{2,3}\s*[가-힣]\s*\d{4}/);
+  if (sl) {
+    const w = sl[1];
+    if (['성함', '연락처', '차량번호', '차종', '보험', '사고', '입고', '견인', '고객', '전화'].indexOf(w) < 0) return w;
+  }
+  return '';
+}
+
+// v1.4: 북포항정비 건 중 발신자(sender)가 김동욱을 포함(예: '새한렌트 김동욱 현출')하는 건
+// — 롯데렌트 김동욱 현출 방(분류 롯데렌트)은 해당되지 않는다 (북포항정비 분류일 때만)
+function isKimDongwookIntake(it) {
+  if (!it) return false;
+  const cats = resolveCategories(it);
+  if (cats.indexOf('북포항정비') < 0) return false;
+  const sender = String(it.sender || '').replace(/[\s\u00A0]+/g, '');
+  return sender.indexOf('김동욱') >= 0;
+}
+
 function parsePhotoMeta(it) {
-  const raw = String((it && it.raw) || '');
+  // v1.4: 앱 최신 건과 병합된 카드는 앱이 보낸 최신 원문(_appPhotoRaw)의 사진 상태를 따른다
+  const raw = String((it && (it._appPhotoRaw || it.raw)) || '');
   const memo = String((it && it.memo) || '');
   // 도우미 앱이 보낸 표시
   if (/\[스크롤\s*캡처\]/.test(raw)) {
@@ -2010,13 +2503,18 @@ function updateViewToggle() {
 }
 
 // 카드 오른쪽 위 분류 배지 — 누르면 수정 모달의 분류 토글로 이동한다
+// (앱에서만 모인 새 건은 앱 사진수집 탭에서 수정·삭제하므로 정적 배지)
 function catBadgesHtml(it) {
   const cats = resolveCategories(it);
+  const appOnly = !!(it && it._appLocalOnly);
   if (!cats.length) {
     return '<div class="cat-badges"><span class="cat-badge cat-none">미분류</span></div>';
   }
   return '<div class="cat-badges">' + cats.map(function (c) {
     const kind = CATEGORY_KIND[c];
+    if (appOnly) {
+      return `<span class="cat-badge cat-${kind} cat-${CATEGORY_SLUG[c]}" title="${kind === 'shop' ? '정비소' : '렌트'}">${CATEGORY_ICON[c]} ${esc(c)}</span>`;
+    }
     return `<button type="button" class="cat-badge cat-${kind} cat-${CATEGORY_SLUG[c]}" data-act="edit-cats" title="${kind === 'shop' ? '정비소' : '렌트'} · 눌러서 분류 변경">${CATEGORY_ICON[c]} ${esc(c)}</button>`;
   }).join('') + '</div>';
 }
@@ -2024,19 +2522,30 @@ function catBadgesHtml(it) {
 function cardHtml(it) {
   const telHref = it.phone ? `tel:${phoneDigits(it.phone)}` : '';
   const plate = extractCarPlate(it);
+  const model = extractCarModel(it);
   const photo = parsePhotoMeta(it);
   const ocrPlate = extractOcrPlate(it);
   const ocrDiff = ocrPlate && plate && ocrPlate !== plate;
+  const appOnly = !!it._appLocalOnly;
+  const kim = isKimDongwookIntake(it);
+  const name = it.name || '미확인';
+  const titleHtml = (model || plate)
+    ? `${model ? `<span class="model-title">${esc(model)}</span>` : ''}${plate ? `<span class="plate-title">${esc(plate)}</span>` : ''}`
+    : `<span class="car-unknown">차종·차량번호 미확인</span>`;
   return `
-      <div class="card" data-id="${esc(it.id)}">
+      <div class="card${appOnly ? ' app-local' : ''}" data-id="${esc(it.id)}">
         <div class="card-head">
-          <div class="owner-name">
-            <span>${esc(it.name)}</span>
-            ${plate ? `<span class="car-tag">${esc(plate)}</span>` : ''}
+          <div class="car-title-wrap">
+            <div class="car-title-row">${titleHtml}${appOnly ? '<span class="app-badge">📱 앱 수집</span>' : ''}</div>
+            <div class="owner-line">
+              <span class="owner-name-txt">${esc(name)}</span>
+              ${it.phone ? `<a class="phone-link sm" href="${telHref}">📞 ${esc(formatPhone(it.phone))}</a>` : `<span class="time-txt">연락처 없음</span>`}
+            </div>
           </div>
           ${catBadgesHtml(it)}
         </div>
         <div class="badges">
+          ${kim ? '<span class="badge kim-badge">👤 김동욱</span>' : ''}
           ${photo ? `<span class="badge photo-badge ${photo.cls}">${esc(photo.label)}</span>` : ''}
           ${it.selfIns ? `<span class="badge ins-self">${esc(it.selfIns)}</span>` : ''}
           ${it.otherIns ? `<span class="badge ins-other">${esc(it.otherIns)}</span>` : ''}
@@ -2045,16 +2554,15 @@ function cardHtml(it) {
           ${ocrDiff ? `<span class="badge ocr-diff">🔎 OCR 번호판 ${esc(ocrPlate)}</span>` : ''}
         </div>
         <div class="info-row">
-          ${it.phone ? `<a class="phone-link" href="${telHref}">📞 ${esc(formatPhone(it.phone))}</a>` : `<span class="time-txt">연락처 없음</span>`}
-          <span class="time-txt">${esc(formatKoreanDateTime(it.createdAt))}</span>
+          <span class="time-txt">🕒 ${esc(formatKoreanDateTime(it.createdAt))}</span>
+          ${it._appMerged ? '<span class="badge app-live">📱 앱 최신 반영</span>' : ''}
         </div>
-        <div class="memo-box">${esc(it.memo)}</div>
+        <div class="memo-box">${esc(memoPreviewOf(it))}</div>
         <div class="card-foot">
           <button type="button" class="foot-btn" data-act="toggle-raw">원문 보기</button>
-          <div>
-            <button type="button" class="foot-btn" data-act="edit">수정</button>
-            <button type="button" class="foot-btn del" data-act="delete">삭제</button>
-          </div>
+          ${appOnly
+            ? '<span class="foot-note">📷 사진수집 탭에서 수정·삭제</span>'
+            : '<div><button type="button" class="foot-btn" data-act="edit">수정</button> <button type="button" class="foot-btn del" data-act="delete">삭제</button></div>'}
         </div>
         <div class="raw-box">${esc(it.raw)}</div>
       </div>
@@ -2145,11 +2653,14 @@ function bindCardEvents(grid) {
         openEdit(id);
       });
     });
-    card.querySelector('[data-act="toggle-raw"]').addEventListener('click', () => {
+    const rawBtn = card.querySelector('[data-act="toggle-raw"]');
+    if (rawBtn) rawBtn.addEventListener('click', () => {
       card.querySelector('.raw-box').classList.toggle('open');
     });
-    card.querySelector('[data-act="edit"]').addEventListener('click', () => openEdit(id));
-    card.querySelector('[data-act="delete"]').addEventListener('click', () => {
+    const editBtn = card.querySelector('[data-act="edit"]');
+    if (editBtn) editBtn.addEventListener('click', () => openEdit(id));
+    const delBtn = card.querySelector('[data-act="delete"]');
+    if (delBtn) delBtn.addEventListener('click', () => {
       const target = getAllItems().find(x => x.id === id);
       pendingDeleteId = id;
       const desc = document.getElementById('deleteConfirmDesc');
@@ -2171,8 +2682,13 @@ function renderCards() {
       if (activeFilter === UNCATEGORIZED) { if (cats.length) return false; }
       else if (cats.indexOf(activeFilter) < 0) return false;
     }
+    // v1.4: 북포항정비 안에서 본인 / 김동욱 1탭 필터
+    if (activeFilter === '북포항정비' && kimFilter !== 'all') {
+      const isKim = isKimDongwookIntake(it);
+      if (kimFilter === 'kim' ? !isKim : isKim) return false;
+    }
     if (!q) return true;
-    const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender, extractCarPlate(it), resolveCategories(it).join(' ')].join(' ').toLowerCase();
+    const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender, extractCarPlate(it), extractCarModel(it), resolveCategories(it).join(' ')].join(' ').toLowerCase();
     return hay.includes(q);
   });
 
@@ -2340,7 +2856,10 @@ function openEdit(id) {
   document.getElementById('editOtherIns').value = it.otherIns || '';
   document.getElementById('editFault').value = it.fault || '';
   document.getElementById('editIntakeType').value = it.intakeType || '';
-  document.getElementById('editCarInfo').value = extractCarPlate(it) || it.carInfo || '';
+  // v1.4: 차종 · 차량번호가 카드 맨 위 제목 — 수정 모달에서도 두 값을 함께 바로 보여 준다
+  const editPlateVal = extractCarPlate(it) || '';
+  const editModelVal = extractCarModel(it) || '';
+  document.getElementById('editCarInfo').value = [editModelVal, editPlateVal].filter(Boolean).join(' ') || it.carInfo || '';
   openEditCats(it);
   document.getElementById('editMemo').value = it.memo || '';
   document.getElementById('editModal').classList.add('open');
@@ -2355,7 +2874,8 @@ const pasteModal = document.getElementById('pasteModal');
 const pasteInput = document.getElementById('pasteInput');
 const parsePreview = document.getElementById('parsePreview');
 
-document.getElementById('openPasteBtn').addEventListener('click', () => {
+const openPasteBtnEl = document.getElementById('openPasteBtn');
+if (openPasteBtnEl) openPasteBtnEl.addEventListener('click', () => {
   pasteInput.value = '';
   parsePreview.innerHTML = '';
   pasteModal.classList.add('open');
@@ -2432,6 +2952,21 @@ document.getElementById('saveEditBtn').addEventListener('click', () => {
 
 const syncBtn = document.getElementById('syncBtn');
 if (syncBtn) syncBtn.addEventListener('click', () => syncFromSheet(true));
+
+// v1.4: 네이티브 앱 상단 헤더의 🔄 · 🗑️ · 👥 버튼(MainActivity)이 부르는 액션
+window.__intakeRefresh = function () { syncFromSheet(true); return 1; };
+window.__intakeOpenTrash = function () {
+  renderTrash();
+  const m = document.getElementById('trashModal');
+  if (m) m.classList.add('open');
+  return 1;
+};
+window.__intakeOpenUsers = function () {
+  renderUsers();
+  const m = document.getElementById('usersModal');
+  if (m) m.classList.add('open');
+  return 1;
+};
 
 // 설치된 사용자 목록 · 내 정보
 const usersModal = document.getElementById('usersModal');
@@ -2552,7 +3087,10 @@ if (recheckApprBtn) {
 
 loadTrash();
 loadItems();
+// v1.4: 앱 내부 수집 건은 시트 응답을 기다리지 않고 먼저 바로 반영한다
+refreshLocalIntake();
 renderAll();
+updateSyncSubtitle();
 // 처음 설치했거나 자정이 지나 날짜가 바뀌었으면 다시 로그인하도록 합니다.
 const initProf = getProfile();
 if (!initProf) {
