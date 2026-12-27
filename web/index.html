@@ -2811,8 +2811,8 @@ window.__VEH_SPRITE_DATA = {
     const BOTTOM_ROW_PITCH = BOTTOM_ROW_H + ROW_GAP;
     function rowPitchOf(sec) { return sec === 'bottom' ? BOTTOM_ROW_PITCH : ROW_PITCH; }
     function rowHeightOf(sec) { return sec === 'bottom' ? BOTTOM_ROW_H : ROW_H; }
-    const DRAG_DELAY = 180;         // 길게 누름 대기 (기존 340ms → 180ms)
-    const DRAG_TOLERANCE = 16;      // 대기 중 허용 흔들림 (기존 10px → 16px)
+    const DRAG_DELAY = 650;         // 길게 누름 대기 (180ms → 650ms: 모형 버튼이 실수로 끌려 이동하지 않게)
+    const DRAG_TOLERANCE = 10;      // 대기 중 허용 흔들림 (16px → 10px: 살짝 흔들거나 스크롤하려는 터치는 드래그 취소)
     const LAYOUT_KEY = PREFIX + 'sketch_tool_layout_v4';     // v2 자유 격자 포맷
     const OLD_LAYOUT_KEY = PREFIX + 'sketch_tool_layout_v3'; // 구버전 줄 순서 배열(자동 변환용)
 
