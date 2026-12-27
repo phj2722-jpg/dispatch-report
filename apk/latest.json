@@ -1,7 +1,7 @@
 {
-  "version": "1.13",
-  "versionCode": 14,
-  "url": "https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.13.apk",
-  "sha256": "0f74890ca23e8d54a70cb0d3ddc402e6efcd5f7dca87b91b6100b130c8b6af04",
-  "notes": "런처 아이콘 배경을 형제 앱과 같은 스카이 라이트 블루(#7CC4FA)로 통일 (문서+빨간 체크 그림·기능 변경 없음)"
+  "version": "1.14",
+  "versionCode": 15,
+  "url": "https://github.com/phj2722-jpg/dispatch-report/raw/main/apk/dispatch-report-v1.14.apk",
+  "sha256": "b21b1d65ac9732c3db7029969e07a7d1b9f6f892ba533f39c1c64ed0b0b93e66",
+  "notes": "런처 아이콘을 5총사 로얄 블루(#2563EB) 배지 통일 디자인으로 변경 — 스카이 배경(#7CC4FA) + 흰 문서(빨간 제목줄·회색 본문줄) + 우하단 로얄 블루 사선 펜 배지 (기능·화면 변경 없음)"
 }
