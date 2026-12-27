@@ -344,10 +344,10 @@
   }
   /* v1.4: 카드 맨 위 제목 — 차종 먼저 → 차량번호 (정비소·렌트 모두 동일) */
   .car-title-wrap { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
-  /* v1.7: 카드 첫 줄(차종 배지 + 흰 바탕 번호판 + 앱 배지)은 390px/360px 폭에서도 절대 2줄로 밀리지 않게 한 줄 고정 */
+  /* v1.7: 카드 첫 줄(차종 배지 + 흰 바탕 번호판)은 390px/360px 폭에서도 절대 2줄로 밀리지 않게 한 줄 고정 */
   .car-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
   /* 차종은 작은 배지로 먼저, 차량번호는 그보다 확실히 크고 굵게 */
-  /* v1.7: 차종 배지만 줄어들고(말줄임 허용) 번호판·앱 배지는 그대로 — 번호판 글자 절대 안 잘림 */
+  /* v1.7: 차종 배지만 줄어들고(말줄임 허용) 번호판은 그대로 — 번호판 글자 절대 안 잘림 */
   .model-title {
     display: inline-block;
     font-size: 13px;
@@ -420,16 +420,6 @@
     padding: 2px 7px;
     border-radius: 7px;
     gap: 4px;
-  }
-  .app-badge {
-    font-size: 10.5px;
-    font-weight: 800;
-    color: var(--green-tx);
-    background: var(--green-bg);
-    border-radius: 999px;
-    padding: 2px 7px;
-    white-space: nowrap;
-    flex-shrink: 0;
   }
   .car-tag {
     font-size: 12px;
@@ -996,8 +986,6 @@
     user-select: none;
     padding-left: 42px;
   }
-  /* 선택 모드에서는 왼쪽 체크 원 자리가 생겨 폭이 좁아지므로 보조 배지(📱 앱 수집)는 숨겨 첫 줄이 겹치지 않게 */
-  #cardsGrid.selecting .card .app-badge { display: none; }
   #cardsGrid.selecting .card .card-check { display: flex; }
   #cardsGrid.selecting .card.sel-checked {
     border: 2px solid #1B2A4A;
@@ -2952,7 +2940,7 @@ function cardHtml(it) {
         <span class="card-check" aria-hidden="true"></span>
         <div class="card-head">
           <div class="car-title-wrap">
-            <div class="car-title-row">${titleHtml}${appOnly ? '<span class="app-badge">📱 앱 수집</span>' : ''}</div>
+            <div class="car-title-row">${titleHtml}</div>
             <div class="owner-line">
               <span class="owner-name-txt">${esc(name)}</span>
               ${it.phone ? `<a class="phone-link sm" href="${telHref}">📞 ${esc(formatPhone(it.phone))}</a>` : `<span class="time-txt">연락처 없음</span>`}
