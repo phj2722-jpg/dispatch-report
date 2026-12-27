@@ -946,7 +946,7 @@
     color: var(--red-tx);
   }
   .sel-act.sel-del:disabled { opacity: 0.45; cursor: default; }
-  /* v1.16.2: 선택한 카드들의 차량번호만 줄바꿈으로 복사 (360px 한 줄 유지) */
+  /* v1.16.3: 선택한 카드들의 '차종 차량번호'를 줄바꿈으로 복사 (360px 한 줄 유지) */
   .sel-act.sel-copy {
     flex: 0 0 auto;
     border-color: var(--navy);
@@ -3215,7 +3215,7 @@ function updateSelectionUI() {
     delBtn.textContent = '삭제 (' + n + ')';
     delBtn.disabled = (n === 0);
   }
-  const copyN = selectMode ? collectSelectedPlates().length : 0;
+  const copyN = selectMode ? collectSelectedCopyLines().length : 0;
   const copyBtn = document.getElementById('selCopyBtn');
   if (copyBtn) {
     copyBtn.textContent = '번호 복사 (' + copyN + ')';
@@ -3223,27 +3223,41 @@ function updateSelectionUI() {
   }
 }
 
-// v1.16.2: 선택한 카드들의 차량번호만 모아서 복사
-//  · extractCarPlate 결과에서 앞뒤 공백 제거 · 빈 값/'-' 제외 · 선택 순서 유지 · 정확히 같은 번호 중복 제거
+// v1.16.3: 선택한 카드들의 '차종 차량번호'를 모아서 복사
+//  · extractCarPlate 결과에서 앞뒤 공백 제거 · 빈 값/'-' 제외 · 선택 순서 유지
+//  · 차종은 카드와 같은 shortCarModel(extractCarModel(it)) 결과 · 비었거나 '-'면 번호판만
+//  · 정확히 같은 번호 중복 제거(먼저 나온 순서 유지, 앞선 줄에 차종이 없고 뒤에 차종이 있으면 차종 있는 줄로 대체)
 function isCopyablePlate(p) {
   const s = String(p == null ? '' : p).trim();
   return !!s && !/^[-–—]+$/.test(s);
 }
 
-function collectSelectedPlates() {
+function formatCopyLine(plate, model) {
+  const m = String(model == null ? '' : model).trim();
+  return isCopyablePlate(m) ? (m + ' ' + plate) : plate;
+}
+
+function collectSelectedCopyLines() {
   const out = [];
   if (!selectMode) return out;
   const byId = new Map();
   for (const it of getAllItems()) byId.set(String(it.id), it);
-  const seen = new Set();
+  const indexByPlate = new Map();
   for (const id of visibleSelectedIdList()) {
     const it = byId.get(id);
     if (!it) continue;
     const plate = String(extractCarPlate(it) || '').trim();
     if (!isCopyablePlate(plate)) continue;
-    if (seen.has(plate)) continue;
-    seen.add(plate);
-    out.push(plate);
+    const model = String(shortCarModel(extractCarModel(it)) || '').trim();
+    const hasModel = isCopyablePlate(model);
+    const line = formatCopyLine(plate, hasModel ? model : '');
+    if (indexByPlate.has(plate)) {
+      const idx = indexByPlate.get(plate);
+      if (!out[idx].hasModel && hasModel) out[idx] = { plate: plate, line: line, hasModel: true };
+      continue;
+    }
+    indexByPlate.set(plate, out.length);
+    out.push({ plate: plate, line: line, hasModel: hasModel });
   }
   return out;
 }
@@ -3831,13 +3845,13 @@ document.getElementById('selAllBtn').addEventListener('click', () => {
 });
 document.getElementById('selCopyBtn').addEventListener('click', () => {
   if (!selectMode) return;
-  const plates = collectSelectedPlates();
-  if (!plates.length) {
+  const lines = collectSelectedCopyLines().map(function (x) { return x.line; });
+  if (!lines.length) {
     showIntakeToast('복사할 차량번호가 없어요');
     return;
   }
-  copyTextToClipboard(plates.join('\n')).then(function (ok) {
-    if (ok) showIntakeToast('차량번호 ' + plates.length + '건 복사했어요');
+  copyTextToClipboard(lines.join('\n')).then(function (ok) {
+    if (ok) showIntakeToast('차종·번호 ' + lines.length + '건 복사했어요');
     else showIntakeToast('복사에 실패했어요');
   });
 });
