@@ -325,6 +325,7 @@
     border-radius: 16px;
     padding: 13px 14px;
     box-shadow: var(--shadow);
+    min-width: 0;
   }
   .card-head {
     display: flex;
@@ -343,11 +344,12 @@
   }
   /* v1.4: 카드 맨 위 제목 — 차종 먼저 → 차량번호 (정비소·렌트 모두 동일) */
   .car-title-wrap { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
-  .car-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  /* v1.7: 카드 첫 줄(차종 배지 + 흰 바탕 번호판 + 앱 배지)은 390px/360px 폭에서도 절대 2줄로 밀리지 않게 한 줄 고정 */
+  .car-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
   /* 차종은 작은 배지로 먼저, 차량번호는 그보다 확실히 크고 굵게 */
+  /* v1.7: 차종 배지만 줄어들고(말줄임 허용) 번호판·앱 배지는 그대로 — 번호판 글자 절대 안 잘림 */
   .model-title {
-    display: inline-flex;
-    align-items: center;
+    display: inline-block;
     font-size: 13px;
     font-weight: 800;
     letter-spacing: -0.01em;
@@ -358,12 +360,19 @@
     padding: 2px 8px;
     line-height: 1.3;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    flex-grow: 0;
+    min-width: 0;
+    max-width: 100%;
   }
   /* 차량번호 배지 — 실제 한국 번호판처럼 흰 바탕 · 진한 얇은 테두리 · 양쪽 가장자리 작은 볼트 점 2개 */
   .plate-title {
     position: relative;
     display: inline-flex;
     align-items: center;
+    flex-shrink: 0;
     font-size: 19.5px;
     font-weight: 900;
     letter-spacing: 0.01em;
@@ -420,6 +429,7 @@
     border-radius: 999px;
     padding: 2px 7px;
     white-space: nowrap;
+    flex-shrink: 0;
   }
   .car-tag {
     font-size: 12px;
@@ -522,6 +532,8 @@
     align-items: flex-end;
     gap: 4px;
     flex: 0 0 auto;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   /* v1.4: 북포항정비 + 발신자 김동욱 입고 전용 배지 — 분류 배지보다 확실히 작게 */
   .badge.kim-badge {
@@ -2563,6 +2575,83 @@ function extractCarModel(it) {
   return '';
 }
 
+// ─────────────────────────────────────────────────────────────
+//  v1.7: 카드 차종 배지용 현출 약칭 — 표시할 때만 간략화(저장 데이터·수정 모달 원본은 그대로)
+//   · 아반떼·그랜저(그랜져)·쏘나타(소나타) 3종만 세대 코드를 단독으로 (아반떼 CN7 → CN7 · 그랜져 GN7 → GN7 · 쏘나타 DN8 → DN8)
+//   · 그 외 차종(K5·K7·K8·K3·K9·싼타페·쏘렌토·카니발 등)은 세대 코드를 떼고 앞의 차종명만 (K5 DL3 → K5 · 싼타페 MX5 → 싼타페)
+//   · 연료·구동·배기량·트림·브랜드 접두어·괄호 부연 설명 제거 (쏘렌토 하이브리드 → 쏘렌토 · 현대 더 뉴 그랜저 2.5 → 그랜저)
+// ─────────────────────────────────────────────────────────────
+const CAR_GEN_CODES = {
+  '아반떼': ['CN7', 'AD', 'MD', 'HD', 'XD'],
+  '그랜저': ['GN7', 'IG', 'HG', 'TG', 'XG'],
+  '그랜져': ['GN7', 'IG', 'HG', 'TG', 'XG'],
+  '쏘나타': ['DN8', 'LF', 'YF', 'NF', 'EF'],
+  '소나타': ['DN8', 'LF', 'YF', 'NF', 'EF']
+};
+// 세대 코드만 남기는 3종의 코드 + 그 외 차종에서 떼어 낼 세대 코드
+const CAR_GEN_CODE_ONLY = ['CN7', 'AD', 'MD', 'HD', 'XD', 'GN7', 'IG', 'HG', 'TG', 'XG', 'DN8', 'LF', 'YF', 'NF', 'EF'];
+const CAR_GEN_CODE_STRIP = ['DL3', 'JF', 'TF', 'MX5', 'TM', 'DM', 'CM', 'MQ4', 'UM', 'XM', 'BL', 'KA4', 'YP', 'VQ', 'NX4', 'NQ5', 'SP2', 'LX2', 'SX2'];
+const CAR_SHORT_DROP = {
+  // 연료·전동화
+  '하이브리드': 1, 'HEV': 1, 'PHEV': 1, 'MHEV': 1, '디젤': 1, '가솔린': 1, '터보': 1, 'LPG': 1, 'LPI': 1, '바이퓨얼': 1,
+  // 구동
+  'AWD': 1, '2WD': 1, '4WD': 1, '4MATIC': 1, 'XDRIVE': 1, 'QUATTRO': 1, 'HTRAC': 1,
+  // 트림·접두어
+  '더뉴': 1, '올뉴': 1, '뉴': 1, '신형': 1, '노블레스': 1, '시그니처': 1, '프레스티지': 1, '익스클루시브': 1,
+  '캘리그래피': 1, '그래비티': 1, '모던': 1, '스마트': 1, '인스퍼레이션': 1, '트렌디': 1, '스타일': 1,
+  '프리미엄': 1, '럭셔리': 1, '롱레인지': 1, '스탠다드': 1, '밴': 1, '프리미어': 1
+};
+const CAR_SHORT_BRAND = { '현대': 1, '기아': 1, '제네시스': 1, '쉐보레': 1, '르노코리아': 1, '르노삼성': 1, '르노': 1, '쌍용': 1, 'KGM': 1, 'KG모빌리티': 1 };
+function shortCarModel(raw) {
+  let s = String(raw == null ? '' : raw).trim();
+  if (!s) return '';
+  // 괄호 안 부연 설명 (…) […] 제거
+  s = s.replace(/[\(\[（【][^\)\]）】]*[\)\]）】]/g, ' ');
+  s = s.replace(/[\s\u00A0]+/g, ' ').trim();
+  if (!s) return '';
+
+  // 1) 세대 코드 단독 반환 — 아반떼·그랜저(그랜져)·쏘나타(소나타) 3종만
+  //    (단독 코드 'CN7', 'IG 하이브리드'처럼 코드가 맨 앞에 온 경우도 유지)
+  const compact = s.replace(/ /g, '');
+  const families = Object.keys(CAR_GEN_CODES);
+  let hitFamily = '';
+  for (let i = 0; i < families.length; i++) {
+    if (compact.indexOf(families[i]) >= 0) { hitFamily = families[i]; break; }
+  }
+  let codePool = hitFamily ? CAR_GEN_CODES[hitFamily] : [];
+  if (!codePool.length) {
+    for (let i = 0; i < CAR_GEN_CODE_ONLY.length; i++) {
+      if (new RegExp('^' + CAR_GEN_CODE_ONLY[i] + '(?![A-Za-z0-9])', 'i').test(s)) { codePool = [CAR_GEN_CODE_ONLY[i]]; break; }
+    }
+  }
+  if (codePool.length) {
+    let best = '', bestAt = -1;
+    for (let i = 0; i < codePool.length; i++) {
+      const code = codePool[i];
+      const m = s.match(new RegExp('(?:^|[^A-Za-z0-9])(' + code + ')(?![A-Za-z0-9])', 'i'));
+      if (m) {
+        const at = m.index + (m[0].length - code.length);
+        if (bestAt < 0 || at < bestAt) { best = code; bestAt = at; }
+      }
+    }
+    if (best) return best;
+  }
+
+  // 2) 그 외: 브랜드 접두어·'더'/'올' 접두어 → 연료·구동·배기량·트림·세대 코드 제거 후 차종명만
+  let tokens = s.split(' ').filter(Boolean);
+  while (tokens.length && (CAR_SHORT_BRAND[tokens[0].toUpperCase()] || tokens[0] === '더' || tokens[0] === '올')) tokens.shift();
+  if (tokens.length) tokens[0] = tokens[0].replace(/^(더뉴|올뉴|신형)/, '');
+  const kept = tokens.filter(function (t) {
+    const up = t.toUpperCase();
+    if (CAR_SHORT_DROP[up]) return false;
+    if (/^\d\.\d(T|L)?$/i.test(t)) return false;
+    if (CAR_GEN_CODE_ONLY.indexOf(up) >= 0 || CAR_GEN_CODE_STRIP.indexOf(up) >= 0) return false;
+    return true;
+  });
+  const out = kept.join(' ').trim();
+  return out || s;
+}
+
 // v1.4: 북포항정비 건 중 발신자(sender)가 김동욱을 포함(예: '새한렌트 김동욱 현출')하는 건
 // — 롯데렌트 김동욱 현출 방(분류 롯데렌트)은 해당되지 않는다 (북포항정비 분류일 때만)
 function isKimDongwookIntake(it) {
@@ -2620,7 +2709,7 @@ function catBadgesHtml(it) {
 function cardHtml(it) {
   const telHref = it.phone ? `tel:${phoneDigits(it.phone)}` : '';
   const plate = extractCarPlate(it);
-  const model = extractCarModel(it);
+  const model = shortCarModel(extractCarModel(it));
   const photo = parsePhotoMeta(it);
   const ocrPlate = extractOcrPlate(it);
   const ocrDiff = ocrPlate && plate && ocrPlate !== plate;
