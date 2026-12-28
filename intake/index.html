@@ -1394,6 +1394,9 @@ let pendingDeleteIds = null;   // null 이 아니면 선택한 N건 일괄 삭�
 let pendingPurgeAll = false;   // true 면 휴지통 비우기(전체 영구삭제)
 let suppressClick = false;       // 꾹 누르기 직후 따라오는 click 한 번을 무시
 let suppressClickUntil = 0;
+let selectHistoryPushed = false; // v1.16.5: 선택 모드 진입 시 history.pushState 한 적이 있는지(뒤로가기 → 선택 취소)
+let ignoringPopState = false;    // v1.16.5: 버튼 취소로 history.back() 한 뒤 따라오는 popstate 한 번은 무시
+const openRawIds = new Set();    // v1.16.5: '원문 보기'가 열린 카드 id — 1분 자동 새로고침(renderCards) 뒤에도 열린 상태 유지
 let toastTimer = null;
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_MOVE_PX = 10;
@@ -3155,7 +3158,7 @@ function cardHtml(it) {
             ? '<span class="foot-note">📷 사진수집 탭에서 수정·삭제</span>'
             : '<div><button type="button" class="foot-btn" data-act="edit">수정</button> <button type="button" class="foot-btn del" data-act="delete">삭제</button></div>'}
         </div>
-        <div class="raw-box">${esc(it.raw)}</div>
+        <div class="raw-box${openRawIds.has(String(it.id)) ? ' open' : ''}">${esc(it.raw)}</div>
       </div>
     `;
 }
@@ -3454,14 +3457,39 @@ function enterSelectMode(id, fromLongPress) {
   selectedIds = new Set();
   if (id != null) selectedIds.add(String(id));
   if (fromLongPress) armClickSuppress(450);
+  // v1.16.5: 선택 모드에 들어갈 때 history 항목 1개를 쌓아 두어, 폰 뒤로가기로 선택 모드를 취소할 수 있게 한다
+  if (!selectHistoryPushed) {
+    try {
+      history.pushState({ intakeSelect: true }, '', location.href);
+      selectHistoryPushed = true;
+      ignoringPopState = false;
+    } catch (e) {}
+  }
   updateSelectionUI();
 }
 
-function exitSelectMode() {
+// fromPopstate=true 면 뒤로가기(popstate)로 들어온 것이라 history.back() 을 다시 부르지 않는다
+function exitSelectMode(fromPopstate) {
   selectMode = false;
   selectedIds = new Set();
   updateSelectionUI();
+  if (fromPopstate) {
+    selectHistoryPushed = false;
+    return;
+  }
+  // v1.16.5: 버튼(취소 · 일괄 삭제 완료)으로 닫힌 경우 쌓아 둔 history 항목을 되돌린다
+  if (selectHistoryPushed) {
+    selectHistoryPushed = false;
+    ignoringPopState = true;
+    try { history.back(); } catch (e) { ignoringPopState = false; }
+  }
 }
+
+// v1.16.5: 폰 뒤로가기로 선택 모드 항목에 돌아오면 선택 모드만 취소 (selectMode 가 이미 false 면 아무 일 없음)
+window.addEventListener('popstate', function () {
+  if (ignoringPopState) { ignoringPopState = false; return; }
+  if (selectMode) exitSelectMode(true);
+});
 
 function toggleSelect(id) {
   if (!selectMode || id == null) return;
@@ -3587,7 +3615,11 @@ function bindCardEvents(grid) {
     });
     const rawBtn = card.querySelector('[data-act="toggle-raw"]');
     if (rawBtn) rawBtn.addEventListener('click', () => {
-      card.querySelector('.raw-box').classList.toggle('open');
+      const rawBox = card.querySelector('.raw-box');
+      if (!rawBox) return;
+      const open = rawBox.classList.toggle('open');
+      // v1.16.5: 열림 상태를 기억해 renderCards() 재렌더 뒤에도 .open 유지
+      if (open) openRawIds.add(String(id)); else openRawIds.delete(String(id));
     });
     const editBtn = card.querySelector('[data-act="edit"]');
     if (editBtn) editBtn.addEventListener('click', () => openEdit(id));
