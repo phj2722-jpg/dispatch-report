@@ -40,6 +40,9 @@
     --done-bg: #059669;         --done-bd: #059669;      --done-tx: #FFFFFF;
     --done-cnt: #059669;
     --todo-bd: #94A3B8;         --todo-tx: #334155;
+    /* v1.16.6: 정산완료 2단계 토글 — 정산됨은 로얄 블루 단색 · [정산수] 카운터 */
+    --settled-bg: #2563EB;      --settled-tx: #FFFFFF;
+    --settled-cnt: #2563EB;
     --shadow: 0 2px 10px rgba(24, 27, 32, 0.06);
   }
   @media (prefers-color-scheme: dark) {
@@ -72,6 +75,8 @@
       --done-bg: #059669;         --done-bd: #059669;      --done-tx: #FFFFFF;
       --done-cnt: #34D399;
       --todo-bd: #475569;         --todo-tx: #E2E8F0;
+      --settled-bg: #2563EB;      --settled-tx: #FFFFFF;
+      --settled-cnt: #60A5FA;
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
     }
   }
@@ -203,6 +208,13 @@
   /* v1.16.4: 완료 건수가 1건 이상인 업체만 숫자 옆에 (완료수) 초록색으로 */
   .stat-pill .num .done-cnt {
     color: var(--done-cnt);
+    font-size: 12.5px;
+    font-weight: 800;
+    margin-left: 1px;
+  }
+  /* v1.16.6: 정산 건수가 1건 이상인 업체만 숫자 옆에 [정산수] 로얄 블루 — 굵기·크기는 (완료수)와 동일 */
+  .stat-pill .num .settled-cnt {
+    color: var(--settled-cnt);
     font-size: 12.5px;
     font-weight: 800;
     margin-left: 1px;
@@ -540,7 +552,8 @@
     white-space: nowrap;
   }
   /* v1.16.4: 입고완료 / 배차완료 / 완료 1탭 토글 — 미완료는 흰 배경+연한 테두리, 완료는 에메랄드 단색+흰 글씨 */
-  .done-btn {
+  /* v1.16.6: 정산완료(.settle-btn)는 .done-btn 과 크기·모서리·글씨 굵기가 같다 — 미정산은 흰 배경+연한 테두리, 정산됨은 로얄 블루 단색+흰 글씨 */
+  .done-btn, .settle-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -560,11 +573,16 @@
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
   }
-  .done-btn:active { transform: scale(0.96); }
+  .done-btn:active, .settle-btn:active { transform: scale(0.96); }
   .done-btn.done {
     background: var(--done-bg);
     border-color: var(--done-bd);
     color: var(--done-tx);
+  }
+  .settle-btn.settled {
+    background: var(--settled-bg);
+    border-color: var(--settled-bg);
+    color: var(--settled-tx);
   }
   /* v1.4: 북포항정비 + 발신자 김동욱 입고 전용 배지 — 분류 배지보다 확실히 작게 */
   .badge.kim-badge {
@@ -1405,6 +1423,9 @@ const APP_PERM_KEY = 'intake_app_perm_ids_v1';
 // v1.16.4: 입고완료·배차완료·완료 토글 상태 — 완료 키 → 완료 시각(ms), 별도 localStorage 키
 const DONE_KEY = 'intake_done_v1';
 let doneState = {};
+// v1.16.6: 정산완료 토글 상태 — 완료 키(intakeDoneKeys) → 정산 시각(ms), 별도 localStorage 키
+const SETTLED_KEY = 'intake_settled_v1';
+let settledState = {};
 let appDeletedItems = [];          // 앱 저장소(_appLocalOnly) 건의 웹 휴지통
 let appPermDeletedIds = new Set(); // 앱 저장소 건 영구삭제(웹에서 영구 숨김)
 let activeFilter = '전체';
@@ -2763,6 +2784,7 @@ function toggleItemDone(it) {
   if (isItemDone(it)) {
     for (let i = 0; i < keys.length; i++) delete doneState[keys[i]];
     saveDoneState();
+    setItemSettled(it, false);   // v1.16.6: 완료 해제 시 정산도 함께 해제 (실수로 다시 완료했을 때 옛 정산이 살아나지 않게)
     return false;
   }
   const stamp = Date.now();
@@ -2775,6 +2797,67 @@ function doneBtnHtml(it) {
   const label = intakeDoneLabel(it);
   const done = isItemDone(it);
   return `<button type="button" class="done-btn${done ? ' done' : ''}" data-act="toggle-done" aria-pressed="${done ? 'true' : 'false'}">${done ? '✓ ' : ''}${esc(label)}</button>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+//  v1.16.6: 카드 '정산완료' 2단계 토글 상태 (localStorage: intake_settled_v1)
+//  · 완료(intake_done_v1) 키와 같은 intakeDoneKeys(it) 를 그대로 쓴다 — gs-… / appLoc-… / it-… / _localId 병합 카드 모두 일관.
+//  · 완료된 카드(isItemDone)에서만 버튼이 보이고, 정산된 카드(isItemSettled)에서만 ✓ · 로얄 블루.
+// ─────────────────────────────────────────────────────────────
+function isItemSettled(it) {
+  const keys = intakeDoneKeys(it);
+  for (let i = 0; i < keys.length; i++) {
+    if (Object.prototype.hasOwnProperty.call(settledState, keys[i])) return true;
+  }
+  return false;
+}
+
+function loadSettledState() {
+  try {
+    const raw = localStorage.getItem(SETTLED_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    settledState = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (e) { settledState = {}; }
+}
+
+function saveSettledState() {
+  try { localStorage.setItem(SETTLED_KEY, JSON.stringify(settledState)); } catch (e) {}
+}
+
+// 정산 상태를 val(true/false)로 설정하고 최종 상태를 돌려준다. true 는 완료된 건에만 · 이미 정산된 건이면 시각을 유지한다.
+function setItemSettled(it, val) {
+  const keys = intakeDoneKeys(it);
+  if (!keys.length) return false;
+  if (val) {
+    if (!isItemDone(it)) return false;   // 정산은 완료된 건에만
+    if (isItemSettled(it)) return true;
+    const stamp = Date.now();
+    for (let i = 0; i < keys.length; i++) settledState[keys[i]] = stamp;
+    saveSettledState();
+    return true;
+  }
+  let removed = false;
+  for (let i = 0; i < keys.length; i++) {
+    if (Object.prototype.hasOwnProperty.call(settledState, keys[i])) {
+      delete settledState[keys[i]];
+      removed = true;
+    }
+  }
+  if (removed) saveSettledState();
+  return false;
+}
+
+// 완료된 건에서만 정산 상태를 토글한다 (미완료면 아무 일도 없이 false)
+function toggleItemSettled(it) {
+  if (!it || !isItemDone(it)) return false;
+  return setItemSettled(it, !isItemSettled(it));
+}
+
+// 완료된 카드에만 완료 버튼 바로 아래 '정산완료' 버튼을 그린다 (미완료면 빈 문자열)
+function settleBtnHtml(it) {
+  if (!isItemDone(it)) return '';
+  const settled = isItemSettled(it);
+  return `<button type="button" class="settle-btn${settled ? ' settled' : ''}" data-act="toggle-settle" aria-pressed="${settled ? 'true' : 'false'}">${settled ? '✓ ' : ''}정산완료</button>`;
 }
 
 function renderStats() {
@@ -2796,6 +2879,16 @@ function renderStats() {
     const cats = resolveCategories(it);
     if (!cats.length) doneCounts[UNCATEGORIZED] += 1;
     for (const c of cats) doneCounts[c] += 1;
+  }
+  // v1.16.6: 현재 선택된 기간(월) 기준 업체별 정산 건수 — 완료이면서 정산된 건만 (정합성: [K] ≤ (M))
+  const settledCounts = {};
+  settledCounts[UNCATEGORIZED] = 0;
+  for (const c of CATEGORIES) settledCounts[c] = 0;
+  for (const it of all) {
+    if (!isItemDone(it) || !isItemSettled(it)) continue;
+    const cats = resolveCategories(it);
+    if (!cats.length) settledCounts[UNCATEGORIZED] += 1;
+    for (const c of cats) settledCounts[c] += 1;
   }
   // v1.4: 북포항정비 안에서 본인 / 김동욱(발신자에 김동욱) 분리 건수
   let bukpoTotal = 0, kimCount = 0;
@@ -2822,7 +2915,7 @@ function renderStats() {
     return `
     <button type="button" class="stat-pill ${pillCls(k)} ${activeFilter === k ? 'active' : ''}" data-filter="${esc(k)}">
       <div class="label">${dot}<span class="lbl-txt">${esc(k)}</span></div>
-      <div class="num">${counts[k] || 0}${doneCounts[k] > 0 ? `<span class="done-cnt">(${doneCounts[k]})</span>` : ''}</div>
+      <div class="num">${counts[k] || 0}${doneCounts[k] > 0 ? `<span class="done-cnt">(${doneCounts[k]})</span>` : ''}${settledCounts[k] > 0 ? `<span class="settled-cnt">[${settledCounts[k]}]</span>` : ''}</div>
       ${sub}
     </button>
   `;
@@ -3134,6 +3227,7 @@ function cardHtml(it) {
           <div class="card-side">
             ${catBadgesHtml(it)}
             ${doneBtnHtml(it)}
+            ${settleBtnHtml(it)}
             ${kim ? '<span class="badge kim-badge">👤 김동욱</span>' : ''}
           </div>
         </div>
@@ -3599,6 +3693,23 @@ function bindCardEvents(grid) {
         openEdit(id);
       });
     });
+    // v1.16.6: 정산완료 토글 — 완료된 카드에서만 정산 상태를 바꾸고 버튼·상단 3(2)[1] 카운터를 즉시 갱신 (카드 다시 그리지 않음)
+    const bindSettleBtn = (btn, cardEl, cardId) => {
+      if (!btn) return;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        const target = getAllItems().find(x => String(x.id) === String(cardId));
+        if (!target || !isItemDone(target)) return;
+        toggleItemSettled(target);
+        const settled = isItemSettled(target);
+        btn.classList.toggle('settled', settled);
+        btn.setAttribute('aria-pressed', settled ? 'true' : 'false');
+        btn.textContent = (settled ? '✓ ' : '') + '정산완료';
+        renderStats();
+      });
+    };
+    bindSettleBtn(card.querySelector('[data-act="toggle-settle"]'), card, id);
     // v1.16.4: 입고완료 / 배차완료 / 완료 토글 — 버튼과 상단 N(M) 카운터를 즉시 갱신 (카드 다시 그리지 않음)
     const doneBtn = card.querySelector('[data-act="toggle-done"]');
     if (doneBtn) doneBtn.addEventListener('click', (ev) => {
@@ -3611,6 +3722,22 @@ function bindCardEvents(grid) {
       doneBtn.classList.toggle('done', done);
       doneBtn.setAttribute('aria-pressed', done ? 'true' : 'false');
       doneBtn.textContent = (done ? '✓ ' : '') + intakeDoneLabel(target);
+      // v1.16.6: 완료로 바뀌면 바로 아래에 '정산완료' 버튼을 넣고, 해제로 바뀌면 뺀다 (완료 해제 시 정산 상태도 toggleItemDone 이 함께 해제)
+      if (done) {
+        if (!card.querySelector('[data-act="toggle-settle"]')) {
+          const sb = document.createElement('button');
+          sb.type = 'button';
+          sb.className = 'settle-btn';
+          sb.setAttribute('data-act', 'toggle-settle');
+          sb.setAttribute('aria-pressed', 'false');
+          sb.textContent = '정산완료';
+          doneBtn.parentNode.insertBefore(sb, doneBtn.nextSibling);
+          bindSettleBtn(sb, card, id);
+        }
+      } else {
+        const sb = card.querySelector('[data-act="toggle-settle"]');
+        if (sb && sb.parentNode) sb.parentNode.removeChild(sb);
+      }
       renderStats();
     });
     const rawBtn = card.querySelector('[data-act="toggle-raw"]');
@@ -4105,6 +4232,7 @@ if (recheckApprBtn) {
 }
 
 loadDoneState();
+loadSettledState();
 loadTrash();
 loadAppTrash();
 loadItems();
