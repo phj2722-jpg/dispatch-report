@@ -876,8 +876,14 @@
   }
   /* v1.16.7: '차량번호' 한 줄 보기 — 차종 pill · 차량번호 pill · 정비소/렌트 배지 · 입고완료/배차완료 토글 4요소만
      한 줄에(줄바꿈·잘림·겹침 없이) 들어가게 한다. 한 줄을 누르면 기존 전체 카드(cardHtml)로 펼쳐진다. */
+  /* v1.16.8: 세로줄 칼정렬 — 차종·번호판·배지·완료버튼 4열의 폭을 고정해 모든 행의 x좌표를 0~1px 안으로 맞춘다.
+     · 차종 pill(없으면 같은 폭의 투명 .plate-model-spacer) · 번호판 pill 고정폭 · 오른쪽 배지·완료버튼은 우측 끝 고정(둘 다 고정폭) */
   .cards-grid.plate-view { gap: 8px; }
   .plate-row.card {
+    --pr-model-w: 66px;
+    --pr-plate-w: 90px;
+    --pr-cat-w: 66px;
+    --pr-done-w: 74px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -896,11 +902,12 @@
     flex: 1 1 auto;
     overflow: hidden;
   }
-  .plate-model {
+  .plate-model,
+  .plate-model-spacer {
     display: inline-block;
-    flex: 0 1 auto;
+    flex: 0 0 var(--pr-model-w);
+    width: var(--pr-model-w);
     min-width: 0;
-    max-width: 100%;
     font-size: 12.5px;
     font-weight: 800;
     letter-spacing: -0.01em;
@@ -908,17 +915,26 @@
     background: var(--accent-soft);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 3px 8px;
+    padding: 3px 7px;
     line-height: 1.25;
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .plate-model-spacer {
+    background: transparent;
+    border-color: transparent;
+    visibility: hidden;
+    pointer-events: none;
   }
   .plate-num {
     position: relative;
     display: inline-flex;
     align-items: center;
-    flex: 0 0 auto;
+    justify-content: center;
+    flex: 0 0 var(--pr-plate-w);
+    width: var(--pr-plate-w);
     font-size: 15px;
     font-weight: 900;
     letter-spacing: 0.01em;
@@ -926,7 +942,7 @@
     background: #FFFFFF;
     border: 1.5px solid #1E293B;
     border-radius: 6px;
-    padding: 2px 9px;
+    padding: 2px 8px;
     line-height: 1.22;
     white-space: nowrap;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
@@ -959,29 +975,40 @@
   .plate-row-side {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 5px;
     flex: 0 0 auto;
+    margin-left: auto;
     white-space: nowrap;
   }
   .plate-cat {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--pr-cat-w);
+    width: var(--pr-cat-w);
     border-radius: 999px;
-    padding: 4px 8px;
-    font-size: 11.5px;
+    padding: 4px 7px;
+    font-size: 11px;
     font-weight: 800;
     line-height: 1.15;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .plate-cat.cat-none { background: var(--slate-bg); color: var(--slate-tx); font-weight: 700; }
   .plate-row .done-btn {
+    flex: 0 0 var(--pr-done-w);
+    width: var(--pr-done-w);
     min-height: 27px;
-    padding: 4px 8px;
+    padding: 4px 0;
     font-size: 12px;
     border-radius: 9px;
   }
   /* 선택 모드에서 한 줄 카드 체크 위치·여백 (좁은 화면에서도 4요소 한 줄 유지) */
   #cardsGrid.selecting .plate-row.card { padding-left: 32px; }
+  /* 선택 + 체크된 행은 테두리가 1px→2px로 두꺼워지므로 좌우 여백을 1px씩 줄여 4열 x좌표를 다른 행과 똑같이 유지 */
+  #cardsGrid.selecting .plate-row.card.sel-checked { padding-left: 31px; padding-right: 10px; }
   #cardsGrid.selecting .plate-row .card-check {
     left: 7px;
     top: 50%;
@@ -991,14 +1018,16 @@
     font-size: 12px;
   }
   @media (max-width: 380px) {
-    .plate-row.card { padding: 8px 9px; gap: 4px; }
+    .plate-row.card { --pr-model-w: 56px; --pr-plate-w: 80px; --pr-cat-w: 66px; --pr-done-w: 72px; padding: 8px 9px; gap: 4px; }
     .plate-row-main { gap: 4px; }
-    .plate-model { font-size: 12px; padding: 3px 6px; }
-    .plate-num { font-size: 14px; padding: 2px 8px; }
+    .plate-model,
+    .plate-model-spacer { font-size: 11.5px; padding: 3px 5px; }
+    .plate-num { font-size: 14px; padding: 2px 7px; }
     .plate-row-side { gap: 4px; }
     .plate-cat { padding: 4px 7px; font-size: 11px; }
-    .plate-row .done-btn { padding: 4px 7px; font-size: 11.5px; }
+    .plate-row .done-btn { padding: 4px 0; font-size: 11px; }
     #cardsGrid.selecting .plate-row.card { padding-left: 30px; }
+    #cardsGrid.selecting .plate-row.card.sel-checked { padding-left: 29px; padding-right: 8px; }
   }
   .foot-left { display: flex; align-items: center; gap: 2px; }
   .badge.photo-badge.collected { background: var(--green-bg); color: var(--green-tx); border-color: transparent; }
@@ -3339,7 +3368,7 @@ function plateRowHtml(it) {
       <div class="card plate-row" data-id="${esc(it.id)}" aria-expanded="false">
         <span class="card-check" aria-hidden="true"></span>
         <div class="plate-row-main">
-          ${model ? `<span class="plate-model">${esc(model)}</span>` : ''}
+          ${model ? `<span class="plate-model">${esc(model)}</span>` : '<span class="plate-model-spacer" aria-hidden="true"></span>'}
           ${plate ? `<span class="plate-num">${esc(plate)}</span>` : '<span class="plate-num unknown">미확인</span>'}
         </div>
         <div class="plate-row-side">
@@ -3842,8 +3871,9 @@ function bindCardEvents(grid) {
       doneBtn.setAttribute('aria-pressed', done ? 'true' : 'false');
       doneBtn.textContent = (done ? '✓ ' : '') + intakeDoneLabel(target);
       // v1.16.6: 완료로 바뀌면 바로 아래에 '정산완료' 버튼을 넣고, 해제로 바뀌면 뺀다 (완료 해제 시 정산 상태도 toggleItemDone 이 함께 해제)
+      // v1.16.8: 한 줄 보기(.plate-row)는 차종·번호판·배지·완료버튼 4요소만 유지 — 정산완료 버튼은 펼친 전체 카드에서만 넣는다
       if (done) {
-        if (!card.querySelector('[data-act="toggle-settle"]')) {
+        if (!card.classList.contains('plate-row') && !card.querySelector('[data-act="toggle-settle"]')) {
           const sb = document.createElement('button');
           sb.type = 'button';
           sb.className = 'settle-btn';
