@@ -36,6 +36,10 @@
     --cat-lotte-bg: #FFE4E6;    --cat-lotte-tx: #BE123C;
     /* 김동욱 입고(북포항정비) 전용 — 틸 계열로 다른 태그와 구분 */
     --kim-bg: #CCFBF1;          --kim-tx: #0F766E;       --kim-border: #5EEAD4;
+    /* v1.16.4: 카드 완료 토글 버튼(미완료/완료) · 상단 (완료수) 카운터 — 승인 시안 실측 색 */
+    --done-bg: #059669;         --done-bd: #059669;      --done-tx: #FFFFFF;
+    --done-cnt: #059669;
+    --todo-bd: #94A3B8;         --todo-tx: #334155;
     --shadow: 0 2px 10px rgba(24, 27, 32, 0.06);
   }
   @media (prefers-color-scheme: dark) {
@@ -65,6 +69,9 @@
       --cat-hanjin-bg: rgba(249, 115, 22, 0.26);   --cat-hanjin-tx: #FDBA74;
       --cat-lotte-bg: rgba(244, 63, 94, 0.26);     --cat-lotte-tx: #FDA4AF;
       --kim-bg: rgba(20, 184, 166, 0.22);            --kim-tx: #5EEAD4;       --kim-border: rgba(45, 212, 191, 0.45);
+      --done-bg: #059669;         --done-bd: #059669;      --done-tx: #FFFFFF;
+      --done-cnt: #34D399;
+      --todo-bd: #475569;         --todo-tx: #E2E8F0;
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
     }
   }
@@ -192,6 +199,13 @@
     margin-top: 1px;
     font-family: 'JetBrains Mono', monospace;
     line-height: 1.15;
+  }
+  /* v1.16.4: 완료 건수가 1건 이상인 업체만 숫자 옆에 (완료수) 초록색으로 */
+  .stat-pill .num .done-cnt {
+    color: var(--done-cnt);
+    font-size: 12.5px;
+    font-weight: 800;
+    margin-left: 1px;
   }
   /* v1.4: 북포항정비 카드 안 본인/김동욱 분리 건수 */
   .stat-pill .stat-sub {
@@ -515,15 +529,42 @@
   .badge.fault { background: var(--amber-bg); color: var(--amber-tx); border-color: transparent; }
   /* 렌트(한진렌트·롯데렌트) 카드 전용 — 견인 배지 옆 '📍 입고지 정비소' 배지 */
   .badge.dest-badge { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 800; white-space: nowrap; }
-  /* 카드 우측 스택: 분류 배지(🔧 북포항정비) 바로 아래에 👤 김동욱 배지를 우측 정렬로 */
+  /* 카드 우측 스택: 분류 배지(🔧 북포항정비) 바로 아래에 완료 토글 버튼(v1.16.4) · 👤 김동욱 배지를 우측 끝 정렬로 */
   .card-side {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
+    gap: 6px;
     flex: 0 0 auto;
     flex-shrink: 0;
     white-space: nowrap;
+  }
+  /* v1.16.4: 입고완료 / 배차완료 / 완료 1탭 토글 — 미완료는 흰 배경+연한 테두리, 완료는 에메랄드 단색+흰 글씨 */
+  .done-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-height: 27px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: 1.5px solid var(--todo-bd);
+    background: var(--surface);
+    color: var(--todo-tx);
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: inherit;
+    line-height: 1.15;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .done-btn:active { transform: scale(0.96); }
+  .done-btn.done {
+    background: var(--done-bg);
+    border-color: var(--done-bd);
+    color: var(--done-tx);
   }
   /* v1.4: 북포항정비 + 발신자 김동욱 입고 전용 배지 — 분류 배지보다 확실히 작게 */
   .badge.kim-badge {
@@ -1358,6 +1399,9 @@ const LONG_PRESS_MS = 500;
 const LONG_PRESS_MOVE_PX = 10;
 const APP_TRASH_KEY = 'intake_app_trash_v1';
 const APP_PERM_KEY = 'intake_app_perm_ids_v1';
+// v1.16.4: 입고완료·배차완료·완료 토글 상태 — 완료 키 → 완료 시각(ms), 별도 localStorage 키
+const DONE_KEY = 'intake_done_v1';
+let doneState = {};
 let appDeletedItems = [];          // 앱 저장소(_appLocalOnly) 건의 웹 휴지통
 let appPermDeletedIds = new Set(); // 앱 저장소 건 영구삭제(웹에서 영구 숨김)
 let activeFilter = '전체';
@@ -2645,6 +2689,91 @@ function renderKimFilterBar(bukpoTotal, meCount, kimCount) {
   });
 }
 
+// ─────────────────────────────────────────────────────────────
+//  v1.16.4: 카드 '입고완료 / 배차완료 / 완료' 1탭 토글 상태 (localStorage: intake_done_v1)
+//  · 시트 행 id(gs-…) · 앱 저장소 항목 키 · 로컬 it-… id 를 그대로 고유 키('id:' + id)로 쓴다.
+//  · id 가 없는 건만 (분류|날짜|차량번호|차주명|연락처) 조합('k:' + …)으로 대신한다.
+//  · 시트 행과 앱 저장소 건이 합쳐진 카드(_localId)는 둘 중 하나만 완료여도 완료로 본다.
+// ─────────────────────────────────────────────────────────────
+function intakeDoneFallbackKey(it) {
+  if (!it) return '';
+  const cats = resolveCategories(it).join(',') || UNCATEGORIZED;
+  const date = String(it.createdAt || it.timestamp || '').trim();
+  const plate = normalizePlateText(extractCarPlate(it));
+  const name = String(it.name || '미확인').trim();
+  const phone = phoneDigits(it.phone);
+  if (!date && !plate && !phone) return '';
+  return 'k:' + [cats, date, plate, name, phone].join('|');
+}
+
+function intakeDoneKeys(it) {
+  if (!it) return [];
+  const keys = [];
+  const add = function (k) {
+    if (k && keys.indexOf(k) < 0) keys.push(k);
+  };
+  const id = String(it.id == null ? '' : it.id).trim();
+  if (id) add('id:' + id);
+  const localId = String(it._localId == null ? '' : it._localId).trim();
+  if (localId) add('id:' + localId);
+  if (!keys.length) add(intakeDoneFallbackKey(it));
+  return keys;
+}
+
+function intakeDoneKey(it) {
+  const keys = intakeDoneKeys(it);
+  return keys.length ? keys[0] : '';
+}
+
+function isItemDone(it) {
+  const keys = intakeDoneKeys(it);
+  for (let i = 0; i < keys.length; i++) {
+    if (Object.prototype.hasOwnProperty.call(doneState, keys[i])) return true;
+  }
+  return false;
+}
+
+// 정비소 3곳 → 입고완료 · 렌트 2곳 → 배차완료 · 기타/미분류 → 완료
+function intakeDoneLabel(it) {
+  const cats = resolveCategories(it || {});
+  if (cats.some(function (c) { return CATEGORY_KIND[c] === 'shop'; })) return '입고완료';
+  if (cats.some(function (c) { return CATEGORY_KIND[c] === 'rent'; })) return '배차완료';
+  return '완료';
+}
+
+function loadDoneState() {
+  try {
+    const raw = localStorage.getItem(DONE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    doneState = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (e) { doneState = {}; }
+}
+
+function saveDoneState() {
+  try { localStorage.setItem(DONE_KEY, JSON.stringify(doneState)); } catch (e) {}
+}
+
+// 토글 결과(완료가 되면 true, 해제되면 false)를 돌려준다
+function toggleItemDone(it) {
+  const keys = intakeDoneKeys(it);
+  if (!keys.length) return false;
+  if (isItemDone(it)) {
+    for (let i = 0; i < keys.length; i++) delete doneState[keys[i]];
+    saveDoneState();
+    return false;
+  }
+  const stamp = Date.now();
+  for (let i = 0; i < keys.length; i++) doneState[keys[i]] = stamp;
+  saveDoneState();
+  return true;
+}
+
+function doneBtnHtml(it) {
+  const label = intakeDoneLabel(it);
+  const done = isItemDone(it);
+  return `<button type="button" class="done-btn${done ? ' done' : ''}" data-act="toggle-done" aria-pressed="${done ? 'true' : 'false'}">${done ? '✓ ' : ''}${esc(label)}</button>`;
+}
+
 function renderStats() {
   const all = monthScopedItems();
   const counts = { '전체': all.length };
@@ -2654,6 +2783,16 @@ function renderStats() {
     const cats = resolveCategories(it);
     if (!cats.length) counts[UNCATEGORIZED] += 1;
     for (const c of cats) counts[c] += 1;
+  }
+  // v1.16.4: 현재 선택된 기간(월) 기준 업체별 완료 건수 — 1건 이상이면 숫자 옆에 (완료수)
+  const doneCounts = {};
+  doneCounts[UNCATEGORIZED] = 0;
+  for (const c of CATEGORIES) doneCounts[c] = 0;
+  for (const it of all) {
+    if (!isItemDone(it)) continue;
+    const cats = resolveCategories(it);
+    if (!cats.length) doneCounts[UNCATEGORIZED] += 1;
+    for (const c of cats) doneCounts[c] += 1;
   }
   // v1.4: 북포항정비 안에서 본인 / 김동욱(발신자에 김동욱) 분리 건수
   let bukpoTotal = 0, kimCount = 0;
@@ -2680,7 +2819,7 @@ function renderStats() {
     return `
     <button type="button" class="stat-pill ${pillCls(k)} ${activeFilter === k ? 'active' : ''}" data-filter="${esc(k)}">
       <div class="label">${dot}<span class="lbl-txt">${esc(k)}</span></div>
-      <div class="num">${counts[k] || 0}</div>
+      <div class="num">${counts[k] || 0}${doneCounts[k] > 0 ? `<span class="done-cnt">(${doneCounts[k]})</span>` : ''}</div>
       ${sub}
     </button>
   `;
@@ -2991,6 +3130,7 @@ function cardHtml(it) {
           </div>
           <div class="card-side">
             ${catBadgesHtml(it)}
+            ${doneBtnHtml(it)}
             ${kim ? '<span class="badge kim-badge">👤 김동욱</span>' : ''}
           </div>
         </div>
@@ -3430,6 +3570,20 @@ function bindCardEvents(grid) {
         ev.stopPropagation();
         openEdit(id);
       });
+    });
+    // v1.16.4: 입고완료 / 배차완료 / 완료 토글 — 버튼과 상단 N(M) 카운터를 즉시 갱신 (카드 다시 그리지 않음)
+    const doneBtn = card.querySelector('[data-act="toggle-done"]');
+    if (doneBtn) doneBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+      const target = getAllItems().find(x => String(x.id) === String(id));
+      if (!target) return;
+      toggleItemDone(target);
+      const done = isItemDone(target);
+      doneBtn.classList.toggle('done', done);
+      doneBtn.setAttribute('aria-pressed', done ? 'true' : 'false');
+      doneBtn.textContent = (done ? '✓ ' : '') + intakeDoneLabel(target);
+      renderStats();
     });
     const rawBtn = card.querySelector('[data-act="toggle-raw"]');
     if (rawBtn) rawBtn.addEventListener('click', () => {
@@ -3918,6 +4072,7 @@ if (recheckApprBtn) {
   recheckApprBtn.addEventListener('click', () => syncFromSheet(true));
 }
 
+loadDoneState();
 loadTrash();
 loadAppTrash();
 loadItems();
