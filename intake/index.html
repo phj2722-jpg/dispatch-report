@@ -622,20 +622,12 @@
     color: var(--muted);
     font-family: 'JetBrains Mono', monospace;
   }
-  /* v1.4.2: 📜 스크롤 캡처는 주요 배지 줄(.badges)에서 빼고 시간 옆 작은 보조 텍스트로 */
   .info-left {
     display: inline-flex;
     align-items: center;
     gap: 5px;
     flex-wrap: wrap;
     min-width: 0;
-  }
-  .scroll-note {
-    font-size: 11px;
-    line-height: 1.3;
-    color: var(--muted);
-    font-weight: 600;
-    letter-spacing: -0.01em;
   }
   .card-foot {
     display: flex;
@@ -882,32 +874,65 @@
     color: #fff;
     box-shadow: 0 1px 3px rgba(24, 27, 32, 0.18);
   }
-  .plate-group { display: flex; flex-direction: column; gap: 8px; }
-  .plate-group-head {
+  /* v1.16.7: '차량번호' 한 줄 보기 — 차종 pill · 차량번호 pill · 정비소/렌트 배지 · 입고완료/배차완료 토글 4요소만
+     한 줄에(줄바꿈·잘림·겹침 없이) 들어가게 한다. 한 줄을 누르면 기존 전체 카드(cardHtml)로 펼쳐진다. */
+  .cards-grid.plate-view { gap: 8px; }
+  .plate-row.card {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 6px;
-    flex-wrap: wrap;
-    margin-top: 6px;
-    padding: 2px 2px 0;
+    flex-wrap: nowrap;
+    padding: 9px 11px;
+    border-radius: 13px;
+    min-width: 0;
+    cursor: pointer;
   }
-  .plate-tag {
+  .plate-row-main {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+  .plate-model {
+    display: inline-block;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px 8px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .plate-num {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    flex: 0 0 auto;
     font-size: 15px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
+    font-weight: 900;
+    letter-spacing: 0.01em;
     color: #111827;
     background: #FFFFFF;
     border: 1.5px solid #1E293B;
     border-radius: 6px;
-    padding: 3px 11px;
+    padding: 2px 9px;
+    line-height: 1.22;
+    white-space: nowrap;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
   }
-  .plate-tag::before,
-  .plate-tag::after {
+  .plate-num::before,
+  .plate-num::after {
     content: '';
     position: absolute;
     top: 50%;
@@ -918,27 +943,64 @@
     transform: translateY(-50%);
     pointer-events: none;
   }
-  .plate-tag::before { left: 4px; }
-  .plate-tag::after { right: 4px; }
-  .plate-tag.unknown {
+  .plate-num::before { left: 3px; }
+  .plate-num::after { right: 3px; }
+  .plate-num.unknown {
     background: var(--slate-bg);
     color: var(--slate-tx);
     border-color: transparent;
-    font-size: 13px;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 4px 9px;
     box-shadow: none;
   }
-  .plate-tag.unknown::before,
-  .plate-tag.unknown::after { content: none; }
-  .plate-count {
+  .plate-num.unknown::before,
+  .plate-num.unknown::after { content: none; }
+  .plate-row-side {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .plate-cat {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 4px 8px;
     font-size: 11.5px;
     font-weight: 800;
-    color: var(--blue-tx);
-    background: var(--blue-bg);
-    border-radius: 999px;
-    padding: 3px 8px;
+    line-height: 1.15;
+    white-space: nowrap;
   }
-  .plate-mini { font-size: 11.5px; font-weight: 700; color: var(--muted); }
-  .plate-group .cards-grid { gap: 8px; }
+  .plate-cat.cat-none { background: var(--slate-bg); color: var(--slate-tx); font-weight: 700; }
+  .plate-row .done-btn {
+    min-height: 27px;
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: 9px;
+  }
+  /* 선택 모드에서 한 줄 카드 체크 위치·여백 (좁은 화면에서도 4요소 한 줄 유지) */
+  #cardsGrid.selecting .plate-row.card { padding-left: 32px; }
+  #cardsGrid.selecting .plate-row .card-check {
+    left: 7px;
+    top: 50%;
+    margin-top: -10px;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+  @media (max-width: 380px) {
+    .plate-row.card { padding: 8px 9px; gap: 4px; }
+    .plate-row-main { gap: 4px; }
+    .plate-model { font-size: 12px; padding: 3px 6px; }
+    .plate-num { font-size: 14px; padding: 2px 8px; }
+    .plate-row-side { gap: 4px; }
+    .plate-cat { padding: 4px 7px; font-size: 11px; }
+    .plate-row .done-btn { padding: 4px 7px; font-size: 11.5px; }
+    #cardsGrid.selecting .plate-row.card { padding-left: 30px; }
+  }
+  .foot-left { display: flex; align-items: center; gap: 2px; }
   .badge.photo-badge.collected { background: var(--green-bg); color: var(--green-tx); border-color: transparent; }
   .badge.photo-badge.waiting { background: var(--amber-bg); color: var(--amber-tx); border-color: transparent; }
   .badge.photo-badge.missing { background: var(--red-bg); color: var(--red-tx); border-color: transparent; }
@@ -1116,7 +1178,7 @@
     <div class="view-bar" id="viewBar">
       <div class="view-toggle" id="viewToggle">
         <button type="button" class="vt-btn active" id="viewTimeBtn" data-view="time">🕒 시간순</button>
-        <button type="button" class="vt-btn" id="viewPlateBtn" data-view="plate">🚗 차량번호별</button>
+        <button type="button" class="vt-btn" id="viewPlateBtn" data-view="plate">🚗 차량번호</button>
       </div>
       <!-- v1.16: 조용한 작은 '선택' 버튼 — 선택 모드 ON이면 아래 액션 바로 전환 -->
       <button type="button" class="sel-start-btn" id="selStartBtn">선택</button>
@@ -1415,6 +1477,8 @@ let suppressClickUntil = 0;
 let selectHistoryPushed = false; // v1.16.5: 선택 모드 진입 시 history.pushState 한 적이 있는지(뒤로가기 → 선택 취소)
 let ignoringPopState = false;    // v1.16.5: 버튼 취소로 history.back() 한 뒤 따라오는 popstate 한 번은 무시
 const openRawIds = new Set();    // v1.16.5: '원문 보기'가 열린 카드 id — 1분 자동 새로고침(renderCards) 뒤에도 열린 상태 유지
+// v1.16.7: '차량번호' 한 줄 보기에서 펼친 카드 id — 1분 자동 새로고침(renderCards) 뒤에도 열린 상태 유지
+const expandedPlateIds = new Set();
 let toastTimer = null;
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_MOVE_PX = 10;
@@ -1428,7 +1492,8 @@ const SETTLED_KEY = 'intake_settled_v1';
 let settledState = {};
 let appDeletedItems = [];          // 앱 저장소(_appLocalOnly) 건의 웹 휴지통
 let appPermDeletedIds = new Set(); // 앱 저장소 건 영구삭제(웹에서 영구 숨김)
-let activeFilter = '전체';
+// v1.16.7: 상단 정비소·렌트 카드 다중 선택 — 빈 Set 이면 전체 보기, 누를 때마다 추가/제거(토글)
+let activeFilters = new Set();
 let searchQuery = '';
 // v1.4: 북포항정비 안에서 전체 / 본인 / 김동욱 1탭 필터
 let kimFilter = 'all';
@@ -2690,7 +2755,7 @@ function renderKimFilterBar(bukpoTotal, meCount, kimCount) {
   const bar = document.getElementById('kimFilterBar');
   if (!bar) return;
   // v1.4.2: 🔧 북포항정비 통계 카드를 활성화했을 때만 노출 — 다른 분류·전체 상태에서는 완전히 숨김
-  if (activeFilter !== '북포항정비' || bukpoTotal <= 0) {
+  if (!activeFilters.has('북포항정비') || bukpoTotal <= 0) {
     bar.hidden = true;
     kimFilter = 'all';
     return;
@@ -2704,9 +2769,9 @@ function renderKimFilterBar(bukpoTotal, meCount, kimCount) {
   if (cMe) cMe.textContent = '본인 ' + meCount;
   if (cKim) cKim.textContent = '👤 김동욱 ' + kimCount;
   bar.querySelectorAll('.kim-chip').forEach(function (btn) {
-    btn.classList.toggle('active', activeFilter === '북포항정비' && btn.dataset.kf === kimFilter);
+    btn.classList.toggle('active', activeFilters.has('북포항정비') && btn.dataset.kf === kimFilter);
     btn.onclick = function () {
-      activeFilter = '북포항정비';
+      activeFilters.add('북포항정비');
       kimFilter = btn.dataset.kf || 'all';
       renderAll();
     };
@@ -2901,7 +2966,8 @@ function renderStats() {
   // v1.4: '전체' 카드 제거 — 5개 분류 + (있을 때만) 기타/미분류만 3칸 2줄로 배치
   const order = [...CATEGORIES];
   if (counts[UNCATEGORIZED] > 0) order.push(UNCATEGORIZED);
-  if (activeFilter !== '전체' && order.indexOf(activeFilter) < 0) activeFilter = '전체';
+  // 이번 달에 없는 카드(예: 미분류 0건)는 다중 선택에서도 자동 제거
+  Array.from(activeFilters).forEach(function (k) { if (order.indexOf(k) < 0) activeFilters.delete(k); });
   const pillCls = function (k) {
     if (k === UNCATEGORIZED) return 'pill-other';
     return CATEGORY_KIND[k] ? ('pill-' + CATEGORY_SLUG[k] + ' pill-' + CATEGORY_KIND[k]) : '';
@@ -2913,7 +2979,7 @@ function renderStats() {
       ? `<div class="stat-sub"><span>본인 ${meCount}</span><span>·</span><span class="kim-c">김동욱 ${kimCount}</span></div>`
       : '';
     return `
-    <button type="button" class="stat-pill ${pillCls(k)} ${activeFilter === k ? 'active' : ''}" data-filter="${esc(k)}">
+    <button type="button" class="stat-pill ${pillCls(k)} ${activeFilters.has(k) ? 'active' : ''}" data-filter="${esc(k)}">
       <div class="label">${dot}<span class="lbl-txt">${esc(k)}</span></div>
       <div class="num">${counts[k] || 0}${doneCounts[k] > 0 ? `<span class="done-cnt">(${doneCounts[k]})</span>` : ''}${settledCounts[k] > 0 ? `<span class="settled-cnt">[${settledCounts[k]}]</span>` : ''}</div>
       ${sub}
@@ -2922,15 +2988,12 @@ function renderStats() {
   }).join('');
   row.querySelectorAll('.stat-pill').forEach(btn => {
     btn.addEventListener('click', () => {
-      // 활성 분류 카드를 다시 탭하면 필터 해제 → 전체 보기
-      if (activeFilter === btn.dataset.filter) {
-        activeFilter = '전체';
-        kimFilter = 'all';
-      } else {
-        activeFilter = btn.dataset.filter;
-        if (activeFilter === '북포항정비') kimFilter = 'all';
-        else kimFilter = 'all';
-      }
+      // v1.16.7: 분류 카드를 누를 때마다 추가/제거(다중 선택) — 모두 해제하면 빈 Set = 전체 보기
+      const f = btn.dataset.filter;
+      if (activeFilters.has(f)) activeFilters.delete(f);
+      else activeFilters.add(f);
+      // 북포항정비 선택이 바뀌면 본인/김동욱 칩은 전체로 초기화
+      if (f === '북포항정비') kimFilter = 'all';
       renderAll();
     });
   });
@@ -3159,7 +3222,8 @@ function parsePhotoMeta(it) {
   const memo = String((it && it.memo) || '');
   // 도우미 앱이 보낸 표시
   if (/\[스크롤\s*캡처\]/.test(raw)) {
-    return { type: 'scroll', label: '📜 스크롤 캡처', cls: 'scroll', count: 0 };
+    // v1.16.7: 📜 스크롤 캡처 표시 제거 — 카드에는 사진 배지도, 문구도 보이지 않는다
+    return { type: 'scroll', label: '', cls: 'scroll', count: 0 };
   }
   let m = raw.match(/\[사진\s*수집\s*(\d+)\s*장\]/);
   if (m) return { type: 'collected', label: '📷 사진 ' + m[1] + '장', cls: 'collected', count: Number(m[1]) };
@@ -3197,7 +3261,8 @@ function catBadgesHtml(it) {
   }).join('') + '</div>';
 }
 
-function cardHtml(it) {
+function cardHtml(it, opts) {
+  const plateExpanded = !!(opts && opts.plateExpanded);
   const telHref = it.phone ? `tel:${phoneDigits(it.phone)}` : '';
   const plate = extractCarPlate(it);
   const model = shortCarModel(extractCarModel(it));
@@ -3243,16 +3308,44 @@ function cardHtml(it) {
         <div class="info-row">
           <span class="info-left">
             <span class="time-txt">🕒 ${esc(formatKoreanDateTime(it.createdAt))}</span>
-            ${photo && photo.type === 'scroll' ? '<span class="scroll-note">· 📜 스크롤 캡처</span>' : ''}
           </span>
         </div>
         <div class="card-foot">
-          <button type="button" class="foot-btn" data-act="toggle-raw">원문 보기</button>
+          <div class="foot-left">
+            ${plateExpanded ? '<button type="button" class="foot-btn plate-collapse-btn" data-act="collapse-plate">▲ 접기</button>' : ''}
+            <button type="button" class="foot-btn" data-act="toggle-raw">원문 보기</button>
+          </div>
           ${appOnly
             ? '<span class="foot-note">📷 사진수집 탭에서 수정·삭제</span>'
             : '<div><button type="button" class="foot-btn" data-act="edit">수정</button> <button type="button" class="foot-btn del" data-act="delete">삭제</button></div>'}
         </div>
         <div class="raw-box${openRawIds.has(String(it.id)) ? ' open' : ''}">${esc(it.raw)}</div>
+      </div>
+    `;
+}
+
+// ─────────────────────────────────────────────────────────────
+//  v1.16.7: '차량번호' 보기 한 줄 카드 — ① 차종 pill ② 차량번호 pill ③ 정비소/렌트 배지 ④ 입고완료/배차완료 토글
+//  · 묶음 헤더 없이 각 건을 한 줄로 표시하고, 누르면 cardHtml 전체 카드로 펼쳐진다.
+// ─────────────────────────────────────────────────────────────
+function plateRowHtml(it) {
+  const plate = extractCarPlate(it);
+  const model = shortCarModel(extractCarModel(it));
+  const cats = resolveCategories(it);
+  const catHtml = cats.length
+    ? `<span class="plate-cat cat-${CATEGORY_KIND[cats[0]]} cat-${CATEGORY_SLUG[cats[0]]}">${esc(cats[0])}${cats.length > 1 ? ' +' + (cats.length - 1) : ''}</span>`
+    : '<span class="plate-cat cat-none">미분류</span>';
+  return `
+      <div class="card plate-row" data-id="${esc(it.id)}" aria-expanded="false">
+        <span class="card-check" aria-hidden="true"></span>
+        <div class="plate-row-main">
+          ${model ? `<span class="plate-model">${esc(model)}</span>` : ''}
+          ${plate ? `<span class="plate-num">${esc(plate)}</span>` : '<span class="plate-num unknown">미확인</span>'}
+        </div>
+        <div class="plate-row-side">
+          ${catHtml}
+          ${doneBtnHtml(it)}
+        </div>
       </div>
     `;
 }
@@ -3656,6 +3749,32 @@ function bindCardEvents(grid) {
   }
   grid.querySelectorAll('.card').forEach(card => {
     const id = card.dataset.id;
+    // v1.16.7: '차량번호' 한 줄 보기 — 한 줄을 누르면 전체 카드로 펼침 (버튼·링크 클릭은 제외, 선택 모드에선 체크 우선)
+    if (card.classList.contains('plate-row')) {
+      card.addEventListener('click', (e) => {
+        if (selectMode) return;
+        if (e.target && e.target.closest && e.target.closest('button, a')) return;
+        expandedPlateIds.add(String(id));
+        renderCards();
+      });
+    } else if (viewMode === 'plate' && expandedPlateIds.has(String(id))) {
+      // 펼쳐진 카드: 상단 헤더·빈 영역을 다시 누르거나 '▲ 접기' 버튼으로 한 줄로 접힘
+      card.addEventListener('click', (e) => {
+        if (selectMode) return;
+        if (e.target && e.target.closest && e.target.closest('button, a')) return;
+        const inHead = e.target && e.target.closest && e.target.closest('.card-head');
+        if (!inHead && e.target !== card) return;
+        expandedPlateIds.delete(String(id));
+        renderCards();
+      });
+      const collapseBtn = card.querySelector('[data-act="collapse-plate"]');
+      if (collapseBtn) collapseBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        expandedPlateIds.delete(String(id));
+        renderCards();
+      });
+    }
     // 0.5초 꾹 누르기 → 선택 모드 ON + 이 카드 체크 (짧은 탭·스크롤·버튼 탭과 충돌 없게)
     let pressTimer = null;
     let pressX = 0, pressY = 0, pressActive = false;
@@ -3768,15 +3887,22 @@ function getVisibleFilteredItems() {
   const all = monthScopedItems();
   const q = searchQuery.trim().toLowerCase();
   const filtered = all.filter(it => {
-    if (activeFilter !== '전체') {
+    // v1.16.7: 다중 선택 — 고른 분류 중 하나라도 해당하면 표시(OR). 빈 Set 이면 전체 보기.
+    //   북포항정비가 선택돼 있고 본인/김동욱 칩이 걸려 있으면 북포항정비 건에만 그 칩을 적용한다.
+    if (activeFilters.size > 0) {
       const cats = resolveCategories(it);
-      if (activeFilter === UNCATEGORIZED) { if (cats.length) return false; }
-      else if (cats.indexOf(activeFilter) < 0) return false;
-    }
-    // v1.4: 북포항정비 안에서 본인 / 김동욱 1탭 필터
-    if (activeFilter === '북포항정비' && kimFilter !== 'all') {
-      const isKim = isKimDongwookIntake(it);
-      if (kimFilter === 'kim' ? !isKim : isKim) return false;
+      let matched = false;
+      for (const f of activeFilters) {
+        if (f === UNCATEGORIZED) {
+          if (!cats.length) { matched = true; break; }
+        } else if (cats.indexOf(f) >= 0) {
+          if (f === '북포항정비' && kimFilter !== 'all') {
+            const isKim = isKimDongwookIntake(it);
+            if (kimFilter === 'kim' ? isKim : !isKim) { matched = true; break; }
+          } else { matched = true; break; }
+        }
+      }
+      if (!matched) return false;
     }
     if (!q) return true;
     const hay = [it.name, it.phone, it.selfIns, it.otherIns, it.fault, it.intakeType, it.carInfo, it.memo, it.room, it.sender, extractCarPlate(it), extractCarModel(it), extractIntakeDestination(it), resolveCategories(it).join(' ')].join(' ').toLowerCase();
@@ -3796,6 +3922,7 @@ function renderCards() {
 
   const grid = document.getElementById('cardsGrid');
   updateViewToggle();
+  if (grid) grid.classList.toggle('plate-view', viewMode === 'plate');
   if (ordered.length === 0) {
     grid.innerHTML = `<div class="empty-state">조건에 맞는 입고 내역이 없어요.<br>시트에 새 입고 알림이 쌓이면 1분 안에 자동으로 나타납니다.<br>직접 넣을 때는 상단 <b>+ 카톡 붙여넣기</b>를 쓰세요.</div>`;
     updateSelectionUI();
@@ -3803,46 +3930,13 @@ function renderCards() {
   }
 
   if (viewMode === 'plate') {
-    const groups = new Map();
-    for (const it of ordered) {
-      const plate = extractCarPlate(it);
-      const key = plate || '__NONE__';
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(it);
-    }
-    const keys = Array.from(groups.keys()).filter(k => k !== '__NONE__');
-    const latestOf = list => {
-      let t = 0;
-      for (const x of list) { const v = parseItemTime(x); if (v > t) t = v; }
-      return t;
-    };
-    keys.sort((a, b) => latestOf(groups.get(b)) - latestOf(groups.get(a)));
-    if (groups.has('__NONE__')) keys.push('__NONE__');
-    grid.innerHTML = keys.map(key => {
-      const list = groups.get(key);
-      const unknown = key === '__NONE__';
-      let collected = 0;
-      let scroll = false;
-      for (const x of list) {
-        const pm = parsePhotoMeta(x);
-        if (pm && pm.type === 'collected') collected += pm.count;
-        if (pm && pm.type === 'scroll') scroll = true;
-      }
-      let mini = '📷 사진 미수집';
-      if (collected > 0) mini = '📷 사진 ' + collected + '장';
-      else if (scroll) mini = '📜 스크롤 캡처';
-      return `
-        <div class="plate-group" data-plate="${esc(unknown ? '' : key)}">
-          <div class="plate-group-head">
-            <span class="plate-tag ${unknown ? 'unknown' : ''}">${unknown ? '차량번호 미확인' : '🚗 ' + esc(key)}</span>
-            <span class="plate-count">${list.length}건</span>
-            <span class="plate-mini">${esc(mini)}</span>
-          </div>
-          <div class="cards-grid">${list.map(cardHtml).join('')}</div>
-        </div>`;
+    // v1.16.7: 묶음 헤더 없이 각 건을 한 줄(.plate-row)로 — 최신순 그대로. 펼친 건(expandedPlateIds)은 전체 카드로.
+    grid.innerHTML = ordered.map(function (it) {
+      const id = String(it.id);
+      return expandedPlateIds.has(id) ? cardHtml(it, { plateExpanded: true }) : plateRowHtml(it);
     }).join('');
   } else {
-    grid.innerHTML = ordered.map(cardHtml).join('');
+    grid.innerHTML = ordered.map(function (it) { return cardHtml(it); }).join('');
   }
   bindCardEvents(grid);
   updateSelectionUI();
