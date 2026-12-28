@@ -13719,7 +13719,7 @@ ${description}
           pushHistory();
           sceneItems = Array.isArray(rd.items) ? JSON.parse(JSON.stringify(rd.items)) : [];
           if (!(Number(rd.h) >= SKETCH_H)) shiftSketchItemsDown(sceneItems, SKETCH_TALL_SHIFT);   // 2026-12-27: 936 기준 저장 도로는 202px 내려 중앙 맞춤
-          resetSketchUserScale();
+          if (rd.userScale != null) { sketchUserScale = normalizeSketchUserScale(rd.userScale); } else { resetSketchUserScale(); }   // 2026-12-28: 저장 당시 비율 복원 (기존 저장본은 userScale 없음 → 100%)
           resetSketchView(false);   // 2026-12-26: 저장 도로를 불러오면 화면 확대·축소(줌)를 100% 기본으로 리셋
           selectedCar = null;
           renderSketch();
@@ -13798,13 +13798,19 @@ ${description}
         saveRoadNameInput.focus();
         return;
       }
-      const packed = cloneSceneItemsForExample().items;
+      // 2026-12-28: 저장 도로는 AI 예시용 축약본이 아니라 sceneItems 원본 전체를 깊은 복사해 보존한다
+      // (car-arrow·uid·dash·isParking·roadScale·crosswalk·erase·photo·bg·소수점 좌표까지 그대로. 대용량 photo > 450,000자만 보고서 저장(safeScene)과 같은 기준으로 제외)
+      const packed = JSON.parse(JSON.stringify((sceneItems || []).filter(item => {
+        if (item && item.type === 'photo' && item.src && item.src.length > 450000) return false;
+        return true;
+      })));
       const list = loadSavedRoads().filter(x => x.name !== name);
       list.unshift({
         id: 'rd_' + Date.now(),
         name,
         savedAt: Date.now(),
         h: SKETCH_H,
+        userScale: sketchUserScale,
         items: packed
       });
       writeSavedRoads(list);
