@@ -1606,6 +1606,11 @@ function getTodayDateStr() {
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
 
+function getMonthStr(dateStr) {
+  const s = String(dateStr || '').trim();
+  return /^\d{4}-\d{2}/.test(s) ? s.slice(0, 7) : '';
+}
+
 function parseUserStatus(rawStatus, ts, isAdmin) {
   const raw = String(rawStatus || '').trim();
   const today = getTodayDateStr();
@@ -1623,7 +1628,7 @@ function parseUserStatus(rawStatus, ts, isAdmin) {
     loginDate = String(ts || '').slice(0, 10);
   }
   if (isAdmin) auth = 'approved';
-  const session = (rawSess === 'in' && loginDate === today) ? 'in' : 'out';
+  const session = (rawSess === 'in' && getMonthStr(loginDate) === getMonthStr(today)) ? 'in' : 'out';
   return { auth: auth, session: session, loginDate: loginDate };
 }
 
@@ -4327,8 +4332,8 @@ if (reqApprBtn) {
 }
 setInterval(() => {
   const me = getProfile();
-  if (me && me.loginDate && me.loginDate !== getTodayDateStr()) {
-    logoutUser('자정 12시가 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
+  if (me && me.loginDate && getMonthStr(me.loginDate) !== getMonthStr(getTodayDateStr())) {
+    logoutUser('매월 1일 자정이 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
     return;
   }
   if (!document.hidden) syncFromSheet(false);
@@ -4347,12 +4352,12 @@ loadItems();
 refreshLocalIntake();
 renderAll();
 updateSyncSubtitle();
-// 처음 설치했거나 자정이 지나 날짜가 바뀌었으면 다시 로그인하도록 합니다.
+// 처음 설치했거나 매월 1일 자정이 지나 달이 바뀌었으면 다시 로그인하도록 합니다.
 const initProf = getProfile();
 if (!initProf) {
   openProfileModal(true);
-} else if (initProf.loginDate !== getTodayDateStr()) {
-  logoutUser('자정 12시가 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
+} else if (getMonthStr(initProf.loginDate) !== getMonthStr(getTodayDateStr())) {
+  logoutUser('매월 1일 자정이 지나 자동 로그아웃되었습니다. 다시 로그인해 주세요.');
 }
 syncFromSheet(false);
 </script>
