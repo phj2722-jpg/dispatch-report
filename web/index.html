@@ -1256,6 +1256,30 @@
     border: none;
   }
 
+  /* 2026-12-29: 최근 저장 내역 모달 — 헤더 한 줄(제목 + 삭제된 내역 + 닫기), 보고서/약도 2탭(50:50), 약도 2열 그리드 */
+  #menuModal .modal-head { gap: 6px; flex-wrap: nowrap; }
+  #menuModal .modal-head h3 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+  #menuModal .hist-head-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  #menuModal .hist-head-actions .btn-sub { padding: 6px 9px; font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; line-height: 1.1; }
+  #menuModal #histTabTrash.active { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+  #menuModal .hist-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  #menuModal .hist-tabs .tool-btn { width: 100%; justify-content: center; padding: 8px 10px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .sketch-hist-card { border: 1px solid var(--border); border-radius: 12px; padding: 7px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; min-width: 0; box-sizing: border-box; }
+  .sketch-hist-thumb-wrap { border: 1px solid var(--border); border-radius: 10px; background: #F8FAFC; overflow: hidden; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; }
+  .sketch-hist-thumb { width: 100%; height: 100%; object-fit: contain; display: block; background: #F8FAFC; }
+  .sketch-hist-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .sketch-hist-time { font-size: 12px; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
+  .sketch-hist-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sketch-hist-actions { display: flex; gap: 5px; }
+  .sketch-hist-actions button { flex: 1 1 0; min-width: 0; padding: 6px 2px; border-radius: 8px; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .sketch-hist-preview-btn { border: 1px solid var(--border); background: #FFFFFF; color: var(--text); }
+  .sketch-hist-load-btn { border: 1px solid var(--navy); background: var(--navy); color: #FFFFFF; }
+  @media (max-width: 400px) {
+    #menuModal .modal-head h3 { font-size: 13.5px; }
+    #menuModal .hist-head-actions .btn-sub { padding: 5px 7px; font-size: 10.5px; }
+    #menuModal .hist-tabs .tool-btn { font-size: 12px; padding: 7px 6px; }
+  }
+
   /* Confirm inline bar */
   .confirm-bar {
     display: none;
@@ -1676,11 +1700,14 @@
   <div class="modal-card" style="max-width:440px;">
     <div class="modal-head">
       <h3>☰ 최근 저장 내역</h3>
-      <button type="button" class="btn-sub" id="menuCloseBtn">닫기</button>
+      <div class="hist-head-actions">
+        <button type="button" class="btn-sub" id="histTabTrash" aria-label="삭제된 내역 보기">🗑️ 삭제된 내역 <span id="histTrashCount"></span></button>
+        <button type="button" class="btn-sub" id="menuCloseBtn">닫기</button>
+      </div>
     </div>
-    <div style="display:flex; gap:6px; margin-bottom:10px;">
-      <button type="button" class="tool-btn active" id="histTabSaved" style="flex:1; justify-content:center; padding:7px 10px; font-size:12.5px; font-weight:700;">📋 저장 내역</button>
-      <button type="button" class="tool-btn" id="histTabTrash" style="flex:1; justify-content:center; padding:7px 10px; font-size:12.5px; font-weight:700;">🗑️ 삭제된 내역 <span id="histTrashCount" style="margin-left:3px;"></span></button>
+    <div class="hist-tabs">
+      <button type="button" class="tool-btn active" id="histTabSaved">보고서</button>
+      <button type="button" class="tool-btn" id="histTabSketch">약도 <span id="histSketchCount">(0)</span></button>
     </div>
     <div id="historySubDesc" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
       저장하거나 공유한 보고서가 최근 순으로 보관돼요. 내용을 확인하거나 바로 불러올 수 있어요.
@@ -10386,19 +10413,24 @@ window.__VEH_SPRITE_DATA = {
   });
   const HISTORY_KEY = PREFIX + 'saved_history_v1';
   const TRASH_KEY = PREFIX + 'deleted_history_v1';
+  const SKETCH_HISTORY_KEY = 'dispatch_sketch_history_v1';   // 2026-12-29: 약도 저장 내역(약도 탭 2열 그리드)
   const menuBtn = document.getElementById('menuBtn');
   const menuModal = document.getElementById('menuModal');
   const menuCloseBtn = document.getElementById('menuCloseBtn');
   const histTabSaved = document.getElementById('histTabSaved');
+  const histTabSketch = document.getElementById('histTabSketch');
   const histTabTrash = document.getElementById('histTabTrash');
   const histTrashCount = document.getElementById('histTrashCount');
+  const histSketchCount = document.getElementById('histSketchCount');
   const historySubDesc = document.getElementById('historySubDesc');
   const historyListEl = document.getElementById('historyList');
   const historyEmptyMsg = document.getElementById('historyEmptyMsg');
   const historyClearAllBtn = document.getElementById('historyClearAllBtn');
-  let historyTabMode = 'saved'; // 'saved' | 'trash'
+  let historyTabMode = 'saved'; // 'saved' | 'sketch' | 'trash'
   let activeHistoryFromTrash = false;
+  let activeHistoryIsSketch = false;
   const historyDetailModal = document.getElementById('historyDetailModal');
+  const historyDetailTitleEl = historyDetailModal ? historyDetailModal.querySelector('.modal-head h3') : null;
   const historyDetailCloseBtn = document.getElementById('historyDetailCloseBtn');
   const historyDetailMeta = document.getElementById('historyDetailMeta');
   const historyDetailBody = document.getElementById('historyDetailBody');
@@ -10453,6 +10485,207 @@ window.__VEH_SPRITE_DATA = {
         return;
       } catch (e) {}
     }
+  }
+
+  // ── 2026-12-29: 약도 저장 내역(별도 키, 최근 순 최대 30건 · 용량 초과 시 오래된 항목 자동 제거) ──
+  function loadSketchHistoryList() {
+    try {
+      const raw = localStorage.getItem(SKETCH_HISTORY_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeSketchHistoryList(list) {
+    const trimmed = (list || []).slice(0, 30);
+    if (!trimmed.length) {
+      try { localStorage.removeItem(SKETCH_HISTORY_KEY); } catch (e) {}
+      return;
+    }
+    for (let keep = trimmed.length; keep >= 1; keep--) {
+      try {
+        localStorage.setItem(SKETCH_HISTORY_KEY, JSON.stringify(trimmed.slice(0, keep)));
+        return;
+      } catch (e) {}
+    }
+  }
+
+  // 약도 씬을 1056×1340 오프스크린 캔버스에 그대로 렌더한다(현재 화면·씬·확대 상태는 건드리지 않음).
+  function renderSketchSceneOffscreen(scene, userScale) {
+    const out = document.createElement('canvas');
+    out.width = SKETCH_W;
+    out.height = SKETCH_H;
+    const savedCanvas = canvas, savedCtx = ctx;
+    const savedItems = sceneItems, savedScale = sketchUserScale;
+    const savedViewMatrix = viewRenderMatrix, savedLive = liveViewActive, savedViewExport = viewExportActive;
+    try {
+      sceneItems = Array.isArray(scene) ? JSON.parse(JSON.stringify(scene)) : [];
+      sketchUserScale = (userScale != null) ? normalizeSketchUserScale(userScale) : 1;
+      canvas = out; ctx = out.getContext('2d');
+      viewRenderMatrix = null; liveViewActive = false; viewExportActive = true;
+      renderSketch(false);
+    } catch (e) {
+    } finally {
+      canvas = savedCanvas; ctx = savedCtx;
+      sceneItems = savedItems; sketchUserScale = savedScale;
+      viewRenderMatrix = savedViewMatrix; liveViewActive = savedLive; viewExportActive = savedViewExport;
+    }
+    return out;
+  }
+
+  // 오프스크린 약도(1056×1340)에서 4:3(320×240) 섬네일 JPEG DataURL을 만든다 — 2열 카드에서 도로가 꽉 차 보이게 4:3으로 자른다.
+  function makeSketchThumbFromCanvas(srcCanvas) {
+    const TW = 320, TH = 240;
+    const c = document.createElement('canvas');
+    c.width = TW; c.height = TH;
+    const tctx = c.getContext('2d');
+    if (!tctx) return '';
+    tctx.fillStyle = '#FFFFFF';
+    tctx.fillRect(0, 0, TW, TH);
+    const sw = srcCanvas.width, sh = srcCanvas.height;
+    let cropW = sw, cropH = Math.round(sw * TH / TW);
+    if (cropH > sh) { cropH = sh; cropW = Math.round(sh * TW / TH); }
+    // 차량·글씨·횡단보도 등 모형의 세로 중심을 기준으로 자르되 캔버스 밖으로 나가지 않게 고정
+    let focusY = sh / 2;
+    let minY = Infinity, maxY = -Infinity;
+    (sceneItems || []).forEach(it => {
+      if (!it) return;
+      if (it.type === 'car') {
+        const k = String(it.kind || (it.isMy ? 'my' : 'ot'));
+        if (k.startsWith('sig-') || k.startsWith('rm-')) return;
+        if (isFinite(it.y)) { minY = Math.min(minY, Number(it.y)); maxY = Math.max(maxY, Number(it.y)); }
+      } else if (it.type === 'text' || it.type === 'crosswalk') {
+        [it.y, it.y1, it.y2].filter(v => v != null && isFinite(v)).forEach(v => {
+          minY = Math.min(minY, Number(v)); maxY = Math.max(maxY, Number(v));
+        });
+      }
+    });
+    if (minY !== Infinity && maxY !== -Infinity) focusY = (minY + maxY) / 2;
+    const sy = Math.max(0, Math.min(sh - cropH, Math.round(focusY - cropH / 2)));
+    const sx = Math.max(0, Math.round((sw - cropW) / 2));
+    tctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in tctx) tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(srcCanvas, sx, sy, cropW, cropH, 0, 0, TW, TH);
+    return c.toDataURL('image/jpeg', 0.72);
+  }
+
+  // 선분이 캔버스 사각형 경계를 지나는 횟수 (Liang–Barsky)
+  function countSketchSegmentRectCross(x1, y1, x2, y2, w, h) {
+    let t0 = 0, t1 = 1;
+    const dx = x2 - x1, dy = y2 - y1;
+    const p = [-dx, dx, -dy, dy];
+    const q = [x1, w - x1, y1, h - y1];
+    for (let i = 0; i < 4; i++) {
+      if (Math.abs(p[i]) < 1e-9) {
+        if (q[i] < 0) return 0;
+      } else {
+        const r = q[i] / p[i];
+        if (p[i] < 0) { if (r > t1) return 0; if (r > t0) t0 = r; }
+        else { if (r < t0) return 0; if (r < t1) t1 = r; }
+      }
+    }
+    if (t0 >= t1) return 0;
+    let cnt = 0;
+    if (t0 > 0) cnt++;
+    if (t1 < 1) cnt++;
+    return cnt;
+  }
+
+  // sceneItems에서 도로 형태 계산 — 구조화 도로(경계선 width 6 · #181B20 · 직선)가 캔버스 가장자리를 지나는 횟수 / 2 = 도로 팔 수
+  function detectSketchRoadLabel(items) {
+    const list = Array.isArray(items) ? items : [];
+    let hasParking = false, hasIsland = false, crossings = 0;
+    const cx = SKETCH_W / 2, cy = SKETCH_H / 2;
+    list.forEach(it => {
+      if (!it || it.type !== 'stroke') return;
+      if (it.isParking) { hasParking = true; return; }
+      const pts = it.points;
+      if (!Array.isArray(pts) || pts.length < 2) return;
+      if (it.straight === true && !it.dashed && Number(it.width) >= 5.5) {
+        const col = String(it.color || '').toUpperCase();
+        if (col !== '#EAB308' && col !== '#F59E0B' && col !== '#EA580C') {
+          for (let i = 0; i < pts.length - 1; i++) {
+            crossings += countSketchSegmentRectCross(Number(pts[i].x), Number(pts[i].y), Number(pts[i + 1].x), Number(pts[i + 1].y), SKETCH_W, SKETCH_H);
+          }
+        }
+      }
+      if (!it.straight && pts.length >= 20) {
+        const nearCenter = pts.every(p => Math.hypot(Number(p.x) - cx, Number(p.y) - cy) < 210);
+        if (nearCenter) hasIsland = true;
+      }
+    });
+    if (hasParking) return '주차장';
+    const arms = Math.round(crossings / 2);
+    if (arms >= 6) return '육거리';
+    if (arms === 5) return '오거리';
+    if (arms === 4) return hasIsland ? '회전교차로' : '사거리';
+    if (arms === 3) return '삼거리';
+    if (arms === 2) return '직선도로';
+    if (crossings > 0) return '도로';
+    return '';
+  }
+
+  function buildSketchHistoryLabel(items) {
+    const list = Array.isArray(items) ? items : [];
+    let carCount = 0;
+    list.forEach(it => {
+      if (!it || it.type !== 'car') return;
+      const k = String(it.kind || (it.isMy ? 'my' : 'ot'));
+      if (k.startsWith('sig-') || k.startsWith('rm-')) return;
+      carCount++;
+    });
+    const roadLabel = detectSketchRoadLabel(list);
+    const parts = [];
+    if (roadLabel) parts.push(roadLabel);
+    if (carCount > 0) parts.push('차 ' + carCount + '대');
+    return parts.join(' · ') || '약도';
+  }
+
+  function saveSketchHistoryEntry() {
+    try {
+      // 2026-12-29: 도로 저장(saveRoadConfirmBtn)과 같은 기준 — 대용량 photo(>450,000자)만 제외해 보고서와 호환되는 씬으로 보관
+      const packed = JSON.parse(JSON.stringify((sceneItems || []).filter(item => {
+        if (!item) return false;
+        if (item.type === 'photo' && item.src && item.src.length > 450000) return false;
+        return true;
+      })));
+      if (!packed.length) return null;
+      const off = renderSketchSceneOffscreen(packed, sketchUserScale);
+      const entry = {
+        id: 'sk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ts: Date.now(),
+        label: buildSketchHistoryLabel(packed),
+        thumb: makeSketchThumbFromCanvas(off),
+        scene: packed,
+        userScale: sketchUserScale,
+        view: { zoom: viewZoom, panX: viewPanX, panY: viewPanY }
+      };
+      const list = loadSketchHistoryList();
+      list.unshift(entry);
+      writeSketchHistoryList(list);
+      if (menuModal && menuModal.classList.contains('open')) renderHistoryList();
+      return entry;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function loadSketchHistoryEntry(entry) {
+    if (!entry || !Array.isArray(entry.scene)) return false;
+    pushHistory();
+    sceneItems = JSON.parse(JSON.stringify(entry.scene));
+    if (entry.userScale != null) sketchUserScale = normalizeSketchUserScale(entry.userScale);
+    else resetSketchUserScale();
+    resetSketchView(false);
+    selectedCar = null;
+    renderSketch(true);
+    saveSketch();
+    historyDetailModal.classList.remove('open');
+    menuModal.classList.remove('open');
+    showSketchToast('🖼️ 약도 저장 내역을 불러왔어요!');
+    return true;
   }
 
   function moveItemsToTrash(items) {
@@ -10605,6 +10838,8 @@ window.__VEH_SPRITE_DATA = {
     if (!entry) return;
     activeHistoryId = entry.id;
     activeHistoryFromTrash = !!fromTrash;
+    activeHistoryIsSketch = false;
+    if (historyDetailTitleEl) historyDetailTitleEl.textContent = '📄 저장 내역 미리보기';
     if (fromTrash) {
       const delTxt = entry.deletedAt ? ` · ${formatHistoryTime(entry.deletedAt)} 삭제` : '';
       historyDetailMeta.textContent = `${formatHistoryTime(entry.savedAt)} · ${entry.action}${delTxt}`;
@@ -10643,36 +10878,94 @@ window.__VEH_SPRITE_DATA = {
     historyDetailModal.classList.add('open');
   }
 
+  // 2026-12-29: 약도 저장 내역 미리보기 — 기존 #historyDetailModal 재사용(확대·축소·핀치 그대로)
+  function openSketchHistoryDetail(entry) {
+    if (!entry) return;
+    activeHistoryId = entry.id;
+    activeHistoryFromTrash = false;
+    activeHistoryIsSketch = true;
+    if (historyDetailTitleEl) historyDetailTitleEl.textContent = '🖼️ 약도 미리보기';
+    historyDetailMeta.textContent = `${formatHistoryTime(entry.ts)} · ${entry.label || '약도'}`;
+    historyDetailDeleteBtn.textContent = '삭제';
+    historyDetailLoadBtn.textContent = '📥 이 약도 불러오기';
+    let dataUrl = '';
+    try {
+      const off = renderSketchSceneOffscreen(entry.scene, entry.userScale);
+      dataUrl = off.toDataURL('image/png');
+    } catch (e) {}
+    if (historyPreviewImg) historyPreviewImg.src = dataUrl || entry.thumb || '';
+    histZoomPct = 0;
+    applyHistZoom();
+    historyDetailModal.classList.add('open');
+  }
+
   function renderHistoryList() {
     const savedList = loadHistoryList();
     const trashList = loadTrashList();
+    const sketchList = loadSketchHistoryList();
     if (histTrashCount) {
       histTrashCount.textContent = trashList.length ? `(${trashList.length})` : '';
+    }
+    if (histSketchCount) {
+      histSketchCount.textContent = `(${sketchList.length})`;
     }
     if (histTabSaved && histTabTrash) {
       histTabSaved.classList.toggle('active', historyTabMode === 'saved');
       histTabTrash.classList.toggle('active', historyTabMode === 'trash');
     }
+    if (histTabSketch) histTabSketch.classList.toggle('active', historyTabMode === 'sketch');
     const isTrash = historyTabMode === 'trash';
-    const list = isTrash ? trashList : savedList;
+    const isSketch = historyTabMode === 'sketch';
+    const list = isTrash ? trashList : (isSketch ? sketchList : savedList);
     if (historySubDesc) {
       historySubDesc.textContent = isTrash
         ? '삭제한 보고서 내역이에요. 미리보기를 확인하거나 복원할 수 있어요.'
-        : '저장하거나 공유한 보고서가 최근 순으로 보관돼요. 내용을 확인하거나 바로 불러올 수 있어요.';
+        : (isSketch
+          ? '약도 저장으로 남긴 약도가 한 줄에 2개씩 보관돼요. 눌러서 크게 보거나 약도 칸으로 불러올 수 있어요.'
+          : '저장하거나 공유한 보고서가 최근 순으로 보관돼요. 내용을 확인하거나 바로 불러올 수 있어요.');
     }
     historyListEl.innerHTML = '';
+    // 2026-12-29: 약도 모드는 2열 그리드, 보고서·삭제된 내역은 기존 1열 목록
+    historyListEl.style.display = isSketch ? 'grid' : 'flex';
+    historyListEl.style.flexDirection = 'column';
+    historyListEl.style.gridTemplateColumns = isSketch ? 'repeat(2, minmax(0, 1fr))' : '';
+    historyListEl.style.gap = isSketch ? '10px' : '8px';
+    historyListEl.style.alignItems = isSketch ? 'start' : '';
     clearAllConfirmArmed = false;
-    historyClearAllBtn.textContent = isTrash ? '휴지통 전체 비우기' : '내역 전체 비우기';
+    historyClearAllBtn.textContent = isTrash ? '휴지통 전체 비우기' : (isSketch ? '약도 내역 비우기' : '내역 전체 비우기');
     if (!list.length) {
       historyEmptyMsg.textContent = isTrash
         ? '삭제된 보고서 내역이 없어요.'
-        : '아직 저장하거나 공유한 보고서 내역이 없어요.';
+        : (isSketch ? '아직 약도 저장 내역이 없어요.' : '아직 저장하거나 공유한 보고서 내역이 없어요.');
       historyEmptyMsg.style.display = 'block';
       historyClearAllBtn.style.display = 'none';
       return;
     }
     historyEmptyMsg.style.display = 'none';
     historyClearAllBtn.style.display = 'inline-block';
+    if (isSketch) {
+      list.forEach(entry => {
+        const card = document.createElement('div');
+        card.className = 'sketch-hist-card';
+        card.innerHTML = `
+          <div class="sketch-hist-thumb-wrap">
+            <img class="sketch-hist-thumb" alt="약도 저장 미리보기" src="${escapeHtml(entry.thumb || '')}">
+          </div>
+          <div class="sketch-hist-meta">
+            <div class="sketch-hist-time">${escapeHtml(formatHistoryTime(entry.ts))}</div>
+            <div class="sketch-hist-label">${escapeHtml(entry.label || '약도')}</div>
+          </div>
+          <div class="sketch-hist-actions">
+            <button type="button" class="sketch-hist-preview-btn">미리보기</button>
+            <button type="button" class="sketch-hist-load-btn">불러오기</button>
+          </div>
+        `;
+        card.querySelector('.sketch-hist-preview-btn').addEventListener('click', () => openSketchHistoryDetail(entry));
+        card.querySelector('.sketch-hist-load-btn').addEventListener('click', () => loadSketchHistoryEntry(entry));
+        historyListEl.appendChild(card);
+      });
+      return;
+    }
     list.forEach(entry => {
       const card = document.createElement('div');
       card.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--surface-2); display:flex; flex-direction:column; gap:6px;';
@@ -10733,6 +11026,12 @@ window.__VEH_SPRITE_DATA = {
   if (histTabSaved) {
     histTabSaved.addEventListener('click', () => {
       historyTabMode = 'saved';
+      renderHistoryList();
+    });
+  }
+  if (histTabSketch) {
+    histTabSketch.addEventListener('click', () => {
+      historyTabMode = 'sketch';
       renderHistoryList();
     });
   }
@@ -12147,11 +12446,15 @@ window.__VEH_SPRITE_DATA = {
   historyClearAllBtn.addEventListener('click', () => {
     if (!clearAllConfirmArmed) {
       clearAllConfirmArmed = true;
-      historyClearAllBtn.textContent = historyTabMode === 'trash' ? '한 번 더 누르면 영구 삭제' : '한 번 더 누르면 삭제된 내역으로 이동';
+      historyClearAllBtn.textContent = historyTabMode === 'trash'
+        ? '한 번 더 누르면 영구 삭제'
+        : (historyTabMode === 'sketch' ? '한 번 더 누르면 약도 내역 삭제' : '한 번 더 누르면 삭제된 내역으로 이동');
       return;
     }
     if (historyTabMode === 'trash') {
       localStorage.removeItem(TRASH_KEY);
+    } else if (historyTabMode === 'sketch') {
+      localStorage.removeItem(SKETCH_HISTORY_KEY);
     } else {
       const cur = loadHistoryList();
       moveItemsToTrash(cur);
@@ -12165,6 +12468,12 @@ window.__VEH_SPRITE_DATA = {
   });
   historyDetailDeleteBtn.addEventListener('click', () => {
     if (!activeHistoryId) return;
+    if (activeHistoryIsSketch) {
+      writeSketchHistoryList(loadSketchHistoryList().filter(it => it.id !== activeHistoryId));
+      historyDetailModal.classList.remove('open');
+      renderHistoryList();
+      return;
+    }
     if (activeHistoryFromTrash) {
       const nextTrash = loadTrashList().filter(it => it.id !== activeHistoryId);
       writeTrashList(nextTrash);
@@ -12178,6 +12487,11 @@ window.__VEH_SPRITE_DATA = {
     renderHistoryList();
   });
   historyDetailLoadBtn.addEventListener('click', () => {
+    if (activeHistoryIsSketch) {
+      const skEntry = loadSketchHistoryList().find(it => it.id === activeHistoryId);
+      if (skEntry) loadSketchHistoryEntry(skEntry);
+      return;
+    }
     if (activeHistoryFromTrash) {
       if (activeHistoryId && restoreItemFromTrash(activeHistoryId)) {
         historyDetailModal.classList.remove('open');
@@ -13817,6 +14131,8 @@ ${description}
       const pad2 = n => String(n).padStart(2, '0');
       const stamp = `${now.getFullYear()}년${pad2(now.getMonth() + 1)}월${pad2(now.getDate())}일_${pad2(now.getHours())}시${pad2(now.getMinutes())}분`;
       triggerImageDownload(dataUrl, `약도_${stamp}.png`);
+      // 2026-12-29: 약도 저장 내역(약도 탭 2열 그리드)에도 자동 보관 — 최근 순, 최대 30건
+      saveSketchHistoryEntry();
       showSketchToast('🖼️ 약도 저장 완료!');
     });
   }
