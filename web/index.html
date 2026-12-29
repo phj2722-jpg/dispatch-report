@@ -781,16 +781,11 @@
       padding-left: 4px !important;
       padding-right: 4px !important;
     }
-    /* 약도 저장 버튼까지 하단 2행(사진 넣기·AI카메라·약도 저장 ... 💾·📂)에 유지되도록 좁은 화면에서만 여백을 줄임 */
+    /* 하단 2행(사진 넣기·AI카메라 ... 💾·📂)이 좁은 화면에서도 한 줄에 유지되도록 여백만 줄임 */
     #sketchBottomRow label[data-tool-key="photo"],
     #sketchBottomRow #sketchAiCamBtn {
       padding-left: 5px !important;
       padding-right: 5px !important;
-    }
-    #sketchBottomRow #exportSketchBtn {
-      padding-left: 3px !important;
-      padding-right: 3px !important;
-      font-size: 11px !important;
     }
   }
 
@@ -1511,7 +1506,6 @@
         📷 AI카메라
         <input type="file" id="sketchAiCamInput" accept="image/*" capture="environment" style="display:none;">
       </label>
-      <button type="button" class="tool-btn" data-tool-key="export-sketch" id="exportSketchBtn" style="display:inline-flex;align-items:center;padding:6px 10px;" title="약도 이미지만 PNG로 저장" aria-label="약도 저장">약도 저장</button>
       <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="save-road" id="saveRoadBtn" style="padding:6px 10px;" title="도로 저장" aria-label="도로 저장">💾</button>
       <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="load-road" id="loadRoadBtn" style="padding:6px 10px;" title="도로 불러오기" aria-label="도로 불러오기">📂</button>
     </div>
@@ -1521,9 +1515,10 @@
 <!-- Sticky Export Bar -->
 <div class="bottom-bar">
   <div class="bottom-inner">
-    <label for="importPngInput" class="btn-sub" id="openImportBtn" style="padding:10px 10px; border-radius:10px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>불러오기</span></label>
+    <label for="importPngInput" class="btn-sub" id="openImportBtn" style="padding:10px 11px; border-radius:10px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; white-space:nowrap;" aria-label="불러오기" title="불러오기"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></label>
     <input type="file" id="importPngInput" accept="image/*" style="display:none;">
     <button type="button" class="btn-sub" id="previewBtn" style="padding:10px 10px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;">미리보기</button>
+    <button type="button" class="btn-sub" id="exportSketchBtn" style="padding:10px 10px; border-radius:10px; font-size:11.5px; font-weight:700; white-space:nowrap;" title="약도 이미지만 PNG로 저장" aria-label="약도 저장">약도 저장</button>
     <button type="button" id="exportBtn" class="btn-export">
       <span style="display:inline-flex; align-items:center; justify-content:center; gap:5px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span>보고서 저장</span></span>
     </button>
@@ -3101,7 +3096,7 @@ window.__VEH_SPRITE_DATA = {
       ['eraser', 'undo', 'redo', 'clear', 'text', 'hw-auto', 'lock']
     ];
     const OLD_ROW_NAMES = ['pen', 'car', 'sig', 'act'];
-    const BOTTOM_KEYS = ['photo', 'ai-cam', 'export-sketch', 'save-road', 'load-road'];
+    const BOTTOM_KEYS = ['photo', 'ai-cam', 'save-road', 'load-road'];
     const ALL_TOP_KEYS = [].concat.apply([], TOP_GROUPS);
     const ALL_KEYS = ALL_TOP_KEYS.concat(BOTTOM_KEYS);
 
@@ -3109,7 +3104,7 @@ window.__VEH_SPRITE_DATA = {
     // 상단 1행: 자차·대차·신호등·노면표시·횡단보도 ... 손글씨(오른쪽 끝)
     // 상단 2행: 지우개·뒤로·앞으로·새로고침·텍스트
     // 하단 1행: 검·빨·파·초·직선·점선 ... 완료(오른쪽 끝)
-    // 하단 2행: 사진 넣기·AI카메라·약도 저장 ... 💾·📂(오른쪽 끝, load-road가 맨 오른쪽)
+    // 하단 2행: 사진 넣기·AI카메라 ... 💾·📂(오른쪽 끝, load-road가 맨 오른쪽) — 약도 저장은 하단 고정 바(.bottom-inner)로 이동
     // 도구함 기본 보관: 주황 펜 · 노랑 펜 2개
     const DEFAULT_TOOLBOX_KEYS = ['pen-orange', 'pen-yellow'];
     const DEFAULT_LAYOUT_SPEC = {
@@ -3120,7 +3115,7 @@ window.__VEH_SPRITE_DATA = {
       ],
       bottom: [
         { row: 0, flow: ['pen-black', 'pen-red', 'pen-blue', 'pen-green', 'straight', 'dashed'], right: ['lock'] },
-        { row: 1, flow: ['photo', 'ai-cam', 'export-sketch'], right: ['load-road', 'save-road'] }
+        { row: 1, flow: ['photo', 'ai-cam'], right: ['load-road', 'save-road'] }
       ]
     };
     function defaultSectionOf(key) {
