@@ -6313,16 +6313,22 @@ window.__VEH_SPRITE_DATA = {
   });
 
   const dashedBtn = document.getElementById('dashedBtn');
+  const straightBtn = document.getElementById('straightBtn');
   dashedBtn.addEventListener('click', () => {
     if (sketchLocked) return;
+    // 직선·점선 둘 다 ON 이면 → 점선만 ON 남기고 직선 OFF (직선 버튼과 대칭)
+    if (dashedMode && straightMode) {
+      straightMode = false;
+      straightBtn.classList.remove('active');
+      return;
+    }
     dashedMode = !dashedMode;
     dashedBtn.classList.toggle('active', dashedMode);
     // 점선 ON → 직선도 자동으로 함께 ON (이미 켜져 있으면 그대로 유지, 버튼 표시도 갱신)
-    // 점선 OFF 는 직선을 건드리지 않는다 (각자 독립적으로 끔)
+    // 점선 OFF(점선만 ON 상태에서 누름) 는 직선을 건드리지 않는다
     if (dashedMode) {
       straightMode = true;
-      const stBtn = document.getElementById('straightBtn');
-      if (stBtn) stBtn.classList.add('active');
+      straightBtn.classList.add('active');
     }
     if (dashedMode && (!tool || !tool.startsWith('pen-'))) {
       const blackBtn = document.querySelector('[data-tool="pen-black"]');
@@ -6330,9 +6336,14 @@ window.__VEH_SPRITE_DATA = {
     }
   });
 
-  const straightBtn = document.getElementById('straightBtn');
   straightBtn.addEventListener('click', () => {
     if (sketchLocked) return;
+    // 직선·점선 둘 다 ON 이면 → 직선만 ON 남기고 점선 OFF (점선 버튼과 대칭)
+    if (straightMode && dashedMode) {
+      dashedMode = false;
+      dashedBtn.classList.remove('active');
+      return;
+    }
     straightMode = !straightMode;
     straightBtn.classList.toggle('active', straightMode);
     if (straightMode && (!tool || !tool.startsWith('pen-'))) {
