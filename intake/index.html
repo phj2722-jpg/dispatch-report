@@ -1514,8 +1514,16 @@ const openRawIds = new Set();    // v1.16.5: '원문 보기'가 열린 카드 id
 // v1.16.7: '차량번호' 한 줄 보기에서 펼친 카드 id — 1분 자동 새로고침(renderCards) 뒤에도 열린 상태 유지
 const expandedPlateIds = new Set();
 let toastTimer = null;
-const LONG_PRESS_MS = 500;
-const LONG_PRESS_MOVE_PX = 10;
+const LONG_PRESS_MS = 650;
+const LONG_PRESS_MOVE_PX = 6;
+const LONG_PRESS_SCROLL_COOLDOWN_MS = 300;
+// 스크롤 중 롱프레스 오작동 방지: 마지막 스크롤 시각을 전역으로 추적하고 진행 중인 롱프레스 타이머를 즉시 취소
+let lastScrollAt = 0;
+let activeLongPressCancel = null;
+window.addEventListener('scroll', () => {
+  lastScrollAt = Date.now();
+  if (activeLongPressCancel) activeLongPressCancel();
+}, { passive: true, capture: true });
 const APP_TRASH_KEY = 'intake_app_trash_v1';
 const APP_PERM_KEY = 'intake_app_perm_ids_v1';
 // v1.16.4: 입고완료·배차완료·완료 토글 상태 — 완료 키 → 완료 시각(ms), 별도 localStorage 키
@@ -3122,18 +3130,52 @@ function extractCarPlate(it) {
 //   · 사용자가 수정 모달에서 직접 고친 값(_edited carInfo) 우선
 //   · [차종] 마커 → carInfo 안의 차종 → 원문·메모의 차종 이름(한국에서 흔한 모델명)
 // ─────────────────────────────────────────────────────────────
-const CAR_MODELS = [
-  '아이오닉5', '아이오닉6', '아이오닉', '그랜드스타렉스', '스타리아', '트레일블레이저', '팰리세이드',
-  '싼타페', '산타페', '아반떼', '그랜저', '카니발', '제네시스', '말리부', '쏘나타', '소나타', '스포티지',
-  '셀토스', '스타렉스', '모하비', '스팅어', '카렌스', '티볼리', '코란도', '렉스턴', '토레스', '액티언',
-  '베뉴', '투싼', '포터', '봉고', '모닝', '스파크', '코나', '스토닉', '트랙스', '크루즈', '알페온', '임팔라',
-  '맥스크루즈', '베르나', '엑센트', '프라이드', '라세티', '마티즈', '다마스', '라보', '카운티', '캠리',
-  '어코드', '시빅', '쏘렌토', 'QM6', 'QM5', 'QM3', 'SM7', 'SM6', 'SM5', 'SM3', 'GV70', 'GV80', 'G70', 'G80',
-  'G90', 'EV6', 'EV5', 'EV9', 'K3', 'K5', 'K7', 'K8', 'i30', 'i40', 'XC60', 'XC90', 'RAV4', 'CR-V', 'A6',
-  'Q5', 'Q7', 'E300', '520d', '320d', 'ES300h', '모델3', '모델Y', '레이', '아우디', 'BMW', '벤츠', '테슬라',
-  '렉서스', '포르쉐', '지프', '미니쿠퍼'
+// 구체 차종명 — 국산·수입 주요 모델 전체. 아래에서 '긴 이름 우선'으로 정렬해 부분 일치를 막는다.
+const CAR_MODEL_NAMES = [
+  // 현대
+  '아슬란', '에쿠스', '제네시스쿠페', '아이오닉9', '아이오닉6', '아이오닉5', '아이오닉', '팰리세이드', '쏘나타뉴라이즈',
+  '투싼', '투싼ix', '싼타페', '산타페', '포터2', '포터', '마이티', '에어로시티', '유니버스', '쏠라티', '스타리아',
+  '그랜드스타렉스', '스타렉스', '아반떼', '그랜저', '그랜져', '쏘나타', '소나타', '베뉴', '코나', '캐스퍼', '베르나',
+  '엑센트', '맥스크루즈', '제네시스', '넥쏘', 'i30', 'i40',
+  // 기아
+  'K9', 'K8', 'K7', 'K5', 'K3', '오피러스', '로체', '포르테', '쏘울', '니로', 'EV3', 'EV4', 'EV5', 'EV6', 'EV9',
+  '타스만', '봉고3', '봉고', '레이', '모하비', '스팅어', '카렌스', '카니발', '쏘렌토', '스포티지', '셀토스', '모닝', '스토닉', '프라이드',
+  // 제네시스
+  'GV60', 'GV70', 'GV80', 'GV90', 'G70', 'G80', 'G90',
+  // KGM(쌍용) · 르노코리아 · 쉐보레
+  '무쏘', '체어맨', '액티언', '티볼리', '코란도', '렉스턴', '토레스',
+  '콜레오스', '아르카나', 'XM3', 'QM6', 'QM5', 'QM3', 'SM7', 'SM6', 'SM5', 'SM3',
+  '볼트', '콜로라도', '트래버스', '이쿼녹스', '타호', '캡티바', '올란도', '트레일블레이저', '말리부', '스파크', '트랙스',
+  '크루즈', '알페온', '임팔라', '라세티', '마티즈', '다마스', '라보', '카운티',
+  // 벤츠
+  '마이바흐', 'A클래스', 'B클래스', 'C클래스', 'E클래스', 'S클래스', 'G클래스', 'CLA', 'CLS', 'GLA', 'GLB', 'GLC',
+  'GLE', 'GLS', 'EQA', 'EQB', 'EQE', 'EQS', 'GLC300', 'GLE450', 'C200', 'E250', 'E300', 'E350', 'S500',
+  // BMW
+  '1시리즈', '2시리즈', '3시리즈', '4시리즈', '5시리즈', '6시리즈', '7시리즈', '8시리즈',
+  'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'Z4', 'i4', 'i5', 'i7', 'iX', 'M2', 'M3', 'M4', 'M5',
+  '320d', '320i', '520d', '520i', '530i', '740i',
+  // 아우디 · 폭스바겐 · 포르쉐
+  'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'e-tron',
+  '골프', '제타', '티구안', '파사트', '투아렉', 'ID.4', 'ID.5', '카이엔', '마칸', '파나메라', '타이칸', '911',
+  // 볼보 · 폴스타 · 재규어 · 랜드로버 · 미니
+  'S60', 'S90', 'V60', 'XC40', 'XC60', 'XC90', 'EX30', '폴스타2', '폴스타4', '폴스타', '디펜더', '디스커버리',
+  '이보크', '레인지로버', '벨라', '클럽맨', '컨트리맨', '미니쿠퍼',
+  // 일본 · 미국 · 기타 (2글자 순수 영문 NX·RX·LS·UX 는 오탐 위험이 커 넣지 않는다 — NX300h·RX350h·렉서스로 잡힘)
+  'ES300h', 'ES300', 'NX300h', 'RX350h', 'RX450h', '캠리', '프리우스', '라브4', 'RAV4', '시에나', '알파드', '크라운',
+  '어코드', 'CR-V', '오딧세이', '파일럿', '시빅', '알티마', '모델3', '모델Y', '모델S', '모델X', '사이버트럭',
+  '랭글러', '그랜드체로키', '레니게이드', '글래디에이터', '익스플로러', '머스탱', '브롱코', '레인저', '에스컬레이드',
+  'XT5', 'XT6', '기블리', '르반떼', '그레칼레', '아토3'
 ];
-const CAR_MODEL_ASCII = CAR_MODELS.map(function (m) { return /^[A-Za-z0-9-]+$/.test(m); });
+// 브랜드명만 단독으로 적힌 경우 — 구체 차종을 모두 본 뒤에 본다('아우디 A6' → A6, '포르쉐 911' → 911)
+const CAR_MODEL_BRANDS = [
+  '아우디', '폭스바겐', '포르쉐', '랜드로버', '재규어', '볼보', '토요타', '도요타', '혼다', '닛산', '렉서스', '테슬라',
+  '지프', '포드', '링컨', '캐딜락', '푸조', '시트로엥', '마세라티', '페라리', '람보르기니', '벤틀리', '롤스로이스',
+  '벤츠', 'BMW', 'BYD'
+];
+// 긴 이름 우선 정렬 — '그랜드스타렉스'가 '스타렉스'보다, '아이오닉9/6/5'가 '아이오닉'보다, 'ES300h'가 'ES300'보다 먼저
+const CAR_MODELS = CAR_MODEL_NAMES.slice().sort(function (a, b) { return b.length - a.length; })
+  .concat(CAR_MODEL_BRANDS.slice().sort(function (a, b) { return b.length - a.length; }));
+const CAR_MODEL_ASCII = CAR_MODELS.map(function (m) { return /^[A-Za-z0-9.\-]+$/.test(m); });
 
 function findModelInText(text) {
   const s = String(text == null ? '' : text);
@@ -3142,7 +3184,10 @@ function findModelInText(text) {
     const m = CAR_MODELS[i];
     const esc = m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = CAR_MODEL_ASCII[i]
-      ? new RegExp('(^|[^A-Za-z0-9])(' + esc + ')(?![A-Za-z0-9])', 'i')
+      ? (/^[0-9]+$/.test(m)
+        // '911' 같은 순수 숫자 모델은 전화번호(010-9111-1234)·긴 숫자(9112)와 겹치지 않게 앞뒤를 숫자·하이픈으로 막는다
+        ? new RegExp('(^|[^0-9A-Za-z-])(' + esc + ')(?![0-9A-Za-z])', 'i')
+        : new RegExp('(^|[^A-Za-z0-9])(' + esc + ')(?![A-Za-z0-9])', 'i'))
       : new RegExp('(^|[^가-힣A-Za-z])(' + esc + ')', 'i');
     const hit = s.match(re);
     if (hit) return hit[2];
@@ -3178,6 +3223,9 @@ function extractCarModel(it) {
     const w = sl[1];
     if (['성함', '연락처', '차량번호', '차종', '보험', '사고', '입고', '견인', '고객', '전화'].indexOf(w) < 0) return w;
   }
+  // 6) '차량은 K9(차량번호 240오1383)' 처럼 적힌 차종 (모델 목록에 없는 이름도 여기서 건짐)
+  const cm = hay.match(/(?:차량(?:은|는)?|차종(?:은|는)?)\s*[:：]?\s*([A-Za-z0-9가-힣]{2,12})(?=\s*[\(\[（,]|$|\n)/);
+  if (cm && ['번호', '차량번호', '차종', '정보', '미확인', '없음', '불가', '동일', '확인', '수리', '입고', '대차', '자차'].indexOf(cm[1]) < 0) return cm[1];
   return '';
 }
 
@@ -3832,20 +3880,27 @@ function bindCardEvents(grid) {
     const cancelPress = () => {
       pressActive = false;
       if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+      if (activeLongPressCancel === cancelPress) activeLongPressCancel = null;
     };
     card.addEventListener('contextmenu', (e) => { e.preventDefault(); });
     card.addEventListener('pointerdown', (e) => {
       if (selectMode) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (Date.now() - lastScrollAt < LONG_PRESS_SCROLL_COOLDOWN_MS) return;
       const t = e.target;
       if (t && t.closest && t.closest('button, a, input, textarea, select')) return;
       pressX = e.clientX; pressY = e.clientY;
+      const startScrollY = window.scrollY;
       pressActive = true;
       if (pressTimer) clearTimeout(pressTimer);
+      activeLongPressCancel = cancelPress;
       pressTimer = setTimeout(() => {
         pressTimer = null;
         if (!pressActive) return;
         pressActive = false;
+        if (activeLongPressCancel === cancelPress) activeLongPressCancel = null;
+        if (Math.abs(window.scrollY - startScrollY) > 2) return;
+        if (Date.now() - lastScrollAt < LONG_PRESS_SCROLL_COOLDOWN_MS) return;
         enterSelectMode(id, true);
       }, LONG_PRESS_MS);
     });
