@@ -105,7 +105,46 @@
 
   .topbar-actions {
     display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .topbar-left {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    position: relative;
+  }
+  .topbar-actions .btn-ghost { white-space: nowrap; }
+  .topbar-ssn-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sub);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    margin-left: auto;
+  }
+  /* 360·390px 폭에서도 상단 바 [☰ 메뉴][초기화][📋 복사 ▾] … [☑ 주민번호 입력·표시]가 한 줄에 들어가도록 미세 조정 */
+  @media (max-width: 430px) {
+    .topbar-actions { gap: 5px; flex-wrap: nowrap; }
+    .topbar-left { gap: 4px; }
+    .topbar-actions .btn-ghost {
+      padding: 6px 8px;
+      font-size: 12px;
+      letter-spacing: -0.02em;
+    }
+    .topbar-ssn-label {
+      font-size: 11px;
+      gap: 4px;
+      letter-spacing: -0.02em;
+    }
   }
 
   .btn-ghost {
@@ -518,7 +557,9 @@
   .copy-vehicle-wrap { position: relative; display: inline-block; flex-shrink: 0; }
   .copy-vehicle-dropdown {
     position: absolute;
-    right: 0;
+    /* 2026-12-29: 📋 복사 버튼이 상단 바 왼쪽으로 이동 — 왼쪽 기준 정렬로 열어 화면 밖으로 잘리지 않게 */
+    left: 0;
+    right: auto;
     top: calc(100% + 4px);
     min-width: 118px;
     background: var(--surface);
@@ -543,7 +584,7 @@
   }
   .copy-vehicle-item + .copy-vehicle-item { border-top: 1px solid var(--border); }
   .copy-vehicle-item:active { background: var(--surface-2); }
-  /* 390px 폭에서도 자차 헤더 3버튼(⇄ 대차와 바꾸기 · AI카메라 · 복사)이 한 줄에 들어가도록 미세 조정 */
+  /* 390px 폭에서도 자차 헤더 버튼(↓↑ 대차와 바꾸기 · AI카메라)이 한 줄에 들어가도록 미세 조정 */
   @media (max-width: 430px) {
     .vehicle-panel .panel-header { gap: 5px; }
     .vehicle-panel .panel-head-actions { gap: 4px; }
@@ -1243,10 +1284,18 @@
         <span style="color:var(--accent); font-weight:700;">수정</span>
       </button>
     </div>
-    <div class="topbar-actions" style="width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; position:relative;">
-      <div style="display:flex; gap:6px; align-items:center; position:relative;">
+    <div class="topbar-actions">
+      <div class="topbar-left">
         <button type="button" class="btn-ghost" id="topbarMenuBtn" aria-expanded="false" aria-haspopup="true">☰ 메뉴</button>
         <button type="button" class="btn-ghost" id="resetBtn">초기화</button>
+        <div class="copy-vehicle-wrap" id="vehicleCopyWrap">
+          <button type="button" class="btn-ghost" id="vehicleCopyBtn" aria-haspopup="true" aria-expanded="false" aria-label="자차·대차 복사">📋 복사 ▾</button>
+          <div class="copy-vehicle-dropdown" id="vehicleCopyDropdown" style="display:none;">
+            <button type="button" class="copy-vehicle-item" data-copy-mode="both">자차,대차</button>
+            <button type="button" class="copy-vehicle-item" data-copy-mode="my">자차</button>
+            <button type="button" class="copy-vehicle-item" data-copy-mode="ot">대차</button>
+          </div>
+        </div>
         <div class="topbar-dropdown" id="topbarMenuDropdown" role="menu" aria-hidden="true">
           <button type="button" class="topbar-dropdown-item" id="dispatchUsersBtn" role="menuitem">👥 사용자</button>
           <button type="button" class="topbar-dropdown-item" id="menuBtn" role="menuitem" aria-label="최근 저장 내역">📋 최근 저장 내역</button>
@@ -1254,7 +1303,7 @@
           <button type="button" class="topbar-dropdown-item" id="aiModelMenuBtn" role="menuitem" aria-label="AI모델 선택">🤖 AI모델 <span class="topbar-dropdown-model-label" id="aiModelMenuLabel">3.6 Flash</span></button>
         </div>
       </div>
-      <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--sub); cursor:pointer; user-select:none; white-space:nowrap; margin-left:auto;">
+      <label class="topbar-ssn-label">
         <input type="checkbox" id="showSsnToggle" style="width:16px; height:16px; accent-color:var(--accent);">
         주민번호 입력·표시
       </label>
@@ -1290,16 +1339,8 @@
       <div class="panel-header">
         <h2><span class="dot-my"></span> 자차</h2>
         <div class="panel-head-actions">
-          <button type="button" class="tool-btn" id="swapMyOtherBtn" style="padding:5px 9px; font-size:12px;">⇄ 대차와 바꾸기</button>
+          <button type="button" class="tool-btn" id="swapMyOtherBtn" style="padding:5px 9px; font-size:12px;">↓↑ 대차와 바꾸기</button>
           <button type="button" class="tool-btn ai-cam-btn" data-cam-target="my" style="padding:5px 10px; font-size:12px;">📷 AI카메라</button>
-          <div class="copy-vehicle-wrap" id="vehicleCopyWrap">
-            <button type="button" class="tool-btn" id="vehicleCopyBtn" aria-haspopup="true" aria-expanded="false" aria-label="자차·대차 복사" style="padding:5px 9px; font-size:12px;">📋 복사 ▾</button>
-            <div class="copy-vehicle-dropdown" id="vehicleCopyDropdown" style="display:none;">
-              <button type="button" class="copy-vehicle-item" data-copy-mode="both">자차,대차</button>
-              <button type="button" class="copy-vehicle-item" data-copy-mode="my">자차</button>
-              <button type="button" class="copy-vehicle-item" data-copy-mode="ot">대차</button>
-            </div>
-          </div>
         </div>
       </div>
       <div class="form-grid">
@@ -2644,7 +2685,7 @@ window.__VEH_SPRITE_DATA = {
       swapToastEl.style.left = leftPos + 'px';
       clearTimeout(swapTimer);
       swapTimer = setTimeout(() => {
-        swapMyOtherBtn.textContent = '⇄ 대차와 바꾸기';
+        swapMyOtherBtn.textContent = '↓↑ 대차와 바꾸기';
         if (swapToastEl) {
           swapToastEl.style.opacity = '0';
           setTimeout(() => { if (swapToastEl.style.opacity === '0') swapToastEl.style.display = 'none'; }, 200);
@@ -2953,6 +2994,7 @@ window.__VEH_SPRITE_DATA = {
   if (vehicleCopyBtn && vehicleCopyDropdown) {
     vehicleCopyBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (typeof closeTopbarMenu === 'function') closeTopbarMenu();
       const isOpen = vehicleCopyDropdown.style.display === 'block';
       if (isOpen) { closeVehicleCopyMenu(); return; }
       rebuildVehicleCopyMenu();
@@ -10701,6 +10743,7 @@ window.__VEH_SPRITE_DATA = {
   if (topbarMenuBtn && topbarMenuDropdown) {
     topbarMenuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (typeof closeVehicleCopyMenu === 'function') closeVehicleCopyMenu();
       const willOpen = !topbarMenuDropdown.classList.contains('open');
       topbarMenuDropdown.classList.toggle('open', willOpen);
       topbarMenuDropdown.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
