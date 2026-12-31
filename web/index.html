@@ -6438,6 +6438,12 @@ window.__VEH_SPRITE_DATA = {
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     return sketchClientToWorld(clientX, clientY);
   }
+  // 화면 CSS px 1 이 캔버스 논리 px(세로)로 얼마인지 — 100%·핀치 확대(실시간 재렌더·CSS transform) 모두 반영
+  function sketchLogicalPerCssY() {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.height <= 0) return 1;
+    return liveViewActive ? (SKETCH_H / (rect.height * viewZoom)) : (SKETCH_H / rect.height);
+  }
   // 약도가 실제로 보이는 화면 사각형 (wrap 안에 잘린 영역 ∩ window)
   function sketchViewportClientRect() {
     const wr = sketchWrap.getBoundingClientRect();
@@ -6607,6 +6613,9 @@ window.__VEH_SPRITE_DATA = {
     viewPanStart = null;
     viewPanMoved = false;
     pendingAim = null;
+    dragStartClient = null;
+    dragLiftFactor = 0;
+    dragLiftAppliedLogicalY = 0;
     settleSketchView();   // 제스처 상태가 끊겼으면 지금 배율·위치로 실시간 해상도 보정 상태를 맞춘다
   }
   function beginSketchPinch(t0, t1) {
@@ -6647,6 +6656,9 @@ window.__VEH_SPRITE_DATA = {
     dragStartPos = null;
     dragPrevPos = null;
     dragMoved = false;
+    dragStartClient = null;
+    dragLiftFactor = 0;
+    dragLiftAppliedLogicalY = 0;
     viewPanning = false;
     viewPanStart = null;
     viewPanMoved = false;
@@ -7928,6 +7940,15 @@ window.__VEH_SPRITE_DATA = {
   let dragStartPos = null;
   let dragPrevPos = null;
   let dragMoved = false;
+  // 2026-12-31: 약도 모형을 끌 때 차를 손가락 위로 띄워(화면 기준 50 CSS px) 손가락에 가리지 않게 한다.
+  //   드래그가 시작된 뒤 첫 18 CSS px 이동 구간에서 0 → 50px 로 부드럽게(ease-out) 올라가고, 손을 떼면 그 위치 그대로 저장한다.
+  //   확대(핀치) 배율과 무관하게 화면상 물리 거리는 항상 같다(sketchLogicalPerCssY 로 논리 px 환산).
+  const SKETCH_DRAG_LIFT_CSS_PX = 50;
+  const SKETCH_DRAG_LIFT_RAMP_CSS_PX = 18;
+  let dragStartClient = null;          // 드래그 시작 손가락 화면 좌표(CSS px)
+  let dragLiftFactor = 0;              // 0..1 — 현재 리프트 진행률
+  let dragLiftAppliedLogicalY = 0;     // 직전 moveDraw 에서 적용한 리프트(논리 px) — 횡단보도 증분 이동용
+  window.__sketchDragState = function () { return activeCar ? { active: true, type: activeCar.type || null, x: activeCar.x, y: activeCar.y, x1: activeCar.x1, y1: activeCar.y1, x2: activeCar.x2, y2: activeCar.y2, liftFactor: dragLiftFactor } : { active: false, liftFactor: dragLiftFactor }; };   // 검증용
   let pendingTextPos = null;
   let pendingTextTap = null;
   let pendingTextEditItem = null;
@@ -8208,6 +8229,9 @@ window.__VEH_SPRITE_DATA = {
         drawing = true;
         dragStartPos = p;
         dragPrevPos = p;
+        dragStartClient = { x: e.clientX, y: e.clientY };
+        dragLiftFactor = 0;
+        dragLiftAppliedLogicalY = 0;
         dragMoved = false;
         activeCar = hit;
         selectedCar = hit;
@@ -8269,6 +8293,9 @@ window.__VEH_SPRITE_DATA = {
       pushHistory();
       drawing = true;
       dragStartPos = p;
+      dragStartClient = { x: e.clientX, y: e.clientY };
+      dragLiftFactor = 0;
+      dragLiftAppliedLogicalY = 0;
       dragMoved = false;
       const isStampTool = tool.startsWith('sig-') || tool.startsWith('rm-');
       const kind = isStampTool ? tool : (tool === 'car-moto' ? 'moto' : (tool === 'car-ped' ? 'ped' : (tool === 'car-bus' ? 'bus' : (tool === 'car-dump' ? 'dump' : (tool === 'car-porter' ? 'porter' : (tool === 'car-taxi' ? 'taxi' : (tool === 'car-suv' ? 'suv' : (tool === 'car-van' ? 'van' : (tool === 'car-bike' ? 'bike' : (tool === 'car-my' ? 'my' : 'ot'))))))))));
@@ -8606,20 +8633,29 @@ window.__VEH_SPRITE_DATA = {
         dragMoved = true;
       }
       if (dragMoved) {
+        // 2026-12-31: 손가락 위로 모형을 띄우는 오프셋 리프트. 화면 CSS 기준 50px 을 논리 좌표로 환산해 뺀다.
+        //   드래그가 인정된 순간(threshold)부터 18 CSS px 이동 구간에서 0 → 50px 로 ease-out 상승.
+        const pt = e.touches ? e.touches[0] : e;
+        const logicalPerCssY = sketchLogicalPerCssY();
+        const thresholdCss = dragMoveThreshold * (1 / (logicalPerCssY || 1));
+        const fingerCssDist = dragStartClient ? Math.hypot(pt.clientX - dragStartClient.x, pt.clientY - dragStartClient.y) : 0;
+        const rampT = Math.min(1, Math.max(0, (fingerCssDist - thresholdCss) / SKETCH_DRAG_LIFT_RAMP_CSS_PX));
+        dragLiftFactor = 1 - (1 - rampT) * (1 - rampT);   // ease-out: 빠르게 떠오르며 부드럽게 안착
+        const liftLogicalY = SKETCH_DRAG_LIFT_CSS_PX * dragLiftFactor * logicalPerCssY;
         if (activeCar.type === 'crosswalk') {
           const prev = dragPrevPos || dragStartPos;
           const dx = p.x - prev.x;
-          const dy = p.y - prev.y;
+          const dy = (p.y - liftLogicalY) - (prev.y - dragLiftAppliedLogicalY);
           activeCar.x1 += dx;
           activeCar.y1 += dy;
           activeCar.x2 += dx;
           activeCar.y2 += dy;
           dragPrevPos = p;
+          dragLiftAppliedLogicalY = liftLogicalY;
         } else {
           activeCar.x = p.x;
-          activeCar.y = p.y;
+          activeCar.y = Math.max(-40, p.y - liftLogicalY);   // 위쪽 가장자리에서도 차가 완전히 사라지지 않게
         }
-        const pt = e.touches ? e.touches[0] : e;
         sketchTrashBtn.classList.toggle('hot', isOverTrash(pt.clientX, pt.clientY));
         renderSketch();
       }
@@ -8750,6 +8786,10 @@ window.__VEH_SPRITE_DATA = {
       }
       activeCar = null;
       dragStartPos = null;
+      dragPrevPos = null;
+      dragStartClient = null;
+      dragLiftFactor = 0;
+      dragLiftAppliedLogicalY = 0;
       if (!tool && !selectedCar) canvas.style.touchAction = 'pan-y';
       renderSketch();
       saveSketch();
