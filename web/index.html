@@ -964,42 +964,6 @@
     transform: scale(1.12);
   }
 
-  /* 2026-12-31: 약도 모형 드래그 중 손가락 위 원형 돋보기 — iOS 글래스 미니멀(초얇은 슬레이트 헤어라인 + 부드러운 그림자, 시안 downloads/loupe-s1-ios-glass.png) */
-  #sketchLoupe {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 96px;
-    height: 96px;
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 60;
-    display: none;
-    transform: translate(-50%, -50%);
-    will-change: left, top;
-  }
-  #sketchLoupe.show { display: block; }
-  #sketchLoupeCanvas {
-    position: absolute;
-    left: 3px;
-    top: 3px;
-    width: calc(100% - 6px);
-    height: calc(100% - 6px);
-    border-radius: 50%;
-    background: #FFFFFF;
-    display: block;
-    pointer-events: none;
-  }
-  #sketchLoupe .sketch-loupe-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    box-sizing: border-box;
-    border: 1px solid rgba(148, 163, 184, 0.62);
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08), inset 0 0 0 2px rgba(255, 255, 255, 0.92), inset 0 0 0 2.5px rgba(15, 23, 42, 0.06);
-    pointer-events: none;
-  }
-
   .sketch-zoom-reset {
     position: absolute;
     top: 8px;
@@ -1611,12 +1575,6 @@
       <button type="button" class="tool-btn sketch-edit-ctrl" data-tool-key="load-road" id="loadRoadBtn" style="padding:6px 10px;" title="도로 불러오기" aria-label="도로 불러오기">📂</button>
     </div>
   </div>
-</div>
-
-<!-- 2026-12-31: 약도 모형 드래그 중 손가락 위 원형 돋보기 (position: fixed — .canvas-wrap overflow 밖) -->
-<div id="sketchLoupe" aria-hidden="true">
-  <canvas id="sketchLoupeCanvas" width="180" height="180"></canvas>
-  <div class="sketch-loupe-ring"></div>
 </div>
 
 <!-- Sticky Export Bar -->
@@ -6641,7 +6599,6 @@ window.__VEH_SPRITE_DATA = {
   }
   // 핀치·드래그 중간 상태가 실기기에서 누적되지 않도록 터치 관련 상태를 한 번에 정리
   function resetSketchTouchGestureState() {
-    hideSketchLoupe();
     isPinching = false;
     pinchState = null;
     suppressSingleTouchUntilLift = false;
@@ -6677,7 +6634,6 @@ window.__VEH_SPRITE_DATA = {
     applySketchViewTransform(false);
   }
   function cancelSketchInteractionForPinch() {
-    hideSketchLoupe();
     pendingTextTap = null;
     pendingTextEditItem = null;
     const hadActive = !!drawing;
@@ -7972,73 +7928,6 @@ window.__VEH_SPRITE_DATA = {
   let dragStartPos = null;
   let dragPrevPos = null;
   let dragMoved = false;
-
-  // ── 약도 모형 드래그 돋보기(loupe) — 손가락에 가려진 부분을 손가락 위 원형 창에 1.15배로 비춘다 ──
-  //   표시 조건: activeCar 를 실제로 드래그(dragMoved)하는 동안만. 탭·회전(aimingCar)·펜·팬·종료/취소 시 즉시 숨김.
-  const SKETCH_LOUPE_SIZE = 96;          // 원형 창 전체 지름(CSS px, 1px 슬레이트 헤어라인 포함)
-  const SKETCH_LOUPE_RING = 3;           // 글래스 림(헤어라인 1px + 내부 흰 림 2px)
-  const SKETCH_LOUPE_INNER = SKETCH_LOUPE_SIZE - SKETCH_LOUPE_RING * 2;   // 확대 화면 지름(90px)
-  const SKETCH_LOUPE_ZOOM = 1.15;        // 화면에 보이는 크기 대비 확대 배율(넓은 시야)
-  const SKETCH_LOUPE_OFFSET_Y = 98;      // 손가락(포인터)에서 창 중심까지 위로 띄우는 거리
-  const SKETCH_LOUPE_MARGIN = 8;         // 화면 가장자리 여유
-  const sketchLoupe = document.getElementById('sketchLoupe');
-  const sketchLoupeCanvas = document.getElementById('sketchLoupeCanvas');
-  const sketchLoupeCtx = sketchLoupeCanvas ? sketchLoupeCanvas.getContext('2d') : null;
-  let sketchLoupeDpr = 0;
-  let sketchLoupeVisible = false;
-  function ensureSketchLoupeBacking() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const side = Math.max(1, Math.round(SKETCH_LOUPE_INNER * dpr));
-    if (sketchLoupeDpr !== dpr || sketchLoupeCanvas.width !== side || sketchLoupeCanvas.height !== side) {
-      sketchLoupeDpr = dpr;
-      sketchLoupeCanvas.width = side;
-      sketchLoupeCanvas.height = side;
-    }
-    return side;
-  }
-  function hideSketchLoupe() {
-    if (!sketchLoupe || !sketchLoupeVisible) return;
-    sketchLoupeVisible = false;
-    sketchLoupe.classList.remove('show');
-  }
-  function updateSketchLoupe(clientX, clientY) {
-    if (!sketchLoupe || !sketchLoupeCanvas || !sketchLoupeCtx) return;
-    if (!activeCar || !dragMoved || aimingCar || resizingCrosswalk || !isFinite(clientX) || !isFinite(clientY)) { hideSketchLoupe(); return; }
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) { hideSketchLoupe(); return; }
-    const side = ensureSketchLoupeBacking();
-    // 손가락 아래 실제 캔버스 비트맵 픽셀 — 100% 기본·CSS 변환 줌·실시간 고해상도 재렌더 모두 같은 공식으로 맞는다
-    const bx = (clientX - rect.left) * (canvas.width / rect.width);
-    const by = (clientY - rect.top) * (canvas.height / rect.height);
-    // 배치: 손가락 위쪽 → 위쪽 공간이 부족하면 잘리지 않게 손가락 아래로 뒤집기, 좌우는 8px 여유로 클램핑
-    const half = SKETCH_LOUPE_SIZE / 2;
-    const m = SKETCH_LOUPE_MARGIN;
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const cx = Math.max(m + half, Math.min(vw - m - half, clientX));
-    let cy = clientY - SKETCH_LOUPE_OFFSET_Y;
-    if (cy - half < m) {
-      cy = Math.min(clientY + SKETCH_LOUPE_OFFSET_Y, vh - m - half);
-    }
-    sketchLoupe.style.left = cx.toFixed(1) + 'px';
-    sketchLoupe.style.top = cy.toFixed(1) + 'px';
-    if (!sketchLoupeVisible) { sketchLoupe.classList.add('show'); sketchLoupeVisible = true; }
-    // 확대 렌더: 돋보기 안쪽 지름(화면 px) ÷ 1.15 에 해당하는 캔버스 실제 픽셀을 손가락 중심으로 원형 확대
-    const g = sketchLoupeCtx;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, side, side);
-    g.save();
-    g.beginPath();
-    g.arc(side / 2, side / 2, side / 2, 0, Math.PI * 2);
-    g.clip();
-    g.fillStyle = '#FFFFFF';
-    g.fillRect(0, 0, side, side);
-    const bmpPerCss = canvas.width / rect.width;   // 화면 CSS 1px 당 캔버스 비트맵 px
-    const srcSize = (SKETCH_LOUPE_INNER / SKETCH_LOUPE_ZOOM) * bmpPerCss;
-    g.imageSmoothingEnabled = true;
-    if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
-    g.drawImage(canvas, bx - srcSize / 2, by - srcSize / 2, srcSize, srcSize, 0, 0, side, side);
-    g.restore();
-  }
   let pendingTextPos = null;
   let pendingTextTap = null;
   let pendingTextEditItem = null;
@@ -8270,7 +8159,6 @@ window.__VEH_SPRITE_DATA = {
 
   function startDraw(e) {
     if (sketchLocked) return;
-    hideSketchLoupe();
     if (isPinching || suppressSingleTouchUntilLift) return;
     // 2026-12-30: 노면표시·신호등·차량 팝오버가 열린 상태에서 캔버스를 누르면 팝오버는 즉시 닫되,
     //   그 터치가 기존 모형(또는 선택 모형 핸들) 위라면 곧바로 선택·드래그 이동까지 이어서 시작한다(1터치 즉시 이동).
@@ -8734,7 +8622,6 @@ window.__VEH_SPRITE_DATA = {
         const pt = e.touches ? e.touches[0] : e;
         sketchTrashBtn.classList.toggle('hot', isOverTrash(pt.clientX, pt.clientY));
         renderSketch();
-        updateSketchLoupe(pt.clientX, pt.clientY);   // renderSketch 직후 같은 프레임에 손가락 위 돋보기 갱신
       }
       return;
     }
@@ -8765,7 +8652,6 @@ window.__VEH_SPRITE_DATA = {
   }
 
   function endDraw() {
-    hideSketchLoupe();   // 드래그·탭·회전 등 어떤 터치가 끝나도 돋보기는 즉시 숨김
     if (viewPanning) {
       const ps = viewPanStart;
       const wasTap = !viewPanMoved;
@@ -9250,7 +9136,6 @@ window.__VEH_SPRITE_DATA = {
     if (e.touches.length === 0) {
       suppressSingleTouchUntilLift = false;
       sketchTouchPointers.clear();
-      hideSketchLoupe();
     }
     settleSketchView();   // 핀치 확정 → 즉시 벡터 재렌더(자동 해상도 보정)
   }
@@ -9280,7 +9165,6 @@ window.__VEH_SPRITE_DATA = {
     if (isPinching || suppressSingleTouchUntilLift) return;
     moveDraw(e);
   });
-  sketchWrap.addEventListener('pointerleave', () => hideSketchLoupe());   // 포인터가 약도 밖으로 나가면 돋보기 즉시 숨김
   function onSketchPointerEnd(e) {
     if (e && e.pointerType === 'touch') {
       sketchTouchPointers.delete(e.pointerId);
