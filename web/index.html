@@ -7945,10 +7945,10 @@ window.__VEH_SPRITE_DATA = {
   let dragMoved = false;
   let dragGrabOffX = 0;                // 드래그 시작 순간 손가락과 모형 중심의 차이(논리 px) — 잡은 위치 그대로 1:1 추적
   let dragGrabOffY = 0;
-  // 2026-12-31: 약도 모형을 끌 때 차를 손가락 위로 띄워(화면 기준 30 CSS px) 손가락에 가리지 않게 한다.
-  //   램프 없이 드래그가 인정되는 순간부터 딱 고정 30 CSS px — 손가락이 어느 방향으로 움직이든 리프트는 절대 변하지 않는다.
+  // 2026-12-31: 약도 모형을 끌 때 차를 손가락 위로 띄워(화면 기준 20 CSS px) 손가락에 가리지 않게 한다.
+  //   램프 없이 드래그가 인정되는 순간부터 딱 고정 20 CSS px — 손가락이 어느 방향으로 움직이든 리프트는 절대 변하지 않는다.
   //   확대(핀치) 배율과 무관하게 화면상 물리 거리는 항상 같다(sketchLogicalPerCssY 로 논리 px 환산).
-  const SKETCH_DRAG_LIFT_CSS_PX = 30;
+  const SKETCH_DRAG_LIFT_CSS_PX = 20;
   let dragLiftAppliedLogicalY = 0;     // 횡단보도에 한 번 적용한 리프트(논리 px) — 이후 프레임은 순수 증분 이동
   window.__sketchDragState = function () { return activeCar ? { active: true, type: activeCar.type || null, x: activeCar.x, y: activeCar.y, x1: activeCar.x1, y1: activeCar.y1, x2: activeCar.x2, y2: activeCar.y2, moved: dragMoved, liftCssPx: dragMoved ? SKETCH_DRAG_LIFT_CSS_PX : 0, grabOffX: dragGrabOffX, grabOffY: dragGrabOffY } : { active: false, moved: dragMoved }; };   // 검증용
   let pendingTextPos = null;
@@ -8636,7 +8636,7 @@ window.__VEH_SPRITE_DATA = {
         dragMoved = true;
       }
       if (dragMoved) {
-        // 2026-12-31: 손가락 위로 모형을 띄우는 오프셋 리프트는 램프 없이 고정 30 CSS px.
+        // 2026-12-31: 손가락 위로 모형을 띄우는 오프셋 리프트는 램프 없이 고정 20 CSS px.
         //   매 프레임 리프트를 다시 계산하지 않으므로 미세하게 앞뒤로 움직여도 꿀렁거림(리바운드)이 없고 1:1 로 따라온다.
         const pt = e.touches ? e.touches[0] : e;
         const fixedLiftLogicalY = SKETCH_DRAG_LIFT_CSS_PX * sketchLogicalPerCssY();
