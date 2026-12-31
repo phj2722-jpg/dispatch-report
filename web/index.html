@@ -964,13 +964,13 @@
     transform: scale(1.12);
   }
 
-  /* 2026-12-31: 약도 모형 드래그 중 손가락 위 원형 돋보기 (승인 시안 downloads/sketch-loupe-preview.png) */
+  /* 2026-12-31: 약도 모형 드래그 중 손가락 위 원형 돋보기 — iOS 글래스 미니멀(초얇은 슬레이트 헤어라인 + 부드러운 그림자, 시안 downloads/loupe-s1-ios-glass.png) */
   #sketchLoupe {
     position: fixed;
     left: 0;
     top: 0;
-    width: 92px;
-    height: 92px;
+    width: 96px;
+    height: 96px;
     border-radius: 50%;
     pointer-events: none;
     z-index: 60;
@@ -981,10 +981,10 @@
   #sketchLoupe.show { display: block; }
   #sketchLoupeCanvas {
     position: absolute;
-    left: 4.5px;
-    top: 4.5px;
-    width: calc(100% - 9px);
-    height: calc(100% - 9px);
+    left: 3px;
+    top: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
     border-radius: 50%;
     background: #FFFFFF;
     display: block;
@@ -995,26 +995,9 @@
     inset: 0;
     border-radius: 50%;
     box-sizing: border-box;
-    border: 3px solid #FFFFFF;
-    box-shadow: inset 0 0 0 1.5px #2563EB, 0 8px 22px rgba(15, 23, 42, 0.30), 0 2px 6px rgba(15, 23, 42, 0.18);
+    border: 1px solid rgba(148, 163, 184, 0.62);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08), inset 0 0 0 2px rgba(255, 255, 255, 0.92), inset 0 0 0 2.5px rgba(15, 23, 42, 0.06);
     pointer-events: none;
-  }
-  #sketchLoupe .sketch-loupe-pointer {
-    position: absolute;
-    left: 50%;
-    bottom: -9px;
-    width: 18px;
-    height: 10px;
-    transform: translateX(-50%);
-    background: rgba(255, 255, 255, 0.96);
-    clip-path: polygon(0 0, 100% 0, 50% 100%);
-    filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.22));
-    pointer-events: none;
-  }
-  #sketchLoupe.flipped .sketch-loupe-pointer {
-    top: -9px;
-    bottom: auto;
-    transform: translateX(-50%) rotate(180deg);
   }
 
   .sketch-zoom-reset {
@@ -1632,9 +1615,8 @@
 
 <!-- 2026-12-31: 약도 모형 드래그 중 손가락 위 원형 돋보기 (position: fixed — .canvas-wrap overflow 밖) -->
 <div id="sketchLoupe" aria-hidden="true">
-  <canvas id="sketchLoupeCanvas" width="166" height="166"></canvas>
+  <canvas id="sketchLoupeCanvas" width="180" height="180"></canvas>
   <div class="sketch-loupe-ring"></div>
-  <div class="sketch-loupe-pointer"></div>
 </div>
 
 <!-- Sticky Export Bar -->
@@ -7991,13 +7973,13 @@ window.__VEH_SPRITE_DATA = {
   let dragPrevPos = null;
   let dragMoved = false;
 
-  // ── 약도 모형 드래그 돋보기(loupe) — 손가락에 가려진 부분을 손가락 위 원형 창에 2.1배로 비춘다 ──
+  // ── 약도 모형 드래그 돋보기(loupe) — 손가락에 가려진 부분을 손가락 위 원형 창에 1.15배로 비춘다 ──
   //   표시 조건: activeCar 를 실제로 드래그(dragMoved)하는 동안만. 탭·회전(aimingCar)·펜·팬·종료/취소 시 즉시 숨김.
-  const SKETCH_LOUPE_SIZE = 92;          // 원형 창 전체 지름(CSS px, 흰 링·파란 링 포함)
-  const SKETCH_LOUPE_RING = 4.5;         // 바깥 흰 링 3px + 안쪽 파란 링 1.5px
-  const SKETCH_LOUPE_INNER = SKETCH_LOUPE_SIZE - SKETCH_LOUPE_RING * 2;   // 확대 화면 지름(83px)
-  const SKETCH_LOUPE_ZOOM = 2.1;         // 화면에 보이는 크기 대비 확대 배율
-  const SKETCH_LOUPE_OFFSET_Y = 96;      // 손가락(포인터)에서 창 중심까지 위로 띄우는 거리
+  const SKETCH_LOUPE_SIZE = 96;          // 원형 창 전체 지름(CSS px, 1px 슬레이트 헤어라인 포함)
+  const SKETCH_LOUPE_RING = 3;           // 글래스 림(헤어라인 1px + 내부 흰 림 2px)
+  const SKETCH_LOUPE_INNER = SKETCH_LOUPE_SIZE - SKETCH_LOUPE_RING * 2;   // 확대 화면 지름(90px)
+  const SKETCH_LOUPE_ZOOM = 1.15;        // 화면에 보이는 크기 대비 확대 배율(넓은 시야)
+  const SKETCH_LOUPE_OFFSET_Y = 98;      // 손가락(포인터)에서 창 중심까지 위로 띄우는 거리
   const SKETCH_LOUPE_MARGIN = 8;         // 화면 가장자리 여유
   const sketchLoupe = document.getElementById('sketchLoupe');
   const sketchLoupeCanvas = document.getElementById('sketchLoupeCanvas');
@@ -8018,7 +8000,6 @@ window.__VEH_SPRITE_DATA = {
     if (!sketchLoupe || !sketchLoupeVisible) return;
     sketchLoupeVisible = false;
     sketchLoupe.classList.remove('show');
-    sketchLoupe.classList.remove('flipped');
   }
   function updateSketchLoupe(clientX, clientY) {
     if (!sketchLoupe || !sketchLoupeCanvas || !sketchLoupeCtx) return;
@@ -8035,16 +8016,13 @@ window.__VEH_SPRITE_DATA = {
     const vw = window.innerWidth, vh = window.innerHeight;
     const cx = Math.max(m + half, Math.min(vw - m - half, clientX));
     let cy = clientY - SKETCH_LOUPE_OFFSET_Y;
-    let flipped = false;
     if (cy - half < m) {
-      flipped = true;
       cy = Math.min(clientY + SKETCH_LOUPE_OFFSET_Y, vh - m - half);
     }
     sketchLoupe.style.left = cx.toFixed(1) + 'px';
     sketchLoupe.style.top = cy.toFixed(1) + 'px';
-    sketchLoupe.classList.toggle('flipped', flipped);
     if (!sketchLoupeVisible) { sketchLoupe.classList.add('show'); sketchLoupeVisible = true; }
-    // 확대 렌더: 돋보기 안쪽 지름(화면 px) ÷ 2.1 에 해당하는 캔버스 실제 픽셀을 손가락 중심으로 원형 확대
+    // 확대 렌더: 돋보기 안쪽 지름(화면 px) ÷ 1.15 에 해당하는 캔버스 실제 픽셀을 손가락 중심으로 원형 확대
     const g = sketchLoupeCtx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, side, side);
