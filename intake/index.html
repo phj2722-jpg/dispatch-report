@@ -3313,7 +3313,8 @@ function isKimDongwookIntake(it) {
   const cats = resolveCategories(it);
   if (cats.indexOf('북포항정비') < 0) return false;
   const sender = String(it.sender || '').replace(/[\s\u00A0]+/g, '');
-  return sender.indexOf('김동욱') >= 0;
+  // v1.52: 북포항정비 방에서만 — 김동욱님이 카톡을 탈퇴해 발신자 이름이 '(알 수 없음)' 이 된 건도 김동욱님 건으로 센다
+  return sender.indexOf('김동욱') >= 0 || sender === '(알수없음)' || sender === '알수없음';
 }
 
 function parsePhotoMeta(it) {
