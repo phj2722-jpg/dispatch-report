@@ -4264,7 +4264,7 @@ window.__VEH_SPRITE_DATA = {
       case 'van': return 65;
       case 'bus': return 93;
       case 'taxi': return 63;
-      case 'suv': return 57;
+      case 'suv': return 67;
       case 'porter': return 68;
       case 'moto': case 'bike': return kind === 'bike' ? 43 : 46;
       case 'ped': return 33;
@@ -4278,7 +4278,7 @@ window.__VEH_SPRITE_DATA = {
       case 'van': return 104;
       case 'bus': return 136;
       case 'taxi': return 102;
-      case 'suv': return 96;
+      case 'suv': return 104;
       case 'porter': return 102;
       case 'moto': return 84;
       case 'bike': return 71;
@@ -5145,7 +5145,7 @@ window.__VEH_SPRITE_DATA = {
   //   · 버스(bus) = 긴 3통풍구 대형 버스 스프라이트 · 승합(van) = 짧은 박스형 승합 스프라이트
   const VEH_DIMS = {
     my: { len: 134, wid: 53.6 }, ot: { len: 134, wid: 53.6 },
-    taxi: { len: 126, wid: 50.4 }, suv: { len: 114, wid: 59.1 },
+    taxi: { len: 126, wid: 50.4 }, suv: { len: 134, wid: 69.5 },
     bus: { len: 186, wid: 63.9 }, van: { len: 130, wid: 58.7 },
     porter: { len: 135, wid: 60.3 }, dump: { len: 182, wid: 57.8 },
     moto: { len: 92, wid: 37.8 }, bike: { len: 86, wid: 29.0 },
@@ -6680,7 +6680,7 @@ window.__VEH_SPRITE_DATA = {
     if (kind === 'van') return { hw: 31, hh: 67 };
     if (kind === 'porter') return { hw: 32, hh: 70 };
     if (kind === 'taxi') return { hw: 27, hh: 65 };
-    if (kind === 'suv') return { hw: 31, hh: 59 };
+    if (kind === 'suv') return { hw: 36, hh: 69 };
     if (kind === 'moto') return { hw: 20, hh: 48 };
     if (kind === 'bike') return { hw: 16, hh: 45 };
     if (kind === 'ped') return { hw: 14, hh: 35 };
