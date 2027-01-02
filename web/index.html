@@ -8593,8 +8593,11 @@ window.__VEH_SPRITE_DATA = {
       if (a < 0) a += Math.PI * 2;
       return a;
     };
-    const snap8 = (rad) => normAngle(Math.round(rad / STEP) * STEP);
-    const isAxisAngle = (rad) => Math.abs(rad % (Math.PI / 2)) < 1e-6;
+    // 화면이 회전된 상태에서도 직선 스냅(상하좌우·45°)은 '화면 기준'으로 맞춘다
+    const viewRot = viewAngleRad || 0;
+    const isViewRotated = Math.abs(viewRot) > 0.0005;
+    const snap8 = (rad) => normAngle(Math.round((rad + viewRot) / STEP) * STEP - viewRot);
+    const isAxisAngle = (rad) => !isViewRotated && Math.abs(rad % (Math.PI / 2)) < 1e-6;
 
     // 1) 첫 세그먼트 — 8방향 중 가장 가까운 방향으로 스냅, 길이는 hypot 그대로
     if (st.straightAngle == null) {
