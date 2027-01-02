@@ -3099,8 +3099,9 @@ window.__VEH_SPRITE_DATA = {
   let viewZoom = 1;                 // 화면 배율 (0.6 ~ 3.0)
   let viewPanX = 0;                 // .canvas-wrap 콘텐츠 기준 px
   let viewPanY = 0;
+  let viewAngleRad = 0;             // 화면 회전 각도(라디안, 시계방향 +) — 두 손가락 회전
   let isPinching = false;
-  let pinchState = null;            // { startZoom, startDist, fx, fy }
+  let pinchState = null;            // { startZoom, startDist, startAngle, startViewAngle, wx, wy, s }
   let suppressSingleTouchUntilLift = false;  // 핀치 뒤 남은 1손가락 오터치 방지
   const sketchTouchPointers = new Set();     // 현재 내려가 있는 터치 포인터 id
   let viewPanning = false;          // 확대 상태에서 1손가락 빈 곳 드래그 이동
@@ -3116,7 +3117,26 @@ window.__VEH_SPRITE_DATA = {
   const SKETCH_W = 1056;
   const SKETCH_H = 1340;
   let liveViewActive = false;        // true면 캔버스가 뷰포트를 꽉 채우고 viewRenderMatrix 로 월드→비트맵 변환
-  let viewRenderMatrix = null;       // {a, d, e, f} — renderSketch 시작 시 ctx 에 적용(실시간·내보내기 공용)
+  let viewRenderMatrix = null;       // {a, b, c, d, e, f} — renderSketch 시작 시 ctx 에 적용(실시간·내보내기 공용)
+  function getActiveViewRotationRad() {
+    if (!viewRenderMatrix) return 0;
+    const b = viewRenderMatrix.b || 0;
+    const c = viewRenderMatrix.c || 0;
+    if (Math.abs(b) < 1e-6 && Math.abs(c) < 1e-6) return 0;
+    return Math.atan2(b, viewRenderMatrix.a || 1);
+  }
+  function buildViewRenderMatrix(scaleK, panX, panY, angleRad) {
+    const ca = Math.cos(angleRad || 0);
+    const sa = Math.sin(angleRad || 0);
+    return {
+      a: scaleK * ca,
+      b: scaleK * sa,
+      c: -scaleK * sa,
+      d: scaleK * ca,
+      e: panX,
+      f: panY
+    };
+  }
 
   // 횡단보도 양 끝 수동 길이/각도 조절 핸들 (선택 중일 때만 표시·드래그 가능)
   const CROSSWALK_HANDLE_RADIUS = 16;       // 시각 반경(캔버스 좌표)
@@ -4362,7 +4382,7 @@ window.__VEH_SPRITE_DATA = {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = true;
     if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
-    if (viewRenderMatrix) ctx.setTransform(viewRenderMatrix.a, 0, 0, viewRenderMatrix.d, viewRenderMatrix.e, viewRenderMatrix.f);
+    if (viewRenderMatrix) ctx.setTransform(viewRenderMatrix.a, viewRenderMatrix.b || 0, viewRenderMatrix.c || 0, viewRenderMatrix.d, viewRenderMatrix.e, viewRenderMatrix.f);
 
     // Draw background / photo items first
     sceneItems.forEach(item => {
@@ -4569,9 +4589,20 @@ window.__VEH_SPRITE_DATA = {
           ctx.lineJoin = 'round';
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
           ctx.lineWidth = 5 * SKETCH_ARROW_SCALE * au;
-          ctx.strokeText('후진', lx, ly);
-          ctx.fillStyle = arrowCol;
-          ctx.fillText('후진', lx, ly);
+          const revRot = getActiveViewRotationRad();
+          if (Math.abs(revRot) > 0.0005) {
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.rotate(-revRot);
+            ctx.strokeText('후진', 0, 0);
+            ctx.fillStyle = arrowCol;
+            ctx.fillText('후진', 0, 0);
+            ctx.restore();
+          } else {
+            ctx.strokeText('후진', lx, ly);
+            ctx.fillStyle = arrowCol;
+            ctx.fillText('후진', lx, ly);
+          }
           arrowTextRects.push({ x: lx - 28 * au, y: ly - 16 * au, w: 56 * au, h: 32 * au });
         }
         ctx.restore();
@@ -4659,7 +4690,7 @@ window.__VEH_SPRITE_DATA = {
       if (layerCanvas.height !== lh) layerCanvas.height = lh;
       layerCtx.setTransform(1, 0, 0, 1, 0, 0);
       layerCtx.clearRect(0, 0, lw, lh);
-      if (viewRenderMatrix) layerCtx.setTransform(viewRenderMatrix.a, 0, 0, viewRenderMatrix.d, viewRenderMatrix.e, viewRenderMatrix.f);
+      if (viewRenderMatrix) layerCtx.setTransform(viewRenderMatrix.a, viewRenderMatrix.b || 0, viewRenderMatrix.c || 0, viewRenderMatrix.d, viewRenderMatrix.e, viewRenderMatrix.f);
       let j = startIdx;
       while (j < sceneItems.length && (sceneItems[j].type === 'stroke' || sceneItems[j].type === 'erase')) {
         if (sceneItems[j].type === 'stroke') {
@@ -4877,12 +4908,12 @@ window.__VEH_SPRITE_DATA = {
     const prevMatrix = viewRenderMatrix;
     const savedCanvas = canvas, savedCtx = ctx, savedLive = liveViewActive;
     canvas = out; ctx = octx; viewExportActive = true; liveViewActive = false;
-    viewRenderMatrix = {
-      a: z * out.width / SKETCH_W,
-      d: z * out.height / SKETCH_H,
-      e: viewPanX * out.width / (css.w || 1),
-      f: viewPanY * out.height / (css.h || 1)
-    };
+    viewRenderMatrix = buildViewRenderMatrix(
+      z * out.width / SKETCH_W,
+      viewPanX * out.width / (css.w || 1),
+      viewPanY * out.height / (css.h || 1),
+      viewAngleRad
+    );
     try {
       renderSketch(showSelection);
     } finally {
@@ -4920,12 +4951,12 @@ window.__VEH_SPRITE_DATA = {
     sketchWrap.classList.toggle('view-zoomed', isSketchViewModified());
     // 비트맵 px / CSS px = canvas.width / css.w (bw 를 정수로 반올림한 실제 비율)
     const p = canvas.width / (css.w || 1);
-    viewRenderMatrix = {
-      a: p * viewZoom * (css.w / SKETCH_W),
-      d: p * viewZoom * (css.h / SKETCH_H),
-      e: p * viewPanX,
-      f: p * viewPanY
-    };
+    viewRenderMatrix = buildViewRenderMatrix(
+      p * viewZoom * (css.w / SKETCH_W),
+      p * viewPanX,
+      p * viewPanY,
+      viewAngleRad
+    );
     renderSketch(true);
   }
   function exitSketchLiveView() {
@@ -4937,8 +4968,9 @@ window.__VEH_SPRITE_DATA = {
     renderSketch(true);
     return true;
   }
-  // 핀치·화면 이동 '시작' — 지금과 똑같은 구도를 CSS transform 모드로 넘긴다(손가락 움직임 중엔 부드럽게)
+  // 핀치·화면 이동 '시작' — 지금과 똑같은 구도를 CSS transform 모드로 넘긴다(회전 중에는 글자 정면 유지를 위해 live 유지)
   function beginSketchViewGesture() {
+    if (Math.abs(viewAngleRad) > 0.0005) return;
     if (!liveViewActive) return;
     liveViewActive = false;
     viewRenderMatrix = null;
@@ -4958,7 +4990,7 @@ window.__VEH_SPRITE_DATA = {
       applySketchViewTransform(false);
     }
   }
-  window.__sketchLive = function () { return { live: liveViewActive, matrix: viewRenderMatrix, zoom: viewZoom, panX: viewPanX, panY: viewPanY, w: canvas.width, h: canvas.height, css: sketchCssSize() }; };   // 검증용
+  window.__sketchLive = function () { return { live: liveViewActive, matrix: viewRenderMatrix, zoom: viewZoom, panX: viewPanX, panY: viewPanY, angleDeg: Math.round(viewAngleRad * 180 / Math.PI), w: canvas.width, h: canvas.height, css: sketchCssSize() }; };   // 검증용
   // 화면 폭/방향이 바뀌면 실시간 해상도 보정 캔버스 크기도 새 레이아웃에 맞춰 다시 잡는다
   let liveResizeTimer = null;
   window.addEventListener('resize', () => {
@@ -6416,8 +6448,8 @@ window.__VEH_SPRITE_DATA = {
   applySketchLockUI();
 
   function sketchClientToWorld(clientX, clientY) {
-    // 화면 CSS 좌표 → 월드(1056×1340) 좌표.
-    //  · 실시간 해상도 보정(live) 모드: 캔버스가 뷰포트를 꽉 채우므로 rect 가 곧 뷰포트. 화면 = pan + zoom·s·world
+    // 화면 CSS 좌표 → 월드(1056×1340) 좌표 (배율·이동·회전 역변환).
+    //  · 실시간 해상도 보정(live) 모드: 캔버스가 뷰포트를 꽉 채우므로 rect 가 곧 뷰포트.
     //  · CSS transform 모드(핀치·이동 중): rect 가 이미 translate·scale 된 박스라 rect.left - pan 이 뷰포트 좌상단
     const rect = canvas.getBoundingClientRect();
     let originX, originY, cssW, cssH;
@@ -6428,9 +6460,13 @@ window.__VEH_SPRITE_DATA = {
       originX = rect.left - viewPanX; originY = rect.top - viewPanY;
       cssW = (rect.width || 1) / viewZoom; cssH = (rect.height || 1) / viewZoom;
     }
+    const s = cssW / SKETCH_W;
+    const dx = (clientX - originX - viewPanX) / (viewZoom * s);
+    const dy = (clientY - originY - viewPanY) / (viewZoom * s);
+    const ca = Math.cos(viewAngleRad), sa = Math.sin(viewAngleRad);
     return {
-      x: (clientX - originX - viewPanX) * SKETCH_W / (cssW * viewZoom),
-      y: (clientY - originY - viewPanY) * SKETCH_H / (cssH * viewZoom)
+      x: dx * ca + dy * sa,
+      y: -dx * sa + dy * ca
     };
   }
   function getPos(e) {
@@ -6501,7 +6537,7 @@ window.__VEH_SPRITE_DATA = {
   // 직접 다시 그려(벡터 재렌더 = 해상도 보정) 화면에 보이는 구도 그대로 내보낸다(renderSketchViewExport).
   function isSketchViewZoomed() { return viewZoom > 1.01; }
   function isSketchViewModified() {
-    return Math.abs(viewZoom - 1) > 0.001 || Math.abs(viewPanX) > 0.5 || Math.abs(viewPanY) > 0.5;
+    return Math.abs(viewZoom - 1) > 0.001 || Math.abs(viewPanX) > 0.5 || Math.abs(viewPanY) > 0.5 || Math.abs(viewAngleRad) > 0.0005;
   }
   // 2026-12-27: 확대(>1×) 시 상·하·좌·우 자유 이동 여유(뷰포트 크기 대비).
   //   기본 100% 구도에서 오른쪽/아래로는 wrap*(zoom-1)만큼만 보이던 것을, 도로가 캔버스 밖까지
@@ -6519,6 +6555,21 @@ window.__VEH_SPRITE_DATA = {
   function clampViewPan() {
     const wrapW = canvas.offsetWidth || 1;
     const wrapH = canvas.offsetHeight || 1;
+    if (Math.abs(viewAngleRad) > 0.0005) {
+      // 회전 상태: 지도 정중앙이 뷰포트 밖으로 완전히 빠지지 않도록 여유 있게 고정
+      const s = wrapW / SKETCH_W;
+      const cx0 = SKETCH_W / 2, cy0 = SKETCH_H / 2;
+      const ca = Math.cos(viewAngleRad), sa = Math.sin(viewAngleRad);
+      const rcx = viewZoom * s * (cx0 * ca - cy0 * sa);
+      const rcy = viewZoom * s * (cx0 * sa + cy0 * ca);
+      const curCenterX = viewPanX + rcx;
+      const curCenterY = viewPanY + rcy;
+      const clampedCX = Math.max(-wrapW * 0.65, Math.min(wrapW * 1.65, curCenterX));
+      const clampedCY = Math.max(-wrapH * 0.65, Math.min(wrapH * 1.65, curCenterY));
+      viewPanX = clampedCX - rcx;
+      viewPanY = clampedCY - rcy;
+      return;
+    }
     if (viewZoom <= 1) {
       // 축소(0.6~1.0×): 뷰포트가 보여 주는 월드 범위가 도로 오버스캔(좌우 -800..1856·위 -700·아래 2040)을
       //   뺀 안쪽(각 끝 24 여유)에 머물도록 pan 범위를 잡는다 → 1손가락 드래그로 상하좌우 끝까지 자유롭게 이동.
@@ -6561,11 +6612,13 @@ window.__VEH_SPRITE_DATA = {
     canvas.classList.toggle('view-zoomed', zoomed);
     sketchWrap.classList.toggle('view-zoomed', zoomed);
     if (sketchZoomResetBtn) {
-      // 확대·축소·이동 상태(100% 기본이 아닐 때)에만 100% 복귀 배지 표시 — DOM 배지라 내보내기 이미지에는 절대 안 찍힌다
+      // 확대·축소·이동·회전 상태(100%·0° 기본이 아닐 때)에만 복귀 배지 표시 — DOM 배지라 내보내기 이미지에는 절대 안 찍힌다
       sketchZoomResetBtn.classList.toggle('show', isSketchViewModified());
       const pct = Math.round(viewZoom * 100);
-      sketchZoomResetBtn.textContent = '🔍 ' + pct + '% ↺';
-      sketchZoomResetBtn.setAttribute('aria-label', '화면 ' + pct + '% · 눌러서 100% 복귀');
+      const deg = Math.round(viewAngleRad * 180 / Math.PI);
+      const label = deg !== 0 ? ('🔍 ' + pct + '% · ' + (deg > 0 ? '+' : '') + deg + '° ↺') : ('🔍 ' + pct + '% ↺');
+      sketchZoomResetBtn.textContent = label;
+      sketchZoomResetBtn.setAttribute('aria-label', '화면 ' + pct + '% 회전 ' + deg + '도 · 눌러서 초기화');
     }
   }
   function resetSketchView(animate) {
@@ -6573,6 +6626,7 @@ window.__VEH_SPRITE_DATA = {
     viewZoom = 1;
     viewPanX = 0;
     viewPanY = 0;
+    viewAngleRad = 0;
     isPinching = false;
     pinchState = null;
     viewPanning = false;
@@ -6597,8 +6651,12 @@ window.__VEH_SPRITE_DATA = {
   function getSketchViewCenter() {
     if (!isSketchViewModified()) return { x: SKETCH_W / 2, y: SKETCH_H / 2 };
     const css = sketchCssSize();
-    let x = (css.w / 2 - viewPanX) * SKETCH_W / (css.w * viewZoom);
-    let y = (css.h / 2 - viewPanY) * SKETCH_H / (css.h * viewZoom);
+    const s = (css.w || SKETCH_W) / SKETCH_W;
+    const dx = (css.w / 2 - viewPanX) / (viewZoom * s);
+    const dy = (css.h / 2 - viewPanY) / (viewZoom * s);
+    const ca = Math.cos(viewAngleRad), sa = Math.sin(viewAngleRad);
+    let x = dx * ca + dy * sa;
+    let y = -dx * sa + dy * ca;
     x = Math.max(60, Math.min(SKETCH_W - 60, x));
     y = Math.max(60, Math.min(SKETCH_H - 60, y));
     return { x: Math.round(x), y: Math.round(y) };
@@ -6622,15 +6680,26 @@ window.__VEH_SPRITE_DATA = {
     settleSketchView();   // 제스처 상태가 끊겼으면 지금 배율·위치로 실시간 해상도 보정 상태를 맞춘다
   }
   function beginSketchPinch(t0, t1) {
-    beginSketchViewGesture();   // 실시간 벡터 재렌더 상태면 핀치 중엔 CSS transform 모드로 전환
     const o = sketchWrapOrigin();
     const mid = { x: (t0.clientX + t1.clientX) / 2 - o.x, y: (t0.clientY + t1.clientY) / 2 - o.y };
     const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+    const angle = Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX);
+    const css = sketchCssSize();
+    const s = (css.w || SKETCH_W) / SKETCH_W;
+    const c0 = Math.cos(viewAngleRad), s0 = Math.sin(viewAngleRad);
+    const dx = (mid.x - viewPanX) / (viewZoom * s);
+    const dy = (mid.y - viewPanY) / (viewZoom * s);
+    if (Math.abs(viewAngleRad) <= 0.0005) {
+      beginSketchViewGesture();   // 회전이 0°면 CSS transform 으로 가볍게 시작
+    }
     pinchState = {
       startZoom: viewZoom,
       startDist: dist,
-      fx: (mid.x - viewPanX) / viewZoom,   // 두 손가락 중심점 아래의 콘텐츠 좌표(고정점)
-      fy: (mid.y - viewPanY) / viewZoom
+      startAngle: angle,
+      startViewAngle: viewAngleRad,
+      wx: dx * c0 + dy * s0,      // 두 손가락 중심점 아래의 월드 좌표(고정점)
+      wy: -dx * s0 + dy * c0,
+      s
     };
   }
   function updateSketchPinch(t0, t1) {
@@ -6638,12 +6707,34 @@ window.__VEH_SPRITE_DATA = {
     const o = sketchWrapOrigin();
     const mid = { x: (t0.clientX + t1.clientX) / 2 - o.x, y: (t0.clientY + t1.clientY) / 2 - o.y };
     const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+    const angle = Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX);
     const z = Math.max(SKETCH_VIEW_ZOOM_MIN, Math.min(SKETCH_VIEW_ZOOM_MAX, pinchState.startZoom * (dist / pinchState.startDist)));
+    let dA = angle - pinchState.startAngle;
+    while (dA > Math.PI) dA -= Math.PI * 2;
+    while (dA < -Math.PI) dA += Math.PI * 2;
+    // 손가락만 살짝 비틀린 확대·축소 오작동 방지: 0° 근처(±3°)는 정면 0°로 깔끔하게 붙음
+    let nextA = pinchState.startViewAngle + dA;
+    while (nextA > Math.PI) nextA -= Math.PI * 2;
+    while (nextA < -Math.PI) nextA += Math.PI * 2;
+    if (Math.abs(nextA) < (3 * Math.PI) / 180) nextA = 0;
     viewZoom = z;
-    viewPanX = mid.x - pinchState.fx * z;
-    viewPanY = mid.y - pinchState.fy * z;
+    viewAngleRad = nextA;
+    const ca = Math.cos(nextA), sa = Math.sin(nextA);
+    viewPanX = mid.x - z * pinchState.s * (pinchState.wx * ca - pinchState.wy * sa);
+    viewPanY = mid.y - z * pinchState.s * (pinchState.wx * sa + pinchState.wy * ca);
     clampViewPan();
-    applySketchViewTransform(false);
+    if (Math.abs(viewAngleRad) > 0.0005 || liveViewActive) {
+      // 회전 중에는 글자가 실시간으로 정면을 유지하도록 벡터 재렌더(liveView)로 직접 그린다
+      enterSketchLiveView();
+      if (sketchZoomResetBtn) {
+        sketchZoomResetBtn.classList.toggle('show', isSketchViewModified());
+        const pct = Math.round(viewZoom * 100);
+        const deg = Math.round(viewAngleRad * 180 / Math.PI);
+        sketchZoomResetBtn.textContent = deg !== 0 ? ('🔍 ' + pct + '% · ' + (deg > 0 ? '+' : '') + deg + '° ↺') : ('🔍 ' + pct + '% ↺');
+      }
+    } else {
+      applySketchViewTransform(false);
+    }
   }
   function cancelSketchInteractionForPinch() {
     pendingTextTap = null;
@@ -7884,6 +7975,13 @@ window.__VEH_SPRITE_DATA = {
     if (!txt) return;
     const size = Number(item.size || 28);
     c.save();
+    // 지도 전체가 회전되어도 텍스트 박스와 글자는 항상 정면(수평)으로 유지한다
+    const matRot = getActiveViewRotationRad();
+    if (Math.abs(matRot) > 0.0005) {
+      c.translate(item.x, item.y);
+      c.rotate(-matRot);
+      c.translate(-item.x, -item.y);
+    }
     c.font = '700 ' + size + 'px Pretendard, "Malgun Gothic", sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
