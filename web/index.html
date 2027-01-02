@@ -6712,11 +6712,18 @@ window.__VEH_SPRITE_DATA = {
     let dA = angle - pinchState.startAngle;
     while (dA > Math.PI) dA -= Math.PI * 2;
     while (dA < -Math.PI) dA += Math.PI * 2;
-    // 손가락만 살짝 비틀린 확대·축소 오작동 방지: 0° 근처(±3°)는 정면 0°로 깔끔하게 붙음
+    // 자유 회전 유지 + 0°·±90°·180° 근처(±5°)에서는 살짝 걸리듯이 직각으로 정렬 스냅
     let nextA = pinchState.startViewAngle + dA;
     while (nextA > Math.PI) nextA -= Math.PI * 2;
     while (nextA < -Math.PI) nextA += Math.PI * 2;
-    if (Math.abs(nextA) < (3 * Math.PI) / 180) nextA = 0;
+    const SNAP_DEG = 5 * Math.PI / 180;
+    const CARDINALS = [0, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI];
+    for (const c of CARDINALS) {
+      if (Math.abs(nextA - c) < SNAP_DEG) {
+        nextA = (c === -Math.PI) ? Math.PI : c;
+        break;
+      }
+    }
     viewZoom = z;
     viewAngleRad = nextA;
     const ca = Math.cos(nextA), sa = Math.sin(nextA);
@@ -8700,7 +8707,12 @@ window.__VEH_SPRITE_DATA = {
         viewPanX = viewPanStart.panX + dx;
         viewPanY = viewPanStart.panY + dy;
         clampViewPan();
-        applySketchViewTransform(false);
+        // 회전 중(liveView 유지)에는 벡터 재렌더로 즉시 화면을 옮긴다
+        if (Math.abs(viewAngleRad) > 0.0005 || liveViewActive) {
+          enterSketchLiveView();
+        } else {
+          applySketchViewTransform(false);
+        }
       }
       return;
     }
